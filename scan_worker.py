@@ -7,6 +7,7 @@ from zones import zones
 from intelligence import intelligence
 from timeframes import multi
 from opportunities import extra
+from integrated_opportunities import smc
 
 def scan(mode, pairs, progress):
     router=Router(mode); rows=[]
@@ -17,7 +18,7 @@ def scan(mode, pairs, progress):
             daily,four,source,symbol,notes=router.load(p)
             result=analyze(daily,four)
             module_errors=[]
-            for module in (zones,intelligence,multi,extra):
+            for module in (zones,intelligence,multi,extra,smc):
                 try: result.update(module(daily,four))
                 except Exception as exc: module_errors.append(f'{module.__name__}: {exc}')
             if module_errors: result['Module warnings']='; '.join(module_errors)
