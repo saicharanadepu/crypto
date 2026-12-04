@@ -277,7 +277,7 @@ from scan_worker import ScanWorker
 @st.cache_resource
 def shared_scan_worker(version):
     return ScanWorker()
-worker=shared_scan_worker('v4-preview-fix-1')
+worker=shared_scan_worker('v4-trend-direction-1')
 @st.fragment(run_every=3)
 def scan_status():
     running,progress,result,error=worker.state()
@@ -347,6 +347,9 @@ labels={'RALLY WATCH':'Bullish Momentum','REVERSAL WATCH':'Potential Bottom','EX
 actions={'RALLY WATCH':'Check buy confirmation','REVERSAL WATCH':'Watch for reversal confirmation','EXIT REVIEW':'Reassess existing position','WAIT':'Wait for confirmation','NO DATA':'Verify market availability'}
 df=df.copy()
 df['Market condition']=df.Signal.map(labels).fillna(df.Signal)
+if 'Trend Direction' not in df: df['Trend Direction']='Refresh scan'
+df['Trend Direction']=df['Trend Direction'].fillna('Refresh scan')
+df.loc[df.Signal.eq('NO DATA'),'Trend Direction']='Unavailable'
 df['Potential action']=df.Signal.map(actions).fillna('Review evidence')
 sections={
     'Overview':['Market scanner'],
@@ -380,11 +383,11 @@ if page=="Market scanner":
     st.caption(f'{len(view)} matching assets. Select a row, then open Coin research.')
     if 'Data source' in df:
         st.caption('Coverage by provider: '+', '.join(f'{k}: {v}' for k,v in df['Data source'].fillna('Unavailable').value_counts().items()))
-    order=['Pair','Data source','Data status','Market condition','Potential action','Score','Daily close','4H RVOL','Retest reference','Evidence']
+    order=['Pair','Data source','Data status','Market condition','Potential action','Trend Direction','Score','Daily close','4H RVOL','Retest reference','Evidence']
     view=view[[k for k in order if k in view.columns]]
     def condition_style(v):
         return {'Bullish Momentum':'color:#166534;font-weight:700','Potential Bottom':'color:#854d0e;font-weight:700','Support Breakdown':'color:#991b1b;font-weight:700'}.get(v,'')
-    styled=view.style.apply(lambda row: ['background-color: #e5edf6' if i%2 else 'background-color: #f0f4f9' for i in [view.index.get_loc(row.name)]*len(row)],axis=1).map(condition_style,subset=['Market condition']).map(lambda v:'font-weight: 600; color: #0f172a',subset=['Pair'])
+    styled=view.style.apply(lambda row: ['background-color: #e5edf6' if i%2 else 'background-color: #f0f4f9' for i in [view.index.get_loc(row.name)]*len(row)],axis=1).map(condition_style,subset=['Market condition']).map(lambda v: {'Bullish':'color:#166534;font-weight:700','Bearish':'color:#991b1b;font-weight:700','Mixed / transition':'color:#854d0e;font-weight:700'}.get(v,''),subset=['Trend Direction']).map(lambda v:'font-weight: 600; color: #0f172a',subset=['Pair'])
     selection=st.dataframe(styled,on_select='rerun',selection_mode='single-row',key='market_coin_select',use_container_width=True,hide_index=True,row_height=44,column_config={'Pair':st.column_config.TextColumn('Asset / Pair',width='small'),'Market condition':st.column_config.TextColumn('Market condition',width='medium'),'Score':st.column_config.ProgressColumn('Technical score',min_value=0,max_value=100,format='%d')});st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
     if selection.selection.rows: st.session_state['selected_market_coin']=view.iloc[selection.selection.rows[0]].Pair
     st.warning('Watch signals are technical screening only. Verify identity, liquidity, fundamentals, unlocks and risk/reward. Score is not a probability.')
