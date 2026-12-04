@@ -62,6 +62,27 @@ def context():
     except Exception as e: errors.append('Unlock Pulse unavailable: '+str(e))
     return rows,u,errors
 
+def news_impact(items):
+    rules=[
+        ('Positive','Adoption or integration',r'\b(partners with|partnership with|integrates with|adopts|adoption|mainnet launch|launches mainnet)\b'),
+        ('Positive','Supply reduction',r'\b(token burn|burns tokens|buyback|buybacks)\b'),
+        ('Positive','Regulatory or listing approval',r'\b(etf approved|approval granted|listing approved|lists on)\b'),
+        ('Negative','Security incident',r'\b(hack|hacked|exploit|exploited|security breach|stolen|rug pull)\b'),
+        ('Negative','Regulatory or exchange risk',r'\b(lawsuit|sued|delisting|delisted|trading suspended|withdrawals suspended|charges filed)\b'),
+        ('Negative','Operational disruption',r'\b(network outage|chain halted|insolvency|bankruptcy|shuts down)\b'),
+    ]
+    evidence=[]
+    for item in items:
+        headline=item.get('Headline','')
+        hits=[(side,reason) for side,reason,pattern in rules if re.search(pattern,headline,re.I)]
+        uncertain=bool(re.search(r'\b(not|denies|denied|rumor|rumour|could|might|may|alleged|allegedly|fake|reportedly|avoids|prevents|fixes|patched)\b|\?',headline,re.I))
+        sides={side for side,_ in hits}
+        label='Unknown' if uncertain else 'Mixed' if len(sides)>1 else next(iter(sides)) if sides else 'Neutral'
+        evidence.append({**item,'Impact':label,'Reason':'; '.join(reason for _,reason in hits) if hits else 'No clear directional catalyst in headline','Confidence':'Low — headline only; attribution and context unverified'})
+    labels={x['Impact'] for x in evidence}
+    overall='Mixed' if 'Mixed' in labels or {'Positive','Negative'}<=labels else 'Negative' if 'Negative' in labels else 'Positive' if 'Positive' in labels else 'Unknown' if not labels or 'Unknown' in labels else 'Neutral'
+    return overall,evidence
+
 def dashboard(df):
     st.caption('Coin news, upcoming token unlocks and technical entry evidence in one list. Spot research only.')
     if st.button('Refresh news and unlock data',key='refresh_event_feeds'): context.clear(); __import__('unlock_pulse').fetch.clear()
@@ -88,6 +109,7 @@ def dashboard(df):
                 if 0<=(now-date).total_seconds()<=horizon*86400 and re.search(r'(?<!\w)'+re.escape(term)+r'(?!\w)',x['Headline'],re.I): matches.append((date,x))
             except Exception: continue
         news_index[p]=[x for _,x in sorted(matches,key=lambda z:z[0],reverse=True)]
+    impact_index={p:news_impact(items) for p,items in news_index.items()}
     unlock_index={}
     for e in u.get('events',[]):
         try:
@@ -119,6 +141,8 @@ def dashboard(df):
     b.metric('Coins with reported unlocks',int(v['Upcoming unlocks'].gt(0).sum()))
     c.metric('Technical confirmations',int(v['SMC stage'].eq('Technical confirmation').sum()))
     if not fresh and not u.get('pulse_retrieved'): st.warning('Unlock data missing or stale; absence of events is not evidence of zero unlock risk.')
+    v['News impact']=v.Pair.map(lambda p:impact_index.get(p,('Unknown',[]))[0])
+    v['Catalyst outlook']=v.apply(lambda x:'Risk review' if x['News impact'] in ('Negative','Mixed') or x['Upcoming unlocks']>0 else 'Positive catalyst watch' if x['News impact']=='Positive' else 'Research / wait',axis=1)
     all_coins=v.copy()
     v=v[v['News matches'].gt(0)|v['Upcoming unlocks'].gt(0)].copy()
     v['Days to unlock']=v['Next unlock UTC'].map(lambda x:max(0,(pd.Timestamp(x).date()-now.date()).days) if pd.notna(x) else None)
@@ -127,7 +151,7 @@ def dashboard(df):
     v['Event type']=v.apply(lambda x:'News + unlock' if x['News matches'] and x['Upcoming unlocks'] else 'Unlock' if x['Upcoming unlocks'] else 'News',axis=1) if not v.empty else pd.Series(dtype=str)
     q=st.text_input('Search coin')
     v=v[v.Pair.str.contains(q,case=False,regex=False)].sort_values(['Days to unlock','News matches'],ascending=[True,False],na_position='last')
-    cols=['Pair','Event type','Days to unlock','Next unlock UTC','Unlock USD','Float impact %','Latest coin news','Unlock risk']
+    cols=['Pair','Event type','Days to unlock','Next unlock UTC','Unlock USD','Float impact %','Latest coin news','News impact','Catalyst outlook','Unlock risk']
     selection=st.dataframe(v[cols],hide_index=True,use_container_width=True,on_select='rerun',selection_mode='single-row',key='event_coin_table_'+str(horizon)+'_'+q)
     if not v.empty: st.download_button('Export coin opportunities',v[cols].to_csv(index=False),'coin_opportunities.csv')
     else: st.info('No matching sourced events retrieved. You can still inspect any tracked coin below; it is not an event-confirmed opportunity.')
@@ -155,7 +179,10 @@ def dashboard(df):
         if saved and saved[0]==p:
             for k,val in saved[1].items(): row[k]=val
         st.subheader('Coin news and catalysts')
-        for x in news_index.get(p,[]): st.write(x['Headline'],x['Published'],x['URL'])
+        impact,evidence=impact_index.get(p,('Unknown',[]))
+        st.metric('News impact',impact)
+        st.caption('Rule-based headline screening, not verified sentiment or a price prediction.')
+        if evidence: st.dataframe(pd.DataFrame(evidence),hide_index=True,column_config={'URL':st.column_config.LinkColumn('Source')})
         if not news_index.get(p): st.info('No matched recent headline; coverage is incomplete.')
         st.subheader('Upcoming token unlocks')
         ev=unlock_index.get(p,[])
@@ -172,6 +199,7 @@ def dashboard(df):
         st.write('Risk/reward:',fmt(row.get('SMC RR')),' | Technical score:',fmt(row.get('SMC score')))
         st.caption('4H candle close UTC: '+str(row.get('4H candle end UTC') or 'Unavailable'))
         st.subheader('What to do — conditional technical plan')
+        if impact in ('Negative','Mixed') or ev: st.warning('External catalyst risk: verify headline context and unlock schedule before acting on technical signals.')
         if row.get('Signal')=='EXIT REVIEW' or row.get('SMC structure') in ('Bearish CHoCH','Bearish BOS'):
             st.warning('Risk review: bearish structure or support breakdown. Review existing exposure; no confirmed long entry.')
         elif row.get('SMC stage')=='Technical confirmation':
