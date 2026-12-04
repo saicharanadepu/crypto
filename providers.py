@@ -74,7 +74,7 @@ class Router:
         delay=self.next_request.get(name,0)-time.monotonic()
         if delay>0: time.sleep(delay)
         try: return cached_history(name,symbol,tf)
-        finally: self.next_request[name]=time.monotonic()+.35
+        finally: self.next_request[name]=time.monotonic()+.20
     def load(self,pair):
         failures=[]
         for name,items in self.catalogs.items():
