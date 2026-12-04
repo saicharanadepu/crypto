@@ -240,13 +240,13 @@ st.markdown('<div class="hero"><div class="eyebrow">CRYPTO RESEARCH PLATFORM &nb
 st.caption('Spot research only • Closed-candle screening • No automatic execution')
 with st.sidebar:
     st.markdown('<div class="brand-lockup"><div class="brand-symbol"><svg viewBox="0 0 32 32" width="30" height="30" fill="none" aria-hidden="true"><path d="M5 24V8M5 24H27M9 19L15 13L20 16L27 7M21 7H27V13" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><div class="brand-name">Crypto Wealth</div><div class="brand-subtitle">INTELLIGENCE 2029</div></div></div>',unsafe_allow_html=True)
-    valid_pages=['Overview','Opportunities','Coin Research','Events & Unlocks','Risk Management']
+    valid_pages=['Overview','Opportunities','Coin Research','Events & Unlocks','News','Risk Management']
     requested=st.query_params.get('page','Overview')
     st.session_state['main_navigation']=requested if requested in valid_pages else 'Overview'
     def navigate(dest):
         st.session_state['main_navigation']=dest
         st.query_params['page']=dest
-    for destination, glyph in [('Overview','▦'),('Opportunities','↗'),('Coin Research','⌕'),('Events & Unlocks','▤'),('Risk Management','◇')]:
+    for destination, glyph in [('Overview','▦'),('Opportunities','↗'),('Coin Research','⌕'),('Events & Unlocks','▤'),('News','▧'),('Risk Management','◇')]:
         st.button(f'{glyph}   {destination}',key='nav_'+destination,use_container_width=True,type='primary' if st.session_state['main_navigation']==destination else 'secondary',on_click=navigate,args=(destination,))
     st.divider()
     with st.expander('Data settings'):
@@ -326,7 +326,8 @@ sections={
     'Overview':['Market scanner'],
     'Opportunities':['Opportunity Hub','Timeframe opportunities','Buy & sell zones','Intelligence lab'],
     'Coin Research':['Coin research','Long-Term Candidates'],
-    'Events & Unlocks':['Token Unlock Calendar','Market Catalysts','Decision calendar'],
+    'Events & Unlocks':['Token Unlock Calendar','Decision calendar'],
+    'News':['Market News','Coin News & Alerts'],
     'Risk Management':['Risk calculator']
 }
 section=st.session_state.get('main_navigation','Overview')
@@ -377,18 +378,42 @@ if page=="Risk calculator":
     else: st.warning('For a long scenario require 0 < stop < entry < target.')
     st.caption('Hypothetical sizing only; excludes fees, gaps and slippage. Inputs remain in session.')
 
-if page=="Market Catalysts":
+if page in ("Market News","Coin News & Alerts"):
     from news import headlines
-    @st.cache_data(ttl=900)
+    from email.utils import parsedate_to_datetime
+    @st.cache_data(ttl=300,show_spinner=False)
     def load_news(): return headlines()
     if st.button('Refresh news'): load_news.clear()
     rows,errors=load_news()
     for error in errors: st.warning(error)
-    query=st.text_input('Filter news by full project name or keyword')
     news_df=pd.DataFrame(rows,columns=['Source','Headline','Published','URL'])
-    if query: news_df=news_df[news_df.Headline.str.contains(query,case=False,regex=False)]
-    st.dataframe(news_df,hide_index=True,column_config={'URL':st.column_config.LinkColumn('Article')})
-    st.caption('Headline keyword matching is not verified coin attribution or sentiment.')
+    def parse_date(v):
+        try: return pd.Timestamp(parsedate_to_datetime(v)).tz_convert('UTC')
+        except Exception: return pd.NaT
+    news_df['Published UTC']=news_df.Published.map(parse_date)
+    news_df=news_df.drop_duplicates('URL').sort_values('Published UTC',ascending=False)
+    if page=="Market News":
+        st.subheader('Latest crypto market headlines')
+        query=st.text_input('Search headlines')
+        if query: news_df=news_df[news_df.Headline.str.contains(query,case=False,regex=False)]
+    else:
+        st.subheader('Coin-specific news and watchlist alerts')
+        aliases={'BTCUSDT':'Bitcoin','ETHUSDT':'Ethereum','SOLUSDT':'Solana','LINKUSDT':'Chainlink','AAVEUSDT':'Aave','MOVEUSDT':'Movement Network','PIPPINUSDT':'Pippin','BULLAUSDT':'Bulla'}
+        chosen=st.multiselect('Watchlist assets',pairs,default=[p for p in ['MOVEUSDT','PIPPINUSDT','CHIPUSDT'] if p in pairs],key='news_watchlist')
+        custom=st.text_input('Additional full project name or keyword')
+        terms=[aliases[p] for p in chosen if p in aliases]
+        if custom.strip(): terms.append(custom.strip())
+        missing=[p for p in chosen if p not in aliases]
+        if missing: st.caption('Full project name required for: '+', '.join(missing))
+        def matches(title):
+            return ', '.join(t for t in terms if re.search(r'(?<!\w)'+re.escape(t)+r'(?!\w)',str(title),re.I))
+        news_df['Matched keyword']=news_df.Headline.map(matches)
+        news_df=news_df[news_df['Matched keyword']!='']
+        st.metric('Matching headlines',len(news_df))
+        st.caption('In-app alerts only. Keyword matches require identity verification; no external push delivery is configured.')
+    if news_df.empty: st.info('No matching headlines in the retrieved feeds. This does not mean there is no news.')
+    else: st.dataframe(news_df.drop(columns=['Published']),hide_index=True,use_container_width=True,column_config={'URL':st.column_config.LinkColumn('Read article')})
+    st.caption('RSS headlines from CoinDesk and Cointelegraph; cached for five minutes. News is not a trading signal.')
 if page=="Decision calendar":
     st.caption('Manual verified event intake. No event is an automatic trade instruction.')
     events=st.data_editor(pd.DataFrame(columns=['Date UTC','Pair','Event','Source URL','Unlock % circulating supply','Review']),num_rows='dynamic',key='events_editor',column_config={'Review':st.column_config.SelectboxColumn(options=['Potential Buy Opportunity','Potential Sell / Risk Review','Wait for Confirmation'])})
