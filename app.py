@@ -108,8 +108,27 @@ h1,h2,h3,.hero h1 {color:#0f172a}
 [data-testid="stWidgetLabel"] p {font-size:.85rem;font-weight:600;color:#334155}
 [data-testid="stVerticalBlockBorderWrapper"] {border-color:#e2e8f0;border-radius:14px}
 .stButton button,.stDownloadButton button {border-color:#cbd5e1;border-radius:10px}
+
+/* Editorial fintech typography and page rhythm */
+.stApp, .stApp input, .stApp button, .stApp select {font-family: "Inter", "Segoe UI", system-ui, sans-serif}
+[data-testid="stMainBlockContainer"] {max-width:1440px;padding-top:2rem}
+.hero {padding:30px 34px;background:linear-gradient(115deg,#f0f6ff,#ffffff 80%);border:1px solid #dbe5f2;border-radius:22px}
+.hero h1 {font-size:clamp(1.8rem,3vw,2.8rem);font-weight:750;letter-spacing:-.045em;line-height:1.15;margin:10px 0 12px}
+.hero p {font-size:1rem;line-height:1.65;color:#475569}
+.eyebrow {font-size:11px;font-weight:750;letter-spacing:.16em}
+h2,h3 {font-weight:700;letter-spacing:-.025em;line-height:1.35}
+[data-testid="stMarkdownContainer"] p {line-height:1.65}
+.market-tile {padding:20px;min-height:108px}
+.market-tile strong {font-size:30px;font-weight:750;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.market-tile small {font-size:13px;font-weight:600}
+.market-tile span {font-size:12px;color:#475569}
+.stTabs [data-baseweb="tab"] {font-size:13px;font-weight:600;padding:11px 15px}
+.stButton button,.stDownloadButton button {font-weight:650;min-height:44px}
+[data-testid="stWidgetLabel"] p {font-size:14px}
+[data-testid="stCaptionContainer"] p {font-size:13px;line-height:1.5}
+@media(max-width:600px){.hero{padding:20px}.market-tile{padding:14px;min-height:90px}}
 </style>""",unsafe_allow_html=True)
-st.markdown('<div class="hero"><div class="eyebrow">MARKET INTELLIGENCE / 2029</div><h1>Crypto Wealth Intelligence</h1><p>Market overview · Multi-timeframe opportunities · Coin research · Risk intelligence</p></div>',unsafe_allow_html=True)
+st.markdown('<div class="hero"><div class="eyebrow">CRYPTO RESEARCH PLATFORM &nbsp; / &nbsp; 2029</div><h1>Crypto Wealth Intelligence</h1><p>Market intelligence, technical opportunities and long-term investment research — in one workspace.</p></div>',unsafe_allow_html=True)
 st.caption('Spot research only • Closed-candle screening • No automatic execution')
 provider=st.sidebar.selectbox('Public data provider',[AUTO,*PROVIDERS])
 if st.sidebar.button('Test API connection'):
