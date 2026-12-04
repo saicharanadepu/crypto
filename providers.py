@@ -1,4 +1,5 @@
 import time
+import threading
 import pandas as pd
 from engine import get,markets,candles,BASES
 
@@ -29,7 +30,7 @@ def history(name,symbol,tf):
 
 class Router:
     def __init__(self,mode):
-        self.catalogs={}; self.errors={}; self.blocked=set()
+        self.catalogs={}; self.errors={}; self.blocked=set(); self.lock=threading.Lock(); self.gates={name:threading.Lock() for name in PROVIDERS}; self.next_request={}
         for name in PROVIDERS if mode==AUTO else [mode]:
             try: self.catalogs[name]=catalog(name)
             except Exception as e: self.errors[name]=str(e)
@@ -37,14 +38,22 @@ class Router:
         failures=[]
         for name,items in self.catalogs.items():
             if pair not in items: continue
-            if name in self.blocked:
+            with self.lock: blocked=name in self.blocked
+            if blocked:
                 failures.append(name+': provider unavailable for this scan'); continue
             try:
-                d=history(name,items[pair],'1d'); h=history(name,items[pair],'4h')
+                with self.gates[name]:
+                    with self.lock:
+                        if name in self.blocked: continue
+                    delay=self.next_request.get(name,0)-time.monotonic()
+                    if delay>0: time.sleep(delay)
+                    self.next_request[name]=time.monotonic()+.35
+                    d=history(name,items[pair],'1d')
+                    h=history(name,items[pair],'4h')
                 return d,h,name,items[pair],'; '.join(failures)
             except Exception as e:
                 failures.append(name+': '+str(e))
-                if getattr(getattr(e,'response',None),'status_code',None) in (429,418,403,451): self.blocked.add(name)
-            finally: time.sleep(.35)
+                if getattr(getattr(e,'response',None),'status_code',None) in (429,418,403,451):
+                    with self.lock: self.blocked.add(name)
         reason='History/API failure' if failures else 'Listing unverified' if self.errors else 'Not listed on selected providers'
         raise ValueError(reason+'; '+'; '.join(failures+[k+': '+v for k,v in self.errors.items()]))
