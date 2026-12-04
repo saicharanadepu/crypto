@@ -79,7 +79,8 @@ with t1:
     st.dataframe(styled,use_container_width=True,hide_index=True,column_config={'Score':st.column_config.ProgressColumn('Technical score',min_value=0,max_value=100,format='%d')});st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
     st.warning('Watch signals are technical screening only. Verify identity, liquidity, fundamentals, unlocks and risk/reward. Score is not a probability.')
 with t2:
-    st.info('Live unlock API not integrated. Verify dates and quantities before acting.');st.link_button('DefiLlama calendar','https://defillama.com/calendar')
+    from unlocks import render
+    render()
 with t3:
     p=st.selectbox('Coin',pairs);st.dataframe(df[df.Pair==p].drop(columns=['Signal']),hide_index=True);st.info('Fundamental research, FDV, news and advanced SMC pending. Exact pairs are not silently mapped.')
 
