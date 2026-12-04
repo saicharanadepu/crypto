@@ -1,9 +1,12 @@
 import time
 import requests
+import threading
+_http=threading.local()
 import pandas as pd
 BASES={'Binance.US':'https://api.binance.us','Binance public data (where permitted)':'https://data-api.binance.vision'}
 def get(base,path,**params):
-    r=requests.get(base+path,params=params,timeout=15)
+    if not hasattr(_http,'session'): _http.session=requests.Session()
+    r=_http.session.get(base+path,params=params,timeout=(4,10))
     r.raise_for_status()
     return r.json()
 def markets(base):
