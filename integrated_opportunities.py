@@ -52,11 +52,13 @@ def context():
 
 def dashboard(df):
     st.caption('Coin news, upcoming token unlocks and technical entry evidence in one list. Spot research only.')
+    if st.button('Refresh news and unlock data',key='refresh_event_feeds'): context.clear()
     rows,u,errors=context()
+    st.caption(f'News articles retrieved: {len(rows)} | Unlock records retrieved: {len(u.get("events",[]))}')
     if errors:
         with st.expander('Data connection details'):
             for e in errors: st.caption(e)
-    aliases={'BTCUSDT':'Bitcoin','ETHUSDT':'Ethereum','SOLUSDT':'Solana','LINKUSDT':'Chainlink','AAVEUSDT':'Aave','MOVEUSDT':'Movement Network','PIPPINUSDT':'Pippin','BULLAUSDT':'Bulla'}
+    aliases={'BTCUSDT':'Bitcoin','ETHUSDT':'Ethereum','SOLUSDT':'Solana','LINKUSDT':'Chainlink','AAVEUSDT':'Aave','MOVEUSDT':'Movement Network','PIPPINUSDT':'Pippin','BULLAUSDT':'Bulla','ZROUSDT':'LayerZero','STRKUSDT':'Starknet','IOTAUSDT':'IOTA','GMTUSDT':'Stepn','ARBUSDT':'Arbitrum','OPUSDT':'Optimism','SUIUSDT':'Sui','APTUSDT':'Aptos','AVAXUSDT':'Avalanche','DOGEUSDT':'Dogecoin','XRPUSDT':'XRP','ADAUSDT':'Cardano','DOTUSDT':'Polkadot','WUSDT':'Wormhole','NEARUSDT':'NEAR Protocol','HBARUSDT':'Hedera','TONUSDT':'Toncoin','BNBUSDT':'BNB','ZKUSDT':'ZKsync','SEIUSDT':'Sei Network','INJUSDT':'Injective'}
     now=pd.Timestamp.now(tz='UTC')
     try: fresh=0<=(now-pd.Timestamp(u['timestamp'])).total_seconds()<=26*3600
     except Exception: fresh=False
