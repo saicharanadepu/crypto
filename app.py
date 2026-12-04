@@ -4,8 +4,9 @@ import pandas as pd
 import streamlit as st
 from engine import BASES,markets,candles,analyze
 st.set_page_config(page_title='Crypto Wealth Intelligence 2029',layout='wide')
-pairs=Path(__file__).with_name('pairs.txt').read_text().split()
-assert len(set(pairs))==len(pairs)==181
+original=Path(__file__).with_name('pairs.txt').read_text().split()
+assert len(set(original))==len(original)==181
+pairs=list(dict.fromkeys(original+['BTCUSDT','ETHUSDT','SOLUSDT','LINKUSDT','AAVEUSDT']))
 st.title('Crypto Wealth Intelligence 2029')
 st.caption('Spot research | No automatic trade execution')
 provider=st.sidebar.selectbox('Public data provider',list(BASES)); base=BASES[provider]
@@ -18,7 +19,7 @@ def scan(base):
     for i,p in enumerate(pairs):
         row={'Pair':p,'Signal':'NO DATA','Evidence':'Exact spot pair unavailable'}
         if p in available:
-            status.write(f'Scanning {p} ({i+1}/181)')
+            status.write(f'Scanning {p} ({i+1}/{len(pairs)})')
             try: row.update(analyze(candles(base,p,'1d'),candles(base,p,'4h')))
             except Exception as e:
                 row['Evidence']=str(e)
@@ -35,7 +36,7 @@ if 'result' in st.session_state:
     df,stamp=st.session_state['result'];st.caption(f'Source: {st.session_state["provider"]} | Scan UTC: {stamp}')
 else: df=pd.DataFrame({'Pair':pairs,'Signal':'NO DATA','Evidence':'Awaiting scan'})
 a,b,c=st.columns(3);a.metric('Tracked',len(pairs));b.metric('Analyzed',int((df.Signal!='NO DATA').sum()));c.metric('Rally watch',int((df.Signal=='RALLY WATCH').sum()))
-t1,t2,t3=st.tabs(['Opportunities','Unlock research','Coin research'])
+t1,t2,t3,t4=st.tabs(['Opportunities','Unlock research','Coin research','Risk calculator'])
 with t1:
     q=st.text_input('Search pair'); choices=st.multiselect('Signal filter',sorted(df.Signal.unique()),default=sorted(df.Signal.unique())); view=df[df.Pair.str.contains(q,case=False,regex=False)&df.Signal.isin(choices)]
     if 'Score' in view: view=view.sort_values('Score',ascending=False)
@@ -45,3 +46,15 @@ with t2:
     st.info('Live unlock API not integrated. Verify dates and quantities before acting.');st.link_button('DefiLlama calendar','https://defillama.com/calendar')
 with t3:
     p=st.selectbox('Coin',pairs);st.dataframe(df[df.Pair==p],hide_index=True);st.info('Fundamental research, FDV, news and advanced SMC pending. Exact pairs are not silently mapped.')
+
+with t4:
+    capital=st.number_input('Capital (INR)',min_value=1.0,value=500000.0)
+    risk=st.number_input('Risk budget (%)',min_value=0.1,max_value=5.0,value=0.5)
+    entry=st.number_input('Entry price',min_value=0.0,value=100.0)
+    stop=st.number_input('Invalidation price',min_value=0.0,value=90.0)
+    target=st.number_input('Target price',min_value=0.0,value=120.0)
+    if 0<stop<entry<target:
+        st.metric('Illustrative maximum allocation (INR)',f'{min(capital,capital*risk/100*entry/(entry-stop)):,.2f}')
+        st.metric('Reward / risk',f'{(target-entry)/(entry-stop):.2f}')
+    else: st.warning('For a long scenario require 0 < stop < entry < target.')
+    st.caption('Hypothetical sizing only; excludes fees, gaps and slippage. Inputs remain in session.')
