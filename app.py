@@ -36,7 +36,7 @@ if 'result' in st.session_state:
     df,stamp=st.session_state['result'];st.caption(f'Source: {st.session_state["provider"]} | Scan UTC: {stamp}')
 else: df=pd.DataFrame({'Pair':pairs,'Signal':'NO DATA','Evidence':'Awaiting scan'})
 a,b,c=st.columns(3);a.metric('Tracked',len(pairs));b.metric('Analyzed',int((df.Signal!='NO DATA').sum()));c.metric('Rally watch',int((df.Signal=='RALLY WATCH').sum()))
-t1,t2,t3,t4=st.tabs(['Opportunities','Unlock research','Coin research','Risk calculator'])
+t1,t2,t3,t4,t5,t6=st.tabs(['Opportunities','Unlock research','Coin research','Risk calculator','News','Decision calendar'])
 with t1:
     q=st.text_input('Search pair'); choices=st.multiselect('Signal filter',sorted(df.Signal.unique()),default=sorted(df.Signal.unique())); view=df[df.Pair.str.contains(q,case=False,regex=False)&df.Signal.isin(choices)]
     if 'Score' in view: view=view.sort_values('Score',ascending=False)
@@ -58,3 +58,23 @@ with t4:
         st.metric('Reward / risk',f'{(target-entry)/(entry-stop):.2f}')
     else: st.warning('For a long scenario require 0 < stop < entry < target.')
     st.caption('Hypothetical sizing only; excludes fees, gaps and slippage. Inputs remain in session.')
+
+with t5:
+    from news import headlines
+    @st.cache_data(ttl=900)
+    def load_news(): return headlines()
+    if st.button('Refresh news'): load_news.clear()
+    rows,errors=load_news()
+    for error in errors: st.warning(error)
+    query=st.text_input('Filter news by full project name or keyword')
+    news_df=pd.DataFrame(rows,columns=['Source','Headline','Published','URL'])
+    if query: news_df=news_df[news_df.Headline.str.contains(query,case=False,regex=False)]
+    st.dataframe(news_df,hide_index=True,column_config={'URL':st.column_config.LinkColumn('Article')})
+    st.caption('Headline keyword matching is not verified coin attribution or sentiment.')
+with t6:
+    st.caption('Manual verified event intake. No event is an automatic trade instruction.')
+    events=st.data_editor(pd.DataFrame(columns=['Date UTC','Pair','Event','Source URL','Unlock % circulating supply','Review']),num_rows='dynamic',key='events_editor',column_config={'Review':st.column_config.SelectboxColumn(options=['BUY REVIEW','SELL REVIEW','WAIT'])})
+    st.download_button('Export event calendar',events.to_csv(index=False),'events.csv')
+    st.write('Technical opportunity queue (not scheduled future events)')
+    st.dataframe(df[df.Signal.isin(['RALLY WATCH','REVERSAL WATCH','EXIT REVIEW'])],hide_index=True)
+    st.info('Live unlock and catalyst feeds are not integrated. Verify event sources and dates. Calendar edits are session-only.')
