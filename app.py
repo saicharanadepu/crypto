@@ -138,7 +138,29 @@ with t7:
         if mode=='Confirmed retest': z=z[z['Zone status']=='Support retest confirmed']
         if mode=='Support breakdown': z=z[z.Signal=='EXIT REVIEW']
         if 'Reward / risk' in z: z=z.sort_values('Reward / risk',ascending=False,na_position='last')
-        cols=['Pair','Market condition','Zone status','4H close','Buy zone low','Buy zone high','Invalidation','Sell zone low','Sell zone high','Reward / risk','Distance to buy %','Evidence']
+        st.markdown('#### Support & target ladder')
+        if not z.empty and 'Support 1' in z:
+            asset=st.selectbox('Inspect price levels',z.Pair.tolist(),key='ladder_asset')
+            r=z[z.Pair==asset].iloc[0]
+            def fmt(v): return f'{v:.8g}' if pd.notna(v) else 'Not found'
+            left,mid,right=st.columns(3)
+            with left:
+                st.markdown('**Support below price**')
+                for i in range(1,4): st.metric(f'S{i}',fmt(r.get(f'Support {i}')))
+            with mid:
+                st.markdown('**Market reference**')
+                st.metric('Last closed 4H price',fmt(r.get('4H close')))
+                st.metric('Invalidation',fmt(r.get('Invalidation')))
+                st.metric('Reward / risk',fmt(r.get('Reward / risk')))
+            with right:
+                st.markdown('**Overhead targets**')
+                for i in range(1,4):
+                    up=r.get(f'TP{i} upside %')
+                    st.metric(f'TP{i}',fmt(r.get(f'TP{i}')),f'{up:.2f}% from close' if pd.notna(up) else None,delta_color='off')
+        detail=st.checkbox('Show full zone details',key='zone_detail')
+        cols=['Pair','4H close','Support 1','Support 2','Support 3','TP1','TP2','TP3','TP1 upside %','Reward / risk','Zone status']
+        if detail: cols+=['Market condition','Buy zone low','Buy zone high','Invalidation','Sell zone low','Sell zone high','Distance to buy %','Next support downside %','TP2 upside %','TP3 upside %','Evidence']
+        st.caption('Levels are in USDT. Targets are historical resistance, not guaranteed fills. Missing levels are left blank.')
         st.dataframe(z[[c for c in cols if c in z]],hide_index=True,use_container_width=True)
         st.download_button('Export zones',z.to_csv(index=False),'zones.csv')
         st.warning('Zones are historical technical references, not validated entry recommendations. Missing overhead resistance means no target. Check liquidity, unlocks, fees and fundamentals separately.')
