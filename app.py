@@ -80,7 +80,7 @@ with t1:
     q=st.text_input('Search pair'); choices=st.multiselect('Signal filter',sorted(df['Market condition'].unique()),default=sorted(df['Market condition'].unique())); view=df[df.Pair.str.contains(q,case=False,regex=False)&df['Market condition'].isin(choices)]
     if focus in focus_map: view=view[view.Signal.isin(focus_map[focus])]
     if 'Score' in view: view=view.sort_values('Score',ascending=False)
-    st.caption(f'{len(view)} matching assets')
+    st.caption(f'{len(view)} matching assets. Select a row, then open Coin research.')
     if 'Data source' in df:
         st.caption('Coverage by provider: '+', '.join(f'{k}: {v}' for k,v in df['Data source'].fillna('Unavailable').value_counts().items()))
     order=['Pair','Data source','Data status','Market condition','Potential action','Score','Daily close','4H RVOL','Retest reference','Evidence']
@@ -88,13 +88,15 @@ with t1:
     def condition_style(v):
         return {'Bullish Momentum':'color:#8fc6ad;font-weight:600','Potential Bottom':'color:#d5b782;font-weight:600','Support Breakdown':'color:#d99a9a;font-weight:600'}.get(v,'')
     styled=view.style.map(condition_style,subset=['Market condition'])
-    st.dataframe(styled,use_container_width=True,hide_index=True,column_config={'Score':st.column_config.ProgressColumn('Technical score',min_value=0,max_value=100,format='%d')});st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
+    selection=st.dataframe(styled,on_select='rerun',selection_mode='single-row',key='market_coin_select',use_container_width=True,hide_index=True,column_config={'Score':st.column_config.ProgressColumn('Technical score',min_value=0,max_value=100,format='%d')});st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
+    if selection.selection.rows: st.session_state['selected_market_coin']=view.iloc[selection.selection.rows[0]].Pair
     st.warning('Watch signals are technical screening only. Verify identity, liquidity, fundamentals, unlocks and risk/reward. Score is not a probability.')
 with t2:
     from unlocks import render
     render()
 with t3:
-    p=st.selectbox('Coin',pairs);st.dataframe(df[df.Pair==p].drop(columns=['Signal']),hide_index=True);st.info('Fundamental research, FDV, news and advanced SMC pending. Exact pairs are not silently mapped.')
+    from coin_detail import render as render_coin
+    render_coin(pairs,provider,st.session_state.get('selected_market_coin'))
 
 with t4:
     capital=st.number_input('Capital (INR)',min_value=1.0,value=500000.0)
