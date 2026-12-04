@@ -287,6 +287,14 @@ def scan_status():
     if running:
         done,total,pair=progress
         st.progress(done/max(total,1),text=f'Scanning {pair} · {done}/{total}')
+        preview=worker.preview()
+        if preview is not None:
+            frame,count,n,elapsed=preview
+            valid=frame[frame.Signal.ne('NO DATA')]
+            st.caption(f'{len(valid)} validated · {count}/{n} completed · {elapsed:.0f}s elapsed')
+            with st.expander('Live scan preview'):
+                cols=[c for c in ['Pair','Signal','SMC stage','Analysis cache'] if c in valid]
+                st.dataframe(valid[cols].tail(15),hide_index=True,use_container_width=True)
     elif error: st.warning(error)
     elif result: st.caption('Latest live scan: '+result[1])
     if result and st.session_state.get('worker_stamp')!=result[1]:
