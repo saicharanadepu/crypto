@@ -4,6 +4,7 @@ import pandas as pd
 import streamlit as st
 from engine import BASES,markets,candles,analyze
 from zones import zones
+from intelligence import intelligence
 st.set_page_config(page_title='Crypto Wealth Intelligence 2029',layout='wide')
 original=Path(__file__).with_name('pairs.txt').read_text().split()
 assert len(set(original))==len(original)==181
@@ -38,7 +39,7 @@ def scan(base):
             status.write(f'Scanning {p} ({i+1}/{len(pairs)})')
             try:
                 daily=candles(base,p,'1d'); four=candles(base,p,'4h')
-                row.update(analyze(daily,four)); row.update(zones(daily,four))
+                row.update(analyze(daily,four)); row.update(zones(daily,four)); row.update(intelligence(daily,four))
             except Exception as e:
                 row['Evidence']=str(e)
                 if getattr(getattr(e,'response',None),'status_code',None) in (429,418,403,451):
@@ -64,7 +65,7 @@ actions={'RALLY WATCH':'Check buy confirmation','REVERSAL WATCH':'Watch for reve
 df=df.copy()
 df['Market condition']=df.Signal.map(labels).fillna(df.Signal)
 df['Potential action']=df.Signal.map(actions).fillna('Review evidence')
-t1,t2,t3,t4,t5,t6,t7=st.tabs(['📊 Market scanner','🔓 Token unlocks','🔎 Coin research','🧮 Risk calculator','📰 News','📅 Decision calendar','🎯 Buy & sell zones'])
+t1,t2,t3,t4,t5,t6,t7,t8=st.tabs(['📊 Market scanner','🔓 Token unlocks','🔎 Coin research','🧮 Risk calculator','📰 News','📅 Decision calendar','🎯 Buy & sell zones','🧠 Intelligence lab'])
 with t1:
     st.subheader('Market opportunities & risk radar')
     st.caption('Market condition describes observed evidence; potential action is a research step, not an order.')
@@ -137,3 +138,19 @@ with t7:
         st.dataframe(z[[c for c in cols if c in z]],hide_index=True,use_container_width=True)
         st.download_button('Export zones',z.to_csv(index=False),'zones.csv')
         st.warning('Zones are historical technical references, not validated entry recommendations. Missing overhead resistance means no target. Check liquidity, unlocks, fees and fundamentals separately.')
+
+with t8:
+    st.subheader('Intelligence lab')
+    st.caption('Evidence-based screening, not a predictive AI model. Missing fundamentals and unlocks block investment confirmation.')
+    if 'Daily trend' not in df:
+        st.info('Run a fresh market scan to populate intelligence.')
+    else:
+        v=df[df['Daily trend'].notna()].copy()
+        mode=st.radio('Research focus',['All evidence','Bullish divergence','Liquidity sweeps','Range breakouts','Range breakdowns'],horizontal=True)
+        filters={'Bullish divergence':'Bullish RSI divergence','Liquidity sweeps':'Daily liquidity sweep','Range breakouts':'Daily range breakout','Range breakdowns':'Daily range breakdown'}
+        if mode in filters: v=v[v[filters[mode]].eq(True)]
+        v=v.sort_values('Daily RVOL',ascending=False,na_position='last')
+        cols=['Pair','Daily trend','Daily RSI','Daily RVOL','Bullish RSI divergence','Daily liquidity sweep','Daily range breakout','Daily range breakdown','Untouched bullish FVG low','Untouched bullish FVG high','Observed low cycles','Median low cycle days','Days since confirmed low']
+        st.dataframe(v[cols],hide_index=True)
+        st.download_button('Export intelligence evidence',v.to_csv(index=False),'intelligence.csv')
+        st.caption('Cycle statistics use the available daily history only; no forecast or validated probability. FVGs are strictly untouched bullish three-candle gaps.')
