@@ -48,11 +48,23 @@ def context():
     try:
         r=requests.get('https://raw.githubusercontent.com/saicharanadepu/crypto/main/data/unlocks.json',timeout=8);r.raise_for_status();u=r.json()
     except Exception as e: u={};errors.append('Unlock snapshot unavailable: '+str(e))
+    try:
+        from unlock_pulse import fetch
+        pulse=fetch()
+        events=[]
+        for e in pulse['events']:
+            if not isinstance(e,dict) or not e.get('sym') or not e.get('date'): continue
+            docs=(e.get('verify') or {}).get('docs') or {}
+            b=pd.to_numeric(e.get('B'),errors='coerce')
+            events.append({'Pair':str(e['sym']).upper()+'USDT','Coin':e.get('name'),'Unlock UTC':e['date'],'Unlock USD':e.get('usd'),'Float impact %':float(b)*100 if pd.notna(b) else None,'Recipient':str(e.get('alloc') or ''),'Status':'Unconfirmed' if e.get('date_unconfirmed') else 'Disputed' if docs.get('match') in ('date_differs','amount_differs') else 'Provider reported','Source URL':'https://billibo6.github.io/unlockpulse/unlock/'+str(e.get('slug',''))+'.html','Provider':'Unlock Pulse'})
+        u['events']=events+[e for e in u.get('events',[]) if (e.get('Pair'),str(e.get('Unlock UTC'))[:10]) not in {(x['Pair'],str(x['Unlock UTC'])[:10]) for x in events}]
+        u['pulse_retrieved']=pd.Timestamp.now(tz='UTC').isoformat()
+    except Exception as e: errors.append('Unlock Pulse unavailable: '+str(e))
     return rows,u,errors
 
 def dashboard(df):
     st.caption('Coin news, upcoming token unlocks and technical entry evidence in one list. Spot research only.')
-    if st.button('Refresh news and unlock data',key='refresh_event_feeds'): context.clear()
+    if st.button('Refresh news and unlock data',key='refresh_event_feeds'): context.clear(); __import__('unlock_pulse').fetch.clear()
     rows,u,errors=context()
     st.caption(f'News articles retrieved: {len(rows)} | Unlock records retrieved: {len(u.get("events",[]))}')
     if errors:
@@ -62,7 +74,8 @@ def dashboard(df):
     now=pd.Timestamp.now(tz='UTC')
     try: fresh=0<=(now-pd.Timestamp(u['timestamp'])).total_seconds()<=26*3600
     except Exception: fresh=False
-    horizon=st.selectbox('Upcoming unlock window',[7,15,30,90],index=2)
+    horizon=st.selectbox('Upcoming unlock window',[7,15,30,60],index=2)
+    st.caption('Unlock Pulse: third-party calendar, maximum 60-day coverage. Ticker identity and dates require verification.')
     from email.utils import parsedate_to_datetime
     news_index={}
     for p,term in aliases.items():
@@ -79,7 +92,7 @@ def dashboard(df):
         try:
             date=pd.Timestamp(e['Unlock UTC'])
             if date.tzinfo is None: continue
-            if 0<=(date-now).total_seconds()<=horizon*86400: unlock_index.setdefault(e['Pair'],[]).append(e)
+            if now.normalize()<=date<=now+pd.Timedelta(days=horizon): unlock_index.setdefault(e['Pair'],[]).append(e)
         except Exception: continue
     for p in unlock_index: unlock_index[p].sort(key=lambda e:pd.Timestamp(e['Unlock UTC']))
     v=df.copy()
@@ -90,7 +103,7 @@ def dashboard(df):
     v['Latest coin news']=v.Pair.map(lambda p:news_index[p][0]['Headline'] if news_index.get(p) else 'No matched headline' if p in aliases else 'Project alias not mapped')
     v['Upcoming unlocks']=v.Pair.map(lambda p:len(unlock_index.get(p,[])))
     v['Next unlock UTC']=v.Pair.map(lambda p:unlock_index[p][0]['Unlock UTC'] if unlock_index.get(p) else None)
-    v['Unlock risk']=v.Pair.map(lambda p:('Reported unlock; review' if fresh else 'Stale reported unlock; review') if unlock_index.get(p) else 'Unknown / incomplete coverage')
+    v['Unlock risk']=v.Pair.map(lambda p:('Provider reported; verify' if any(e.get('Provider')=='Unlock Pulse' for e in unlock_index.get(p,[])) else 'Reported unlock; review' if fresh else 'Stale reported unlock; review') if unlock_index.get(p) else 'Unknown / incomplete coverage')
     v['Decision']='WAIT / research required'
     v.loc[v['News matches'].gt(0),'Decision']='News catalyst research'
     v.loc[v['SMC stage'].eq('Early structure watch'),'Decision']='Early technical watch'
@@ -102,7 +115,7 @@ def dashboard(df):
     a.metric('Coins with news',int(v['News matches'].gt(0).sum()))
     b.metric('Coins with reported unlocks',int(v['Upcoming unlocks'].gt(0).sum()))
     c.metric('Technical confirmations',int(v['SMC stage'].eq('Technical confirmation').sum()))
-    if not fresh: st.warning('Unlock data missing or stale; absence of events is not evidence of zero unlock risk.')
+    if not fresh and not u.get('pulse_retrieved'): st.warning('Unlock data missing or stale; absence of events is not evidence of zero unlock risk.')
     focus=st.radio('Show coins with',['News or unlock events','Upcoming unlocks','Unlock-related news','Coin news'],horizontal=True,key='event_filter_v2')
     all_coins=v.copy()
     technical=v['SMC stage'].isin(['Technical confirmation','Pending retest','Early structure watch'])
