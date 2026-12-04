@@ -1,0 +1,13 @@
+{
+  "official_feeds": [],
+  "vesting_contracts": [],
+  "official_events": [],
+  "identity_map": {
+    "MOVEUSDT": "movement",
+    "BTCUSDT": "bitcoin",
+    "ETHUSDT": "ethereum",
+    "SOLUSDT": "solana",
+    "LINKUSDT": "chainlink",
+    "AAVEUSDT": "aave"
+  }
+}
