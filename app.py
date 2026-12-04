@@ -414,40 +414,68 @@ if page=="Risk calculator":
 
 if page in ("Market News","Coin News & Alerts"):
     from news import headlines
-    from email.utils import parsedate_to_datetime
-    @st.cache_data(ttl=300,show_spinner=False)
-    def load_news(): return headlines()
-    if st.button('Refresh news'): load_news.clear()
-    rows,errors=load_news()
-    for error in errors: st.warning(error)
-    news_df=pd.DataFrame(rows,columns=['Source','Headline','Published','URL'])
-    def parse_date(v):
-        try: return pd.Timestamp(parsedate_to_datetime(v)).tz_convert('UTC')
-        except Exception: return pd.NaT
-    news_df['Published UTC']=news_df.Published.map(parse_date)
-    news_df=news_df.drop_duplicates('URL').sort_values('Published UTC',ascending=False)
-    if page=="Market News":
-        st.subheader('Latest crypto market headlines')
-        query=st.text_input('Search headlines')
-        if query: news_df=news_df[news_df.Headline.str.contains(query,case=False,regex=False)]
-    else:
-        st.subheader('Coin-specific news and watchlist alerts')
-        aliases={'BTCUSDT':'Bitcoin','ETHUSDT':'Ethereum','SOLUSDT':'Solana','LINKUSDT':'Chainlink','AAVEUSDT':'Aave','MOVEUSDT':'Movement Network','PIPPINUSDT':'Pippin','BULLAUSDT':'Bulla'}
-        chosen=st.multiselect('Watchlist assets',pairs,default=[p for p in ['MOVEUSDT','PIPPINUSDT','CHIPUSDT'] if p in pairs],key='news_watchlist')
-        custom=st.text_input('Additional full project name or keyword')
-        terms=[aliases[p] for p in chosen if p in aliases]
-        if custom.strip(): terms.append(custom.strip())
-        missing=[p for p in chosen if p not in aliases]
-        if missing: st.caption('Full project name required for: '+', '.join(missing))
-        def matches(title):
-            return ', '.join(t for t in terms if re.search(r'(?<!\w)'+re.escape(t)+r'(?!\w)',str(title),re.I))
-        news_df['Matched keyword']=news_df.Headline.map(matches)
-        news_df=news_df[news_df['Matched keyword']!='']
-        st.metric('Matching headlines',len(news_df))
-        st.caption('In-app alerts only. Keyword matches require identity verification; no external push delivery is configured.')
-    if news_df.empty: st.info('No matching headlines in the retrieved feeds. This does not mean there is no news.')
-    else: st.dataframe(news_df.drop(columns=['Published']),hide_index=True,use_container_width=True,column_config={'URL':st.column_config.LinkColumn('Read article')})
-    st.caption('RSS headlines from CoinDesk and Cointelegraph; cached for five minutes. News is not a trading signal.')
+    from market_alerts import assess, classify
+    @st.fragment(run_every=300)
+    def render_news():
+        from email.utils import parsedate_to_datetime
+        @st.cache_data(ttl=300,show_spinner=False)
+        def load_news(): return headlines()
+        if st.button('Refresh news'): load_news.clear()
+        rows,errors=load_news()
+        if errors:
+            with st.expander("Source health"):
+                for error in errors: st.caption(error)
+        news_df=pd.DataFrame(rows,columns=['Source','Headline','Published','URL'])
+        def parse_date(v):
+            try: return pd.Timestamp(parsedate_to_datetime(v)).tz_convert('UTC')
+            except Exception: return pd.NaT
+        news_df['Published UTC']=news_df.Published.map(parse_date)
+        news_df=news_df.drop_duplicates('URL').sort_values('Published UTC',ascending=False)
+        if page=="Market News":
+            st.subheader('Latest crypto market headlines')
+            query=st.text_input('Search headlines')
+            if query: news_df=news_df[news_df.Headline.str.contains(query,case=False,regex=False)]
+        else:
+            st.subheader('Coin-specific news and watchlist alerts')
+            aliases={'BTCUSDT':'Bitcoin','ETHUSDT':'Ethereum','SOLUSDT':'Solana','LINKUSDT':'Chainlink','AAVEUSDT':'Aave','MOVEUSDT':'Movement Network','PIPPINUSDT':'Pippin','BULLAUSDT':'Bulla'}
+            chosen=st.multiselect('Watchlist assets',pairs,default=[p for p in ['MOVEUSDT','PIPPINUSDT','CHIPUSDT'] if p in pairs],key='news_watchlist')
+            custom=st.text_input('Additional full project name or keyword')
+            terms=[aliases[p] for p in chosen if p in aliases]
+            if custom.strip(): terms.append(custom.strip())
+            missing=[p for p in chosen if p not in aliases]
+            if missing: st.caption('Full project name required for: '+', '.join(missing))
+            def matches(title):
+                return ', '.join(t for t in terms if re.search(r'(?<!\w)'+re.escape(t)+r'(?!\w)',str(title),re.I))
+            news_df['Matched keyword']=news_df.Headline.map(matches)
+            news_df=news_df[news_df['Matched keyword']!='']
+            st.metric('Matching headlines',len(news_df))
+            st.caption('In-app alerts only. Keyword matches require identity verification; no external push delivery is configured.')
+        news_df['Impact score']=news_df.Headline.map(lambda t: abs(assess(t)[0]))
+        news_df['Direction']=news_df.Headline.map(lambda t: 'Bullish' if assess(t)[0]>0 else 'Bearish' if assess(t)[0]<0 else 'Uncertain')
+        news_df['Category']=[', '.join(classify(t,src)[0]) or 'Other' for t,src in zip(news_df.Headline,news_df.Source)]
+        news_df['Rationale']=news_df.Headline.map(lambda t: assess(t)[1])
+        cols=st.columns(3)
+        for col,label in zip(cols,['Bullish','Bearish','Uncertain']):
+            col.metric(label,int((news_df.Direction==label).sum()))
+        direction=st.selectbox('News impact',['All','Bullish','Bearish','Uncertain'])
+        if direction!='All': news_df=news_df[news_df.Direction==direction]
+        category=st.selectbox('News category',['All']+sorted({c for v in news_df.Category for c in v.split(', ')}))
+        if category!='All': news_df=news_df[news_df.Category.map(lambda v: category in v.split(', '))]
+        if news_df.empty: st.info('No matching headlines in the retrieved feeds. This does not mean there is no news.')
+        else:
+            for _,item in news_df.head(50).iterrows():
+                with st.container(border=True):
+                    st.markdown('**'+item['Headline']+'**')
+                    color={'Bullish':'green','Bearish':'red','Uncertain':'gray'}[item.Direction]
+                    st.markdown(f':{color}[{item.Direction}] · Impact {item["Impact score"]}/100')
+                    stamp=item['Published UTC']
+                    local=stamp.tz_convert('America/Chicago').strftime('%b %d, %Y %I:%M %p %Z') if pd.notna(stamp) else 'Time unavailable'
+                    st.caption(f'{item.Source} · {local} · {item.Category}')
+                    st.caption(item.Rationale)
+                    st.caption('Technical confirmation: not verified for this event.')
+                    st.link_button('Read source',item.URL)
+        st.caption('Publisher RSS feeds; refresh every five minutes while connected. Impact is a rule-based estimate, not a trading signal.')
+    render_news()
 if page=="Decision calendar":
     st.caption('Manual verified event intake. No event is an automatic trade instruction.')
     events=st.data_editor(pd.DataFrame(columns=['Date UTC','Pair','Event','Source URL','Unlock % circulating supply','Review']),num_rows='dynamic',key='events_editor',column_config={'Review':st.column_config.SelectboxColumn(options=['Potential Buy Opportunity','Potential Sell / Risk Review','Wait for Confirmation'])})
