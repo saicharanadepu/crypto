@@ -6,6 +6,7 @@ from engine import BASES,markets,candles,analyze
 from zones import zones
 from intelligence import intelligence
 from timeframes import multi
+from providers import AUTO, PROVIDERS, Router
 st.set_page_config(page_title='Crypto Wealth Intelligence 2029',layout='wide')
 original=Path(__file__).with_name('pairs.txt').read_text().split()
 assert len(set(original))==len(original)==181
@@ -31,30 +32,29 @@ h1,h2,h3 {color:#dbe3ed;letter-spacing:-.025em}
 </style>""",unsafe_allow_html=True)
 st.markdown('<div class="hero"><div class="eyebrow">MARKET INTELLIGENCE / 2029</div><h1>Crypto Wealth Intelligence</h1><p>Discover momentum · Monitor risk · Research upcoming catalysts</p></div>',unsafe_allow_html=True)
 st.caption('Spot research only • Closed-candle screening • No automatic execution')
-provider=st.sidebar.selectbox('Public data provider',list(BASES)); base=BASES[provider]
+provider=st.sidebar.selectbox('Public data provider',[AUTO,*PROVIDERS])
 if st.sidebar.button('Test API connection'):
-    try: st.sidebar.success(f'Connected: {len(markets(base))} active USDT spot pairs')
-    except Exception as e: st.sidebar.error(str(e))
+    router=Router(provider)
+    for name,items in router.catalogs.items(): st.sidebar.success(f'{name}: {len(items)} USDT spot pairs')
+    for name,error in router.errors.items(): st.sidebar.warning(f'{name}: {error}')
 @st.cache_data(ttl=900,show_spinner=False)
-def scan(base):
-    available=markets(base); rows=[]; bar=st.progress(0); status=st.empty()
+def scan(mode):
+    router=Router(mode); rows=[]; bar=st.progress(0); status=st.empty()
     for i,p in enumerate(pairs):
-        row={'Pair':p,'Signal':'NO DATA','Evidence':'Exact spot pair unavailable'}
-        if p in available:
-            status.write(f'Scanning {p} ({i+1}/{len(pairs)})')
-            try:
-                daily=candles(base,p,'1d'); four=candles(base,p,'4h')
-                row.update(analyze(daily,four)); row.update(zones(daily,four)); row.update(intelligence(daily,four)); row.update(multi(daily,four))
-            except Exception as e:
-                row['Evidence']=str(e)
-                if getattr(getattr(e,'response',None),'status_code',None) in (429,418,403,451):
-                    rows.append(row); rows.extend({'Pair':q,'Signal':'NO DATA','Evidence':'Scan halted by provider restriction'} for q in pairs[i+1:]); break
-            time.sleep(.35)
+        row={'Pair':p,'Signal':'NO DATA','Data source':None,'Data status':'Unavailable','Evidence':'Awaiting data'}
+        status.write(f'Scanning {p} ({i+1}/{len(pairs)})')
+        try:
+            daily,four,source,symbol,notes=router.load(p)
+            result={**analyze(daily,four),**zones(daily,four),**intelligence(daily,four),**multi(daily,four)}
+            row.update(result)
+            row.update({'Data source':source,'Source pair':symbol,'Data status':'Candles validated; identity by ticker','Provider notes':notes})
+        except Exception as e:
+            row['Evidence']=str(e); row['Data status']=str(e).split(';')[0]
         rows.append(row); bar.progress((i+1)/len(pairs))
     status.empty();bar.empty()
     return pd.DataFrame(rows),pd.Timestamp.now(tz='UTC').isoformat()
 if st.button('Scan live market',type='primary'):
-    try: st.session_state['result']=scan(base);st.session_state['provider']=provider
+    try: st.session_state['result']=scan(provider);st.session_state['provider']=provider
     except Exception as e: st.error(f'API connection failed: {e}')
 if 'result' in st.session_state:
     df,stamp=st.session_state['result'];st.caption(f'Source: {st.session_state["provider"]} | Scan UTC: {stamp}')
@@ -80,7 +80,9 @@ with t1:
     if focus in focus_map: view=view[view.Signal.isin(focus_map[focus])]
     if 'Score' in view: view=view.sort_values('Score',ascending=False)
     st.caption(f'{len(view)} matching assets')
-    order=['Pair','Market condition','Potential action','Score','Daily close','4H RVOL','Retest reference','Evidence']
+    if 'Data source' in df:
+        st.caption('Coverage by provider: '+', '.join(f'{k}: {v}' for k,v in df['Data source'].fillna('Unavailable').value_counts().items()))
+    order=['Pair','Data source','Data status','Market condition','Potential action','Score','Daily close','4H RVOL','Retest reference','Evidence']
     view=view[[k for k in order if k in view.columns]]
     def condition_style(v):
         return {'Bullish Momentum':'color:#8fc6ad;font-weight:600','Potential Bottom':'color:#d5b782;font-weight:600','Support Breakdown':'color:#d99a9a;font-weight:600'}.get(v,'')
@@ -159,7 +161,7 @@ with t7:
                     up=r.get(f'TP{i} upside %')
                     st.metric(f'TP{i}',fmt(r.get(f'TP{i}')),f'{up:.2f}% from close' if pd.notna(up) else None,delta_color='off')
         detail=st.checkbox('Show full zone details',key='zone_detail')
-        cols=['Pair','4H close','Support 1','Support 2','Support 3','TP1','TP2','TP3','TP1 upside %','Reward / risk','Zone status']
+        cols=['Pair','Data source','4H close','Support 1','Support 2','Support 3','TP1','TP2','TP3','TP1 upside %','Reward / risk','Zone status']
         if detail: cols+=['Market condition','Buy zone low','Buy zone high','Invalidation','Sell zone low','Sell zone high','Distance to buy %','Next support downside %','TP2 upside %','TP3 upside %','Evidence']
         st.caption('Levels are in USDT. Targets are historical resistance, not guaranteed fills. Missing levels are left blank.')
         st.dataframe(z[[c for c in cols if c in z]],hide_index=True,use_container_width=True)
@@ -200,7 +202,7 @@ with t9:
         q=st.text_input('Search timeframe opportunities')
         v=v[v.Pair.str.contains(q,case=False,regex=False)]
         chosen=['1D','4H'] if tf=='Both aligned' else [tf]
-        cols=['Pair','Alignment']+[f'{t} {k}' for t in chosen for k in ['Setup','Close','Buy low','Buy high','Next support','Next TP','Invalidation','RR at close','RVOL','Evidence']]
+        cols=['Pair']+(['Data source'] if 'Data source' in v else [])+['Alignment']+[f'{t} {k}' for t in chosen for k in ['Setup','Close','Buy low','Buy high','Next support','Next TP','Invalidation','RR at close','RVOL','Evidence']]
         v=v.sort_values(f'{chosen[0]} RR at close',ascending=False,na_position='last')
         st.dataframe(v[cols],hide_index=True,use_container_width=True)
         st.download_button('Export timeframe opportunities',v[cols].to_csv(index=False),'timeframe_opportunities.csv')
