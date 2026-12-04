@@ -7,6 +7,12 @@ st.set_page_config(page_title='Crypto Wealth Intelligence 2029',layout='wide')
 original=Path(__file__).with_name('pairs.txt').read_text().split()
 assert len(set(original))==len(original)==181
 pairs=list(dict.fromkeys(original+['BTCUSDT','ETHUSDT','SOLUSDT','LINKUSDT','AAVEUSDT']))
+st.markdown("""<style>
+.stApp {background:#101722;color:#e5edf6}
+[data-testid="stMetric"] {background:#1b293b;border:1px solid #30445c;border-radius:14px;padding:16px}
+[data-testid="stSidebar"] {background:#172233}
+h1,h2,h3 {color:#e5edf6}
+</style>""",unsafe_allow_html=True)
 st.title('Crypto Wealth Intelligence 2029')
 st.caption('Spot research | No automatic trade execution')
 provider=st.sidebar.selectbox('Public data provider',list(BASES)); base=BASES[provider]
@@ -35,17 +41,22 @@ if st.button('Scan live market',type='primary'):
 if 'result' in st.session_state:
     df,stamp=st.session_state['result'];st.caption(f'Source: {st.session_state["provider"]} | Scan UTC: {stamp}')
 else: df=pd.DataFrame({'Pair':pairs,'Signal':'NO DATA','Evidence':'Awaiting scan'})
-a,b,c=st.columns(3);a.metric('Tracked',len(pairs));b.metric('Analyzed',int((df.Signal!='NO DATA').sum()));c.metric('Rally watch',int((df.Signal=='RALLY WATCH').sum()))
+a,b,c=st.columns(3);a.metric('Tracked',len(pairs));b.metric('Analyzed',int((df.Signal!='NO DATA').sum()));c.metric('Bullish momentum',int((df.Signal=='RALLY WATCH').sum()))
+labels={'RALLY WATCH':'Bullish Momentum','REVERSAL WATCH':'Potential Bottom','EXIT REVIEW':'Support Breakdown','WAIT':'No Confirmed Setup','NO DATA':'Insufficient Market Data'}
+actions={'RALLY WATCH':'Check buy confirmation','REVERSAL WATCH':'Watch for reversal confirmation','EXIT REVIEW':'Reassess existing position','WAIT':'Wait for confirmation','NO DATA':'Verify market availability'}
+df=df.copy()
+df['Market condition']=df.Signal.map(labels).fillna(df.Signal)
+df['Potential action']=df.Signal.map(actions).fillna('Review evidence')
 t1,t2,t3,t4,t5,t6=st.tabs(['Opportunities','Unlock research','Coin research','Risk calculator','News','Decision calendar'])
 with t1:
-    q=st.text_input('Search pair'); choices=st.multiselect('Signal filter',sorted(df.Signal.unique()),default=sorted(df.Signal.unique())); view=df[df.Pair.str.contains(q,case=False,regex=False)&df.Signal.isin(choices)]
+    q=st.text_input('Search pair'); choices=st.multiselect('Signal filter',sorted(df['Market condition'].unique()),default=sorted(df['Market condition'].unique())); view=df[df.Pair.str.contains(q,case=False,regex=False)&df['Market condition'].isin(choices)]
     if 'Score' in view: view=view.sort_values('Score',ascending=False)
-    st.dataframe(view,use_container_width=True,hide_index=True);st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
+    st.dataframe(view.drop(columns=['Signal']),use_container_width=True,hide_index=True);st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
     st.warning('Watch signals are technical screening only. Verify identity, liquidity, fundamentals, unlocks and risk/reward. Score is not a probability.')
 with t2:
     st.info('Live unlock API not integrated. Verify dates and quantities before acting.');st.link_button('DefiLlama calendar','https://defillama.com/calendar')
 with t3:
-    p=st.selectbox('Coin',pairs);st.dataframe(df[df.Pair==p],hide_index=True);st.info('Fundamental research, FDV, news and advanced SMC pending. Exact pairs are not silently mapped.')
+    p=st.selectbox('Coin',pairs);st.dataframe(df[df.Pair==p].drop(columns=['Signal']),hide_index=True);st.info('Fundamental research, FDV, news and advanced SMC pending. Exact pairs are not silently mapped.')
 
 with t4:
     capital=st.number_input('Capital (INR)',min_value=1.0,value=500000.0)
@@ -76,5 +87,5 @@ with t6:
     events=st.data_editor(pd.DataFrame(columns=['Date UTC','Pair','Event','Source URL','Unlock % circulating supply','Review']),num_rows='dynamic',key='events_editor',column_config={'Review':st.column_config.SelectboxColumn(options=['BUY REVIEW','SELL REVIEW','WAIT'])})
     st.download_button('Export event calendar',events.to_csv(index=False),'events.csv')
     st.write('Technical opportunity queue (not scheduled future events)')
-    st.dataframe(df[df.Signal.isin(['RALLY WATCH','REVERSAL WATCH','EXIT REVIEW'])],hide_index=True)
+    st.dataframe(df[df.Signal.isin(['RALLY WATCH','REVERSAL WATCH','EXIT REVIEW'])].drop(columns=['Signal']),hide_index=True)
     st.info('Live unlock and catalyst feeds are not integrated. Verify event sources and dates. Calendar edits are session-only.')
