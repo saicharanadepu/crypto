@@ -1,7 +1,11 @@
 [theme]
 base = "light"
-primaryColor = "#477C78"
+primaryColor = "#1D4ED8"
 backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F5F7F9"
-textColor = "#263747"
+secondaryBackgroundColor = "#F1F5F9"
+textColor = "#111827"
 font = "sans serif"
+borderColor = "#64748B"
+dataframeBorderColor = "#64748B"
+dataframeHeaderBackgroundColor = "#E2E8F0"
+showWidgetBorder = true
