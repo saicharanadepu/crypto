@@ -1,0 +1,47 @@
+from pathlib import Path
+import time
+import pandas as pd
+import streamlit as st
+from engine import BASES,markets,candles,analyze
+st.set_page_config(page_title='Crypto Wealth Intelligence 2029',layout='wide')
+pairs=Path(__file__).with_name('pairs.txt').read_text().split()
+assert len(set(pairs))==len(pairs)==181
+st.title('Crypto Wealth Intelligence 2029')
+st.caption('Spot research | No automatic trade execution')
+provider=st.sidebar.selectbox('Public data provider',list(BASES)); base=BASES[provider]
+if st.sidebar.button('Test API connection'):
+    try: st.sidebar.success(f'Connected: {len(markets(base))} active USDT spot pairs')
+    except Exception as e: st.sidebar.error(str(e))
+@st.cache_data(ttl=900,show_spinner=False)
+def scan(base):
+    available=markets(base); rows=[]; bar=st.progress(0); status=st.empty()
+    for i,p in enumerate(pairs):
+        row={'Pair':p,'Signal':'NO DATA','Evidence':'Exact spot pair unavailable'}
+        if p in available:
+            status.write(f'Scanning {p} ({i+1}/181)')
+            try: row.update(analyze(candles(base,p,'1d'),candles(base,p,'4h')))
+            except Exception as e:
+                row['Evidence']=str(e)
+                if getattr(getattr(e,'response',None),'status_code',None) in (429,418,403,451):
+                    rows.append(row); rows.extend({'Pair':q,'Signal':'NO DATA','Evidence':'Scan halted by provider restriction'} for q in pairs[i+1:]); break
+            time.sleep(.35)
+        rows.append(row); bar.progress((i+1)/len(pairs))
+    status.empty();bar.empty()
+    return pd.DataFrame(rows),pd.Timestamp.now(tz='UTC').isoformat()
+if st.button('Scan live market',type='primary'):
+    try: st.session_state['result']=scan(base);st.session_state['provider']=provider
+    except Exception as e: st.error(f'API connection failed: {e}')
+if 'result' in st.session_state:
+    df,stamp=st.session_state['result'];st.caption(f'Source: {st.session_state["provider"]} | Scan UTC: {stamp}')
+else: df=pd.DataFrame({'Pair':pairs,'Signal':'NO DATA','Evidence':'Awaiting scan'})
+a,b,c=st.columns(3);a.metric('Tracked',len(pairs));b.metric('Analyzed',int((df.Signal!='NO DATA').sum()));c.metric('Rally watch',int((df.Signal=='RALLY WATCH').sum()))
+t1,t2,t3=st.tabs(['Opportunities','Unlock research','Coin research'])
+with t1:
+    q=st.text_input('Search pair'); choices=st.multiselect('Signal filter',sorted(df.Signal.unique()),default=sorted(df.Signal.unique())); view=df[df.Pair.str.contains(q,case=False,regex=False)&df.Signal.isin(choices)]
+    if 'Score' in view: view=view.sort_values('Score',ascending=False)
+    st.dataframe(view,use_container_width=True,hide_index=True);st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
+    st.warning('Watch signals are technical screening only. Verify identity, liquidity, fundamentals, unlocks and risk/reward. Score is not a probability.')
+with t2:
+    st.info('Live unlock API not integrated. Verify dates and quantities before acting.');st.link_button('DefiLlama calendar','https://defillama.com/calendar')
+with t3:
+    p=st.selectbox('Coin',pairs);st.dataframe(df[df.Pair==p],hide_index=True);st.info('Fundamental research, FDV, news and advanced SMC pending. Exact pairs are not silently mapped.')
