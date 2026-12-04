@@ -3,6 +3,7 @@ import time
 import pandas as pd
 import streamlit as st
 from engine import BASES,markets,candles,analyze
+from zones import zones
 st.set_page_config(page_title='Crypto Wealth Intelligence 2029',layout='wide')
 original=Path(__file__).with_name('pairs.txt').read_text().split()
 assert len(set(original))==len(original)==181
@@ -35,7 +36,9 @@ def scan(base):
         row={'Pair':p,'Signal':'NO DATA','Evidence':'Exact spot pair unavailable'}
         if p in available:
             status.write(f'Scanning {p} ({i+1}/{len(pairs)})')
-            try: row.update(analyze(candles(base,p,'1d'),candles(base,p,'4h')))
+            try:
+                daily=candles(base,p,'1d'); four=candles(base,p,'4h')
+                row.update(analyze(daily,four)); row.update(zones(daily,four))
             except Exception as e:
                 row['Evidence']=str(e)
                 if getattr(getattr(e,'response',None),'status_code',None) in (429,418,403,451):
@@ -61,7 +64,7 @@ actions={'RALLY WATCH':'Check buy confirmation','REVERSAL WATCH':'Watch for reve
 df=df.copy()
 df['Market condition']=df.Signal.map(labels).fillna(df.Signal)
 df['Potential action']=df.Signal.map(actions).fillna('Review evidence')
-t1,t2,t3,t4,t5,t6=st.tabs(['📊 Market scanner','🔓 Token unlocks','🔎 Coin research','🧮 Risk calculator','📰 News','📅 Decision calendar'])
+t1,t2,t3,t4,t5,t6,t7=st.tabs(['📊 Market scanner','🔓 Token unlocks','🔎 Coin research','🧮 Risk calculator','📰 News','📅 Decision calendar','🎯 Buy & sell zones'])
 with t1:
     st.subheader('Market opportunities & risk radar')
     st.caption('Market condition describes observed evidence; potential action is a research step, not an order.')
@@ -115,3 +118,22 @@ with t6:
     st.write('Technical opportunity queue (not scheduled future events)')
     st.dataframe(df[df.Signal.isin(['RALLY WATCH','REVERSAL WATCH','EXIT REVIEW'])].drop(columns=['Signal']),hide_index=True)
     st.info('Live unlock and catalyst feeds are not integrated. Verify event sources and dates. Calendar edits are session-only.')
+
+with t7:
+    st.subheader('Buy & sell zone intelligence')
+    st.caption('Confirmed daily / 4H pivots, ATR bands and closed-candle retests. Spot research only.')
+    if 'Zone status' not in df:
+        st.info('Run the market scanner to calculate zones.')
+    else:
+        z=df[df['Zone status'].notna()].copy()
+        search=st.text_input('Find asset zones')
+        z=z[z.Pair.str.contains(search,case=False,regex=False)]
+        mode=st.radio('Zone focus',['All zones','Near buy zone','Confirmed retest','Support breakdown'],horizontal=True)
+        if mode=='Near buy zone' and 'Distance to buy %' in z: z=z[z['Distance to buy %'].between(0,3)]
+        if mode=='Confirmed retest': z=z[z['Zone status']=='Support retest confirmed']
+        if mode=='Support breakdown': z=z[z.Signal=='EXIT REVIEW']
+        if 'Reward / risk' in z: z=z.sort_values('Reward / risk',ascending=False,na_position='last')
+        cols=['Pair','Market condition','Zone status','4H close','Buy zone low','Buy zone high','Invalidation','Sell zone low','Sell zone high','Reward / risk','Distance to buy %','Evidence']
+        st.dataframe(z[[c for c in cols if c in z]],hide_index=True,use_container_width=True)
+        st.download_button('Export zones',z.to_csv(index=False),'zones.csv')
+        st.warning('Zones are historical technical references, not validated entry recommendations. Missing overhead resistance means no target. Check liquidity, unlocks, fees and fundamentals separately.')
