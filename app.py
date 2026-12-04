@@ -146,14 +146,29 @@ h2,h3 {font-weight:700;letter-spacing:-.025em;line-height:1.35}
 .stTabs [aria-selected="true"] {background:#dbeafe;color:#1e40af}
 [data-testid="stTextInput"] [data-baseweb="input"],[data-testid="stMultiSelect"] [data-baseweb="select"] > div {background:#f8fafc}
 [data-testid="stDataFrame"],[data-testid="stDataEditor"] {border-color:#cbd5e1}
+
+/* Focused workspace navigation */
+[data-testid="stSidebar"] [role="radiogroup"] {gap:6px}
+[data-testid="stSidebar"] [role="radiogroup"] label {padding:12px 14px;border-radius:10px;background:transparent;min-height:44px}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {background:#dbeafe;color:#1e40af;font-weight:700}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover {background:#dce5ef}
+.section-heading {font-size:24px;font-weight:700;letter-spacing:-.035em;color:#172b4d;margin:14px 0 18px}
+.hero {padding:20px 26px;margin-bottom:12px}
+.hero h1 {font-size:clamp(1.5rem,2.4vw,2.2rem)}
 </style>""",unsafe_allow_html=True)
 st.markdown('<div class="hero"><div class="eyebrow">CRYPTO RESEARCH PLATFORM &nbsp; / &nbsp; 2029</div><h1>Crypto Wealth Intelligence</h1><p>Market intelligence, technical opportunities and long-term investment research — in one workspace.</p></div>',unsafe_allow_html=True)
 st.caption('Spot research only • Closed-candle screening • No automatic execution')
-provider=st.sidebar.selectbox('Public data provider',[AUTO,*PROVIDERS])
-if st.sidebar.button('Test API connection'):
-    router=Router(provider)
-    for name,items in router.catalogs.items(): st.sidebar.success(f'{name}: {len(items)} USDT spot pairs')
-    for name,error in router.errors.items(): st.sidebar.warning(f'{name}: {error}')
+with st.sidebar:
+    st.markdown('### Crypto Wealth')
+    st.caption('INTELLIGENCE / 2029')
+    st.radio('Workspace',['Overview','Opportunities','Coin Research','Events & Unlocks','Risk Management'],key='main_navigation',label_visibility='collapsed')
+    st.divider()
+    with st.expander('Data settings'):
+        provider=st.selectbox('Public data provider',[AUTO,*PROVIDERS])
+        if st.button('Test API connection'):
+            router=Router(provider)
+            for name,items in router.catalogs.items(): st.success(f'{name}: {len(items)} USDT spot pairs')
+            for name,error in router.errors.items(): st.warning(f'{name}: {error}')
 @st.cache_data(ttl=900,show_spinner=False)
 def scan(mode, revision=3):
     router=Router(mode); rows=[]; bar=st.progress(0); status=st.empty()
@@ -175,7 +190,7 @@ def scan(mode, revision=3):
         rows.append(row); bar.progress((i+1)/len(pairs))
     status.empty();bar.empty()
     return pd.DataFrame(rows),pd.Timestamp.now(tz='UTC').isoformat()
-if st.button('Scan live market',type='primary'):
+if st.session_state.get('main_navigation','Overview')=='Overview' and st.button('Scan live market',type='primary'):
     try: st.session_state['result']=scan(provider);st.session_state['provider']=provider
     except Exception as e: st.error(f'API connection failed: {e}')
 @st.cache_data(ttl=300,show_spinner=False)
@@ -214,14 +229,27 @@ elif bg is not None:
 else: df=pd.DataFrame({'Pair':pairs,'Signal':'NO DATA','Evidence':'Awaiting scan'})
 covered=int(df.Signal.ne('NO DATA').sum())
 tiles=[('Tracked assets',len(pairs),'Research universe','blue'),('Analyzed',covered,f'{covered/len(pairs):.0%} coverage','blue'),('Bullish momentum',int(df.Signal.eq('RALLY WATCH').sum()),'Technical momentum','green'),('Potential bottoms',int(df.Signal.eq('REVERSAL WATCH').sum()),'Reversal watch','amber'),('Support breakdowns',int(df.Signal.eq('EXIT REVIEW').sum()),'Downside risk','red')]
-st.markdown('<div class="overview-kicker">MARKET OVERVIEW</div><div class="market-summary">'+''.join(f'<div class="market-tile {color}"><small>{label}</small><strong>{value if covered or label in ("Tracked assets","Analyzed") else "—"}</strong><span>{note}</span></div>' for label,value,note,color in tiles)+'</div>',unsafe_allow_html=True)
+if st.session_state.get('main_navigation','Overview')=='Overview':
+    st.markdown('<div class="overview-kicker">MARKET OVERVIEW</div><div class="market-summary">'+''.join(f'<div class="market-tile {color}"><small>{label}</small><strong>{value if covered or label in ("Tracked assets","Analyzed") else "—"}</strong><span>{note}</span></div>' for label,value,note,color in tiles)+'</div>',unsafe_allow_html=True)
 labels={'RALLY WATCH':'Bullish Momentum','REVERSAL WATCH':'Potential Bottom','EXIT REVIEW':'Support Breakdown','WAIT':'No Confirmed Setup','NO DATA':'Insufficient Market Data'}
 actions={'RALLY WATCH':'Check buy confirmation','REVERSAL WATCH':'Watch for reversal confirmation','EXIT REVIEW':'Reassess existing position','WAIT':'Wait for confirmation','NO DATA':'Verify market availability'}
 df=df.copy()
 df['Market condition']=df.Signal.map(labels).fillna(df.Signal)
 df['Potential action']=df.Signal.map(actions).fillna('Review evidence')
-t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11=st.tabs(['📊 Market scanner','🔓 Token Unlock Calendar','🔎 Coin research','🧮 Risk calculator','📰 Market Catalysts','📅 Decision calendar','🎯 Buy & sell zones','🧠 Intelligence lab','Timeframe opportunities','🎯 Opportunity Hub','💎 Long-Term Candidates'])
-with t1:
+sections={
+    'Overview':['Market scanner'],
+    'Opportunities':['Opportunity Hub','Timeframe opportunities','Buy & sell zones','Intelligence lab'],
+    'Coin Research':['Coin research','Long-Term Candidates'],
+    'Events & Unlocks':['Token Unlock Calendar','Market Catalysts','Decision calendar'],
+    'Risk Management':['Risk calculator']
+}
+section=st.session_state.get('main_navigation','Overview')
+options=sections[section]
+if len(options)>1:
+    page=st.selectbox('Explore '+section,options,key='subnav_'+section)
+else: page=options[0]
+st.markdown(f'<div class="section-heading">{section}</div>',unsafe_allow_html=True)
+if page=="Market scanner":
     st.subheader('Market opportunities & risk radar')
     st.caption('Market condition describes observed evidence; potential action is a research step, not an order.')
     focus=st.radio('Focus', ['All assets','Bullish momentum','Potential bottoms','Support breakdowns','Waiting / unavailable'],horizontal=True)
@@ -244,14 +272,14 @@ with t1:
     selection=st.dataframe(styled,on_select='rerun',selection_mode='single-row',key='market_coin_select',use_container_width=True,hide_index=True,row_height=44,column_config={'Pair':st.column_config.TextColumn('Asset / Pair',width='small'),'Market condition':st.column_config.TextColumn('Market condition',width='medium'),'Score':st.column_config.ProgressColumn('Technical score',min_value=0,max_value=100,format='%d')});st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
     if selection.selection.rows: st.session_state['selected_market_coin']=view.iloc[selection.selection.rows[0]].Pair
     st.warning('Watch signals are technical screening only. Verify identity, liquidity, fundamentals, unlocks and risk/reward. Score is not a probability.')
-with t2:
+if page=="Token Unlock Calendar":
     from unlocks import render
     render()
-with t3:
+if page=="Coin research":
     from coin_detail import render as render_coin
     render_coin(pairs,provider,st.session_state.get('selected_market_coin'))
 
-with t4:
+if page=="Risk calculator":
     capital=st.number_input('Capital (INR)',min_value=1.0,value=500000.0)
     risk=st.number_input('Risk budget (%)',min_value=0.1,max_value=5.0,value=0.5)
     entry=st.number_input('Entry price',min_value=0.0,value=100.0)
@@ -263,7 +291,7 @@ with t4:
     else: st.warning('For a long scenario require 0 < stop < entry < target.')
     st.caption('Hypothetical sizing only; excludes fees, gaps and slippage. Inputs remain in session.')
 
-with t5:
+if page=="Market Catalysts":
     from news import headlines
     @st.cache_data(ttl=900)
     def load_news(): return headlines()
@@ -275,7 +303,7 @@ with t5:
     if query: news_df=news_df[news_df.Headline.str.contains(query,case=False,regex=False)]
     st.dataframe(news_df,hide_index=True,column_config={'URL':st.column_config.LinkColumn('Article')})
     st.caption('Headline keyword matching is not verified coin attribution or sentiment.')
-with t6:
+if page=="Decision calendar":
     st.caption('Manual verified event intake. No event is an automatic trade instruction.')
     events=st.data_editor(pd.DataFrame(columns=['Date UTC','Pair','Event','Source URL','Unlock % circulating supply','Review']),num_rows='dynamic',key='events_editor',column_config={'Review':st.column_config.SelectboxColumn(options=['Potential Buy Opportunity','Potential Sell / Risk Review','Wait for Confirmation'])})
     st.download_button('Export event calendar',events.to_csv(index=False),'events.csv')
@@ -283,7 +311,7 @@ with t6:
     st.dataframe(df[df.Signal.isin(['RALLY WATCH','REVERSAL WATCH','EXIT REVIEW'])].drop(columns=['Signal']),hide_index=True)
     st.info('Automatic unlock schedules and verified catalyst event feeds are not integrated. Verify event sources and dates. Calendar edits are session-only.')
 
-with t7:
+if page=="Buy & sell zones":
     st.subheader('Buy & sell zone intelligence')
     st.caption('Confirmed daily / 4H pivots, ATR bands and closed-candle retests. Spot research only.')
     if 'Zone status' not in df:
@@ -329,7 +357,7 @@ with t7:
         st.download_button('Export zones',z.to_csv(index=False),'zones.csv')
         st.warning('Zones are historical technical references, not validated entry recommendations. Missing overhead resistance means no target. Check liquidity, unlocks, fees and fundamentals separately.')
 
-with t8:
+if page=="Intelligence lab":
     st.subheader('Intelligence lab')
     st.caption('Evidence-based screening, not a predictive AI model. Missing fundamentals and unlocks block investment confirmation.')
     if 'Daily trend' not in df:
@@ -345,7 +373,7 @@ with t8:
         st.download_button('Export intelligence evidence',v.to_csv(index=False),'intelligence.csv')
         st.caption('Cycle statistics use the available daily history only; no forecast or validated probability. FVGs are strictly untouched bullish three-candle gaps.')
 
-with t9:
+if page=="Timeframe opportunities":
     st.subheader('Daily & 4-hour opportunities')
     st.caption('Independent closed-candle technical screens. Fundamentals, liquidity and unlock verification remain separate.')
     if '1D Setup' not in df or '4H Setup' not in df:
@@ -369,7 +397,7 @@ with t9:
         st.download_button('Export timeframe opportunities',v[cols].to_csv(index=False),'timeframe_opportunities.csv')
         st.caption('Technical candidate requires bullish trend, sweep/breakout/retest, RVOL >= 1.5 and reward/risk >= 2 at the closed price. No candidate is an automatic buy.')
 
-with t10:
+if page=="Opportunity Hub":
     opportunities(df)
-with t11:
+if page=="Long-Term Candidates":
     research()
