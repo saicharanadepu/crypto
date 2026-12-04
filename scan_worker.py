@@ -48,11 +48,11 @@ def scan(mode, pairs, progress, partial=None):
         return row
     priority=['BTCUSDT','ETHUSDT','MOVEUSDT','PIPPINUSDT','CHIPUSDT','SOLUSDT','BULLAUSDT']
     ordered=sorted(pairs,key=lambda p:priority.index(p) if p in priority else len(priority))
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         pending={pool.submit(one,p):p for p in ordered}
         for i,future in enumerate(as_completed(pending),1):
             p=pending[future]; rows[p]=future.result(); progress(i,len(pairs),p)
-            if partial and (i==1 or time.monotonic()-last_publish>=8):
+            if partial and (i==1 or time.monotonic()-last_publish>=15):
                 partial(pd.DataFrame(list(rows.values())),i,len(pairs),time.monotonic()-started)
                 last_publish=time.monotonic()
     return pd.DataFrame([rows[p] for p in pairs]),pd.Timestamp.now(tz='UTC').isoformat()
