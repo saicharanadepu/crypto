@@ -14,27 +14,27 @@ original=Path(__file__).with_name('pairs.txt').read_text().split()
 assert len(set(original))==len(original)==181
 pairs=list(dict.fromkeys(original+['BTCUSDT','ETHUSDT','SOLUSDT','LINKUSDT','AAVEUSDT']))
 st.markdown("""<style>
-.stApp {background:#141a22;color:#d3dae4}
-[data-testid="stSidebar"] {background:#1b232e;border-right:1px solid #303b49}
+.stApp {background:#ffffff;color:#263747}
+[data-testid="stSidebar"] {background:#f5f7f9;border-right:1px solid #e2e7ec}
 [data-testid="stMainBlockContainer"] {max-width:1680px;width:100%;padding:clamp(1rem,3vw,2.5rem) clamp(.8rem,3vw,2.5rem) 3rem}
-[data-testid="stMetric"] {background:#202a35;border:1px solid #354250;border-radius:14px;padding:clamp(10px,1.4vw,20px);min-width:0;height:100%}
-[data-testid="stMetricValue"] {color:#dbe3ed;font-size:clamp(1.1rem,2vw,1.8rem);overflow-wrap:anywhere}
-[data-testid="stMetricLabel"] {color:#aebdcb}
-h1,h2,h3 {color:#dbe3ed;letter-spacing:-.025em;overflow-wrap:anywhere}
-.hero {background:linear-gradient(115deg,#23343e,#202a35 70%);border:1px solid #354654;border-radius:18px;padding:clamp(18px,3vw,36px);margin-bottom:18px}
-.hero h1 {font-size:clamp(1.55rem,3vw,2.65rem);margin:8px 0;color:#e1e8ef;line-height:1.15}
-.hero p {color:#aebdcb;margin:0;line-height:1.6}
-.eyebrow {font-size:11px;letter-spacing:1.8px;color:#8bb8b4;font-weight:600}
-.stTabs [data-baseweb="tab-list"] {gap:6px;flex-wrap:wrap;border-bottom:1px solid #34404e;padding-bottom:8px}
-.stTabs [data-baseweb="tab"] {padding:10px 14px;border-radius:9px;color:#aebdcb;white-space:normal}
-.stTabs [aria-selected="true"] {background:#30454d;color:#e1e8ef}
-.stButton button,.stDownloadButton button {border-radius:10px;border:1px solid #465767;box-shadow:none;min-height:42px;white-space:normal}
-.stButton button[kind="primary"] {background:#365e60;color:#e2ebed;border-color:#527779}
-.stButton button:hover,.stDownloadButton button:hover {border-color:#8bb8b4}
-[data-testid="stDataFrame"] {border:1px solid #354250;border-radius:12px;overflow:hidden;width:100%}
-[data-testid="stPlotlyChart"] {border:1px solid #354250;border-radius:12px;overflow:hidden}
-[data-testid="stExpander"] {border-color:#354250;border-radius:12px}
-[data-testid="stCaptionContainer"] {color:#aebdcb}
+[data-testid="stMetric"] {background:#ffffff;border:1px solid #e1e7ec;border-radius:14px;padding:clamp(10px,1.4vw,20px);min-width:0;height:100%;box-shadow:0 2px 8px rgba(38,55,71,.045)}
+[data-testid="stMetricValue"] {color:#263747;font-size:clamp(1.1rem,2vw,1.8rem);overflow-wrap:anywhere}
+[data-testid="stMetricLabel"] {color:#586b7b}
+h1,h2,h3 {color:#263747;letter-spacing:-.025em;overflow-wrap:anywhere}
+.hero {background:linear-gradient(115deg,#eef5f4,#ffffff 70%);border:1px solid #dce7e6;border-radius:18px;box-shadow:0 3px 12px rgba(38,55,71,.04);padding:clamp(18px,3vw,36px);margin-bottom:18px}
+.hero h1 {font-size:clamp(1.55rem,3vw,2.65rem);margin:8px 0;color:#263747;line-height:1.15}
+.hero p {color:#586b7b;margin:0;line-height:1.6}
+.eyebrow {font-size:11px;letter-spacing:1.8px;color:#477c78;font-weight:600}
+.stTabs [data-baseweb="tab-list"] {gap:6px;flex-wrap:wrap;border-bottom:1px solid #e1e7ec;padding-bottom:8px}
+.stTabs [data-baseweb="tab"] {padding:10px 14px;border-radius:9px;color:#586b7b;white-space:normal}
+.stTabs [aria-selected="true"] {background:#e5efee;color:#263747}
+.stButton button,.stDownloadButton button {border-radius:10px;border:1px solid #dce4e9;box-shadow:none;min-height:42px;white-space:normal}
+.stButton button[kind="primary"] {background:#477c78;color:#ffffff;border-color:#477c78}
+.stButton button:hover,.stDownloadButton button:hover {border-color:#477c78}
+[data-testid="stDataFrame"] {border:1px solid #e1e7ec;border-radius:12px;overflow:hidden;width:100%}
+[data-testid="stPlotlyChart"] {border:1px solid #e1e7ec;border-radius:12px;overflow:hidden}
+[data-testid="stExpander"] {border-color:#e1e7ec;border-radius:12px}
+[data-testid="stCaptionContainer"] {color:#586b7b}
 @media(max-width:1000px){
 [data-testid="stHorizontalBlock"] {flex-wrap:wrap;gap:12px}
 [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {flex:1 1 220px!important;min-width:0!important;width:auto!important}
@@ -129,7 +129,7 @@ with t1:
     order=['Pair','Data source','Data status','Market condition','Potential action','Score','Daily close','4H RVOL','Retest reference','Evidence']
     view=view[[k for k in order if k in view.columns]]
     def condition_style(v):
-        return {'Bullish Momentum':'color:#8fc6ad;font-weight:600','Potential Bottom':'color:#d5b782;font-weight:600','Support Breakdown':'color:#d99a9a;font-weight:600'}.get(v,'')
+        return {'Bullish Momentum':'color:#287653;font-weight:600','Potential Bottom':'color:#946518;font-weight:600','Support Breakdown':'color:#a54e55;font-weight:600'}.get(v,'')
     styled=view.style.map(condition_style,subset=['Market condition'])
     selection=st.dataframe(styled,on_select='rerun',selection_mode='single-row',key='market_coin_select',use_container_width=True,hide_index=True,column_config={'Score':st.column_config.ProgressColumn('Technical score',min_value=0,max_value=100,format='%d')});st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
     if selection.selection.rows: st.session_state['selected_market_coin']=view.iloc[selection.selection.rows[0]].Pair
