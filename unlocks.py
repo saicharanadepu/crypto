@@ -2,17 +2,47 @@ import pandas as pd
 import streamlit as st
 import requests
 import io
+import os
 COLS=['Asset','Unlock UTC','Tokens','Circulating supply','Price USD','Daily volume USD','Recipient','Source URL']
 @st.cache_data(ttl=900)
 def quotes():
     r=requests.get('https://api.coingecko.com/api/v3/coins/markets',params={'vs_currency':'usd','per_page':250,'page':1},timeout=15)
     r.raise_for_status()
     return pd.DataFrame(r.json())
+@st.cache_data(ttl=3600,show_spinner=False)
+def live_schedule(key):
+    try:
+        r=requests.get('https://pro-api.llama.fi/'+key+'/api/emissions',timeout=25)
+        if r.status_code!=200: raise ValueError('Provider HTTP '+str(r.status_code))
+        data=r.json()
+        if not isinstance(data,list): raise ValueError('Unexpected schedule response')
+        return data
+    except requests.RequestException: raise ValueError('Unlock provider connection failed') from None
+
 def render():
     st.subheader('Token Unlock Intelligence')
     st.caption('Dynamic countdowns and supply-risk calculations from sourced schedules. No automatic sell signal.')
-    st.link_button('Browse live DefiLlama unlock calendar','https://defillama.com/unlocks')
-    st.info('Automated schedule API requires a supported data feed. Free mode accepts sourced CSV schedules and optional live CoinGecko quotes.')
+    st.markdown('#### Integrated provider calendar')
+    key=os.getenv('DEFILLAMA_API_KEY')
+    if not key:
+        try: key=st.secrets.get('DEFILLAMA_API_KEY')
+        except Exception: key=None
+    if key:
+        try:
+            records=live_schedule(key)
+            rows=[{'Asset':x.get('name'),'Token':x.get('token'),'CoinGecko ID':x.get('gecko_id'),'Circulating supply':x.get('circSupply'),'Locked supply':x.get('totalLocked'),'Next event':x.get('nextEvent'),'Unlocks per day':x.get('unlocksPerDay')} for x in records]
+            live=pd.DataFrame(rows)
+            q=st.text_input('Search live unlock calendar',key='live_unlock_search')
+            if not live.empty:
+                live=live[live.Asset.fillna('').astype(str).str.contains(q,case=False,regex=False)|live.Token.fillna('').astype(str).str.contains(q,case=False,regex=False)]
+                live['Next event']=live['Next event'].map(lambda x: str(x) if x is not None else 'Unknown')
+            st.metric('Provider records matching search',len(live))
+            st.dataframe(live,hide_index=True,use_container_width=True)
+            st.caption('DefiLlama API data cached for one hour. Next-event fields are shown as supplied; no inferred unlock dates.')
+        except Exception: st.warning('Live unlock feed unavailable. Check API subscription and secret configuration.')
+    else:
+        st.info('Live unlock feed requires a DefiLlama API plan and server secret DEFILLAMA_API_KEY. No live schedule is loaded.')
+    st.markdown('#### Sourced schedule fallback')
     template=pd.DataFrame(columns=COLS+['CoinGecko ID'])
     st.download_button('Download schedule template',template.to_csv(index=False),'unlock_template.csv')
     upload=st.file_uploader('Import sourced unlock schedule CSV',type=['csv'],key='unlock_csv')
