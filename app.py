@@ -130,6 +130,22 @@ h2,h3 {font-weight:700;letter-spacing:-.025em;line-height:1.35}
 [data-testid="stWidgetLabel"] p {font-size:14px}
 [data-testid="stCaptionContainer"] p {font-size:13px;line-height:1.5}
 @media(max-width:600px){.hero{padding:20px}.market-tile{padding:14px;min-height:90px}}
+
+/* Soft slate workspace */
+.stApp,[data-testid="stHeader"] {background:#eef2f6;color:#172b4d}
+[data-testid="stSidebar"] {background:#e5ebf3;border-color:#cbd5e1}
+.hero {background:linear-gradient(115deg,#e2eaf7,#f8fafc);border-color:#cbd8e8}
+.hero h1,h1,h2,h3 {color:#172b4d}
+.hero p,.market-tile small,.market-tile span {color:#334155}
+.market-tile,[data-testid="stMetric"] {background:#f8fafc;border-color:#d5dde7}
+.market-tile.green {border-top-color:#15803d}
+.market-tile.red {border-top-color:#b91c1c}
+.market-tile.amber {border-top-color:#b45309}
+.market-tile.blue {border-top-color:#2563eb}
+.stTabs [data-baseweb="tab"] {background:#e5ebf3;color:#243b53}
+.stTabs [aria-selected="true"] {background:#dbeafe;color:#1e40af}
+[data-testid="stTextInput"] [data-baseweb="input"],[data-testid="stMultiSelect"] [data-baseweb="select"] > div {background:#f8fafc}
+[data-testid="stDataFrame"],[data-testid="stDataEditor"] {border-color:#cbd5e1}
 </style>""",unsafe_allow_html=True)
 st.markdown('<div class="hero"><div class="eyebrow">CRYPTO RESEARCH PLATFORM &nbsp; / &nbsp; 2029</div><h1>Crypto Wealth Intelligence</h1><p>Market intelligence, technical opportunities and long-term investment research — in one workspace.</p></div>',unsafe_allow_html=True)
 st.caption('Spot research only • Closed-candle screening • No automatic execution')
@@ -139,14 +155,19 @@ if st.sidebar.button('Test API connection'):
     for name,items in router.catalogs.items(): st.sidebar.success(f'{name}: {len(items)} USDT spot pairs')
     for name,error in router.errors.items(): st.sidebar.warning(f'{name}: {error}')
 @st.cache_data(ttl=900,show_spinner=False)
-def scan(mode, revision=2):
+def scan(mode, revision=3):
     router=Router(mode); rows=[]; bar=st.progress(0); status=st.empty()
     for i,p in enumerate(pairs):
         row={'Pair':p,'Signal':'NO DATA','Data source':None,'Data status':'Unavailable','Evidence':'Awaiting data'}
         status.write(f'Scanning {p} ({i+1}/{len(pairs)})')
         try:
             daily,four,source,symbol,notes=router.load(p)
-            result={**analyze(daily,four),**zones(daily,four),**intelligence(daily,four),**multi(daily,four),**extra(daily,four)}
+            result=analyze(daily,four)
+            module_errors=[]
+            for module in (zones,intelligence,multi,extra):
+                try: result.update(module(daily,four))
+                except Exception as exc: module_errors.append(f'{module.__name__}: {exc}')
+            if module_errors: result['Module warnings']='; '.join(module_errors)
             row.update(result)
             row.update({'Data source':source,'Source pair':symbol,'Data status':'Candles validated; identity by ticker','Provider notes':notes})
         except Exception as e:
@@ -163,7 +184,11 @@ def background_snapshot():
     r.raise_for_status()
     data=r.json()
     frame=pd.DataFrame(data['rows'])
-    if not {'Pair','Signal'}.issubset(frame.columns) or set(frame.Pair)!=set(pairs) or len(frame)!=len(pairs): raise ValueError('Snapshot universe mismatch')
+    if not {'Pair','Signal'}.issubset(frame.columns) or frame.Pair.duplicated().any(): raise ValueError('Invalid snapshot schema')
+    frame=frame.set_index('Pair').reindex(pairs).reset_index()
+    missing=frame.Signal.isna()
+    frame.loc[missing,'Signal']='NO DATA'
+    frame.loc[missing,'Evidence']='New watchlist pair; awaiting next scan'
     stamp=pd.Timestamp(data['timestamp'])
     if stamp.tzinfo is None or stamp>pd.Timestamp.now(tz='UTC'): raise ValueError('Invalid snapshot timestamp')
     return frame,stamp.isoformat()
@@ -172,14 +197,15 @@ if st.sidebar.button('Refresh background results'):
     st.session_state.pop('result',None)
 try:
     bg=background_snapshot()
-except Exception:
+except Exception as exc:
     bg=None
+    st.sidebar.caption(f'Background snapshot unavailable: {exc}')
 if bg:
     age=(pd.Timestamp.now(tz='UTC')-pd.Timestamp(bg[1])).total_seconds()/3600
     st.caption(f'Background scan: {bg[1]} | Age: {age:.1f} hours | Coverage: {(bg[0].Signal!="NO DATA").sum()}/{len(pairs)}')
     if age>5: st.warning('Background results are stale. Check scheduled workflow status.')
 else:
-    st.info('No background snapshot available yet. First successful GitHub Actions scan is required.')
+    st.info('No saved market snapshot yet. Use Scan live market to retrieve data now, or run the background workflow.')
 if 'result' in st.session_state:
     df,stamp=st.session_state['result'];st.caption(f'Source: {st.session_state["provider"]} | Scan UTC: {stamp}')
 elif bg is not None:
@@ -214,7 +240,7 @@ with t1:
     view=view[[k for k in order if k in view.columns]]
     def condition_style(v):
         return {'Bullish Momentum':'color:#166534;font-weight:700','Potential Bottom':'color:#854d0e;font-weight:700','Support Breakdown':'color:#991b1b;font-weight:700'}.get(v,'')
-    styled=view.style.apply(lambda row: ['background-color: #f8fafc' if i%2 else 'background-color: #ffffff' for i in [view.index.get_loc(row.name)]*len(row)],axis=1).map(condition_style,subset=['Market condition']).map(lambda v:'font-weight: 600; color: #0f172a',subset=['Pair'])
+    styled=view.style.apply(lambda row: ['background-color: #f8fafc' if i%2 else 'background-color: #f1f5f9' for i in [view.index.get_loc(row.name)]*len(row)],axis=1).map(condition_style,subset=['Market condition']).map(lambda v:'font-weight: 600; color: #0f172a',subset=['Pair'])
     selection=st.dataframe(styled,on_select='rerun',selection_mode='single-row',key='market_coin_select',use_container_width=True,hide_index=True,row_height=44,column_config={'Pair':st.column_config.TextColumn('Asset / Pair',width='small'),'Market condition':st.column_config.TextColumn('Market condition',width='medium'),'Score':st.column_config.ProgressColumn('Technical score',min_value=0,max_value=100,format='%d')});st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
     if selection.selection.rows: st.session_state['selected_market_coin']=view.iloc[selection.selection.rows[0]].Pair
     st.warning('Watch signals are technical screening only. Verify identity, liquidity, fundamentals, unlocks and risk/reward. Score is not a probability.')
