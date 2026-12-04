@@ -1,5 +1,6 @@
 from pathlib import Path
 import time
+import requests
 import pandas as pd
 import streamlit as st
 from engine import BASES,markets,candles,analyze
@@ -57,8 +58,34 @@ def scan(mode, revision=2):
 if st.button('Scan live market',type='primary'):
     try: st.session_state['result']=scan(provider);st.session_state['provider']=provider
     except Exception as e: st.error(f'API connection failed: {e}')
+@st.cache_data(ttl=300,show_spinner=False)
+def background_snapshot():
+    r=requests.get('https://raw.githubusercontent.com/saicharanadepu/crypto/main/data/latest.json',timeout=10)
+    r.raise_for_status()
+    data=r.json()
+    frame=pd.DataFrame(data['rows'])
+    if not {'Pair','Signal'}.issubset(frame.columns) or set(frame.Pair)!=set(pairs) or len(frame)!=len(pairs): raise ValueError('Snapshot universe mismatch')
+    stamp=pd.Timestamp(data['timestamp'])
+    if stamp.tzinfo is None or stamp>pd.Timestamp.now(tz='UTC'): raise ValueError('Invalid snapshot timestamp')
+    return frame,stamp.isoformat()
+if st.sidebar.button('Refresh background results'):
+    background_snapshot.clear()
+    st.session_state.pop('result',None)
+try:
+    bg=background_snapshot()
+except Exception:
+    bg=None
+if bg:
+    age=(pd.Timestamp.now(tz='UTC')-pd.Timestamp(bg[1])).total_seconds()/3600
+    st.caption(f'Background scan: {bg[1]} | Age: {age:.1f} hours | Coverage: {(bg[0].Signal!="NO DATA").sum()}/{len(pairs)}')
+    if age>5: st.warning('Background results are stale. Check scheduled workflow status.')
+else:
+    st.info('No background snapshot available yet. First successful GitHub Actions scan is required.')
 if 'result' in st.session_state:
     df,stamp=st.session_state['result'];st.caption(f'Source: {st.session_state["provider"]} | Scan UTC: {stamp}')
+elif bg is not None:
+    df,stamp=bg
+    st.caption('Showing saved background market results (Auto Multi-Exchange).')
 else: df=pd.DataFrame({'Pair':pairs,'Signal':'NO DATA','Evidence':'Awaiting scan'})
 a,b,c,d,e=st.columns(5)
 a.metric('Tracked assets',len(pairs))
