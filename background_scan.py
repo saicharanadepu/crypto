@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from pathlib import Path
 from datetime import datetime,timezone
 import pandas as pd
@@ -11,14 +12,19 @@ from timeframes import multi
 
 def main():
     root=Path(__file__).resolve().parent
-    pairs=list(dict.fromkeys((root/'pairs.txt').read_text().split()+['BTCUSDT','ETHUSDT','SOLUSDT','LINKUSDT','AAVEUSDT']))
+    pairs=list(dict.fromkeys([p for p in (root/'pairs.txt').read_text().upper().split() if re.fullmatch(r'[A-Z0-9]+USDT',p)]+['BTCUSDT','ETHUSDT','SOLUSDT','LINKUSDT','AAVEUSDT']))
     router=Router(AUTO)
     rows=[]
     for pair in pairs:
         row={'Pair':pair,'Signal':'NO DATA','Data source':None,'Data status':'Unavailable'}
         try:
             d,h,source,symbol,notes=router.load(pair)
-            row.update({**analyze(d,h),**zones(d,h),**intelligence(d,h),**multi(d,h)})
+            row.update(analyze(d,h))
+            warnings=[]
+            for module in (zones,intelligence,multi):
+                try: row.update(module(d,h))
+                except Exception as exc: warnings.append(f'{module.__name__}: {exc}')
+            if warnings: row['Module warnings']='; '.join(warnings)
             row.update({'Data source':source,'Source pair':symbol,'Data status':'Candles validated; identity by ticker','Provider notes':notes})
         except Exception as e:
             row['Evidence']=str(e);row['Data status']=str(e).split(';')[0]
