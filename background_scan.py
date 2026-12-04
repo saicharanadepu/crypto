@@ -13,6 +13,11 @@ from timeframes import multi
 def main():
     root=Path(__file__).resolve().parent
     pairs=list(dict.fromkeys([p for p in (root/'pairs.txt').read_text().upper().split() if re.fullmatch(r'[A-Z0-9]+USDT',p)]+['BTCUSDT','ETHUSDT','SOLUSDT','LINKUSDT','AAVEUSDT']))
+    from coindcx_universe import load, universe
+    contracts,errors=load()
+    pairs=universe(pairs,contracts)
+    for error in errors: print('CoinDCX catalog:',error,flush=True)
+
     router=Router(AUTO)
     rows=[]
     for pair in pairs:
