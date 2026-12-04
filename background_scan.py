@@ -20,23 +20,9 @@ def main():
     pairs=universe(pairs,contracts)
     for error in errors: print('CoinDCX catalog:',error,flush=True)
 
-    router=Router(AUTO)
-    rows=[]
-    for pair in pairs:
-        row={'Pair':pair,'Signal':'NO DATA','Data source':None,'Data status':'Unavailable'}
-        try:
-            d,h,source,symbol,notes=router.load(pair)
-            row.update(analyze(d,h))
-            warnings=[]
-            for module in (zones,intelligence,multi,extra,smc):
-                try: row.update(module(d,h))
-                except Exception as exc: warnings.append(f'{module.__name__}: {exc}')
-            if warnings: row['Module warnings']='; '.join(warnings)
-            row.update({'Data source':source,'Source pair':symbol,'Data status':'Candles validated; identity by ticker','Provider notes':notes})
-        except Exception as e:
-            row['Evidence']=str(e);row['Data status']=str(e).split(';')[0]
-        rows.append(row)
-        print(pair,row['Signal'],flush=True)
+    from scan_worker import scan
+    frame,_=scan(AUTO,pairs,lambda i,n,p: print(f'{i}/{n} {p}',flush=True))
+    rows=frame.to_dict(orient='records')
     count=sum(r['Signal']!='NO DATA' for r in rows)
     if not count: raise RuntimeError('No valid market data; preserve previous successful snapshot')
     stamp=datetime.now(timezone.utc).isoformat()
