@@ -1,5 +1,5 @@
 import threading
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import pandas as pd
 from providers import Router
 from engine import analyze
@@ -10,10 +10,9 @@ from opportunities import extra
 from integrated_opportunities import smc
 
 def scan(mode, pairs, progress):
-    router=Router(mode); rows=[]
-    for i,p in enumerate(pairs):
+    router=Router(mode); rows={}
+    def one(p):
         row={'Pair':p,'Signal':'NO DATA','Data source':None,'Data status':'Unavailable','Evidence':'Awaiting data'}
-        progress(i,len(pairs),p)
         try:
             daily,four,source,symbol,notes=router.load(p)
             result=analyze(daily,four)
@@ -26,8 +25,12 @@ def scan(mode, pairs, progress):
             row.update({'Data source':source,'Source pair':symbol,'Data status':'Candles validated; identity by ticker','Provider notes':notes})
         except Exception as e:
             row['Evidence']=str(e); row['Data status']=str(e).split(';')[0]
-        rows.append(row); progress(i+1,len(pairs),p)
-    return pd.DataFrame(rows),pd.Timestamp.now(tz='UTC').isoformat()
+        return row
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        pending={pool.submit(one,p):p for p in pairs}
+        for i,future in enumerate(as_completed(pending),1):
+            p=pending[future]; rows[p]=future.result(); progress(i,len(pairs),p)
+    return pd.DataFrame([rows[p] for p in pairs]),pd.Timestamp.now(tz='UTC').isoformat()
 
 class ScanWorker:
     def __init__(self):
