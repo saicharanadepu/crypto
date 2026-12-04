@@ -213,6 +213,15 @@ h2,h3 {font-weight:700;letter-spacing:-.025em;line-height:1.35}
 .market-tile small {font-size:15px}
 .market-tile span {font-size:14px}
 .market-tile strong {font-size:32px}
+
+/* High contrast radio controls, independent of navigation button colors */
+[data-testid="stRadio"] [role="radiogroup"] label {color:#111827;font-weight:600}
+[data-testid="stRadio"] [role="radiogroup"] label p {color:#111827;font-size:15px;font-weight:600}
+[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child {border:2px solid #111827!important;background:#f0f4f9!important}
+[data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) > div:first-child {background:#111827!important;border-color:#111827!important}
+[data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) > div:first-child > div {background:#ffffff!important}
+[data-testid="stRadio"] input[type="radio"] {accent-color:#111827}
+[data-testid="stRadio"] label:focus-within {outline:2px solid #64748b;outline-offset:3px;border-radius:4px}
 </style>""",unsafe_allow_html=True)
 st.markdown('<div class="hero"><div class="eyebrow">CRYPTO RESEARCH PLATFORM &nbsp; / &nbsp; 2029</div><h1>Crypto Wealth Intelligence</h1><p>Market intelligence, technical opportunities and long-term investment research — in one workspace.</p></div>',unsafe_allow_html=True)
 st.caption('Spot research only • Closed-candle screening • No automatic execution')
