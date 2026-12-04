@@ -48,8 +48,15 @@ class Router:
                     delay=self.next_request.get(name,0)-time.monotonic()
                     if delay>0: time.sleep(delay)
                     self.next_request[name]=time.monotonic()+.35
-                    d=history(name,items[pair],'1d')
-                    h=history(name,items[pair],'4h')
+                    try:
+                        d=history(name,items[pair],'1d')
+                        h=history(name,items[pair],'4h')
+                    except Exception as e:
+                        if getattr(getattr(e,'response',None),'status_code',None) in (429,418,403,451):
+                            with self.lock: self.blocked.add(name)
+                        raise
+                    finally:
+                        self.next_request[name]=time.monotonic()+.35
                 return d,h,name,items[pair],'; '.join(failures)
             except Exception as e:
                 failures.append(name+': '+str(e))
