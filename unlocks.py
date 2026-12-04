@@ -72,6 +72,8 @@ def render():
     horizon=st.radio('Upcoming unlocks — days',[7,15,30,60,90,180,365],index=2,horizontal=True,key='global_unlock_horizon')
     scope=st.radio('Coin universe',['All available coins','Tracked coins'],horizontal=True,key='unlock_scope')
     search=st.text_input('Search coin or ticker',key='global_unlock_search')
+    from unlock_pulse import render as render_pulse
+    render_pulse(horizon,scope,search)
     free_calendar(horizon,scope,search)
     st.markdown('#### Optional premium provider calendar')
     key=os.getenv('DEFILLAMA_API_KEY')
