@@ -5,6 +5,7 @@ import streamlit as st
 from engine import BASES,markets,candles,analyze
 from zones import zones
 from intelligence import intelligence
+from timeframes import multi
 st.set_page_config(page_title='Crypto Wealth Intelligence 2029',layout='wide')
 original=Path(__file__).with_name('pairs.txt').read_text().split()
 assert len(set(original))==len(original)==181
@@ -43,7 +44,7 @@ def scan(base):
             status.write(f'Scanning {p} ({i+1}/{len(pairs)})')
             try:
                 daily=candles(base,p,'1d'); four=candles(base,p,'4h')
-                row.update(analyze(daily,four)); row.update(zones(daily,four)); row.update(intelligence(daily,four))
+                row.update(analyze(daily,four)); row.update(zones(daily,four)); row.update(intelligence(daily,four)); row.update(multi(daily,four))
             except Exception as e:
                 row['Evidence']=str(e)
                 if getattr(getattr(e,'response',None),'status_code',None) in (429,418,403,451):
@@ -69,7 +70,7 @@ actions={'RALLY WATCH':'Check buy confirmation','REVERSAL WATCH':'Watch for reve
 df=df.copy()
 df['Market condition']=df.Signal.map(labels).fillna(df.Signal)
 df['Potential action']=df.Signal.map(actions).fillna('Review evidence')
-t1,t2,t3,t4,t5,t6,t7,t8=st.tabs(['📊 Market scanner','🔓 Token unlocks','🔎 Coin research','🧮 Risk calculator','📰 News','📅 Decision calendar','🎯 Buy & sell zones','🧠 Intelligence lab'])
+t1,t2,t3,t4,t5,t6,t7,t8,t9=st.tabs(['📊 Market scanner','🔓 Token unlocks','🔎 Coin research','🧮 Risk calculator','📰 News','📅 Decision calendar','🎯 Buy & sell zones','🧠 Intelligence lab','Timeframe opportunities'])
 with t1:
     st.subheader('Market opportunities & risk radar')
     st.caption('Market condition describes observed evidence; potential action is a research step, not an order.')
@@ -180,3 +181,27 @@ with t8:
         st.dataframe(v[cols],hide_index=True)
         st.download_button('Export intelligence evidence',v.to_csv(index=False),'intelligence.csv')
         st.caption('Cycle statistics use the available daily history only; no forecast or validated probability. FVGs are strictly untouched bullish three-candle gaps.')
+
+with t9:
+    st.subheader('Daily & 4-hour opportunities')
+    st.caption('Independent closed-candle technical screens. Fundamentals, liquidity and unlock verification remain separate.')
+    if '1D Setup' not in df or '4H Setup' not in df:
+        st.info('Run a fresh market scan.')
+    else:
+        v=df[df['1D Setup'].notna() & df['4H Setup'].notna()].copy()
+        a,b,c=st.columns(3)
+        a.metric('Daily candidates',int(v['1D Setup'].eq('Technical buy candidate').sum()))
+        b.metric('4H candidates',int(v['4H Setup'].eq('Technical buy candidate').sum()))
+        c.metric('Both aligned',int(v.Alignment.eq('Both technical candidates').sum()))
+        tf=st.radio('Timeframe',['1D','4H','Both aligned'],horizontal=True)
+        only=st.checkbox('Only technical buy candidates',value=True)
+        if tf=='Both aligned': v=v[v.Alignment.eq('Both technical candidates')]
+        elif only: v=v[v[f'{tf} Setup'].eq('Technical buy candidate')]
+        q=st.text_input('Search timeframe opportunities')
+        v=v[v.Pair.str.contains(q,case=False,regex=False)]
+        chosen=['1D','4H'] if tf=='Both aligned' else [tf]
+        cols=['Pair','Alignment']+[f'{t} {k}' for t in chosen for k in ['Setup','Close','Buy low','Buy high','Next support','Next TP','Invalidation','RR at close','RVOL','Evidence']]
+        v=v.sort_values(f'{chosen[0]} RR at close',ascending=False,na_position='last')
+        st.dataframe(v[cols],hide_index=True,use_container_width=True)
+        st.download_button('Export timeframe opportunities',v[cols].to_csv(index=False),'timeframe_opportunities.csv')
+        st.caption('Technical candidate requires bullish trend, sweep/breakout/retest, RVOL >= 1.5 and reward/risk >= 2 at the closed price. No candidate is an automatic buy.')
