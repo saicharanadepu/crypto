@@ -1,4 +1,7 @@
 import threading
+from collections import OrderedDict
+_analysis_cache=OrderedDict()
+_analysis_lock=threading.Lock()
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import pandas as pd
 from providers import Router
@@ -15,12 +18,26 @@ def scan(mode, pairs, progress):
         row={'Pair':p,'Signal':'NO DATA','Data source':None,'Data status':'Unavailable','Evidence':'Awaiting data'}
         try:
             daily,four,source,symbol,notes=router.load(p)
-            result=analyze(daily,four)
-            module_errors=[]
-            for module in (zones,intelligence,multi,extra,smc):
-                try: result.update(module(daily,four))
-                except Exception as exc: module_errors.append(f'{module.__name__}: {exc}')
-            if module_errors: result['Module warnings']='; '.join(module_errors)
+            key=(source,symbol,int(daily.end.iloc[-1]),int(four.end.iloc[-1]),int(pd.util.hash_pandas_object(daily,index=False).sum()),int(pd.util.hash_pandas_object(four,index=False).sum()))
+            with _analysis_lock:
+                cached=_analysis_cache.get(key)
+                if cached is not None: _analysis_cache.move_to_end(key)
+            if cached is not None:
+                result=cached.copy()
+            else:
+                result=analyze(daily,four)
+                module_errors=[]
+                for module in (zones,intelligence,multi,extra,smc):
+                    try: result.update(module(daily,four))
+                    except Exception as exc: module_errors.append(f'{module.__name__}: {exc}')
+                if module_errors: result['Module warnings']='; '.join(module_errors)
+                else:
+                    with _analysis_lock:
+                        _analysis_cache[key]=result.copy()
+                        while len(_analysis_cache)>2000: _analysis_cache.popitem(last=False)
+            row['Analysis cache']='Reused' if cached is not None else 'Computed'
+            row['Daily candle end UTC']=pd.to_datetime(daily.end.iloc[-1],unit='ms',utc=True).isoformat()
+            row['4H candle end UTC']=pd.to_datetime(four.end.iloc[-1],unit='ms',utc=True).isoformat()
             row.update(result)
             row.update({'Data source':source,'Source pair':symbol,'Data status':'Candles validated; identity by ticker','Provider notes':notes})
         except Exception as e:
