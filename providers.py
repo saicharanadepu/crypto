@@ -1,5 +1,32 @@
 import time
 import threading
+from concurrent.futures import ThreadPoolExecutor
+from collections import OrderedDict
+_cache_lock=threading.Lock()
+_candles=OrderedDict()
+_catalogs={}
+
+def cached_catalog(name):
+    with _cache_lock: hit=_catalogs.get(name)
+    if hit and time.monotonic()-hit[0]<1800: return hit[1]
+    result=catalog(name)
+    with _cache_lock: _catalogs[name]=(time.monotonic(),result)
+    return result
+
+def cached_history(name,symbol,tf):
+    step={'1d':86400000,'4h':14400000}[tf]
+    key=(name,symbol,tf)
+    expected=int(time.time()*1000)//step*step-1
+    with _cache_lock:
+        hit=_candles.get(key)
+        if hit is not None and int(hit.end.iloc[-1])==expected:
+            _candles.move_to_end(key)
+            return hit.copy()
+    result=history(name,symbol,tf)
+    with _cache_lock:
+        _candles[key]=result.copy(); _candles.move_to_end(key)
+        while len(_candles)>4000: _candles.popitem(last=False)
+    return result
 import pandas as pd
 from engine import get,markets,candles,BASES
 
@@ -31,9 +58,23 @@ def history(name,symbol,tf):
 class Router:
     def __init__(self,mode):
         self.catalogs={}; self.errors={}; self.blocked=set(); self.lock=threading.Lock(); self.gates={name:threading.Lock() for name in PROVIDERS}; self.next_request={}
-        for name in PROVIDERS if mode==AUTO else [mode]:
-            try: self.catalogs[name]=catalog(name)
-            except Exception as e: self.errors[name]=str(e)
+        names=PROVIDERS if mode==AUTO else [mode]
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            jobs={name:pool.submit(cached_catalog,name) for name in names}
+            for name in names:
+                try: self.catalogs[name]=jobs[name].result()
+                except Exception as e: self.errors[name]=str(e)
+    def paced_history(self,name,symbol,tf):
+        step={'1d':86400000,'4h':14400000}[tf]
+        with _cache_lock:
+            hit=_candles.get((name,symbol,tf))
+            if hit is not None and int(hit.end.iloc[-1])==int(time.time()*1000)//step*step-1:
+                _candles.move_to_end((name,symbol,tf))
+                return hit.copy()
+        delay=self.next_request.get(name,0)-time.monotonic()
+        if delay>0: time.sleep(delay)
+        try: return cached_history(name,symbol,tf)
+        finally: self.next_request[name]=time.monotonic()+.35
     def load(self,pair):
         failures=[]
         for name,items in self.catalogs.items():
@@ -45,18 +86,13 @@ class Router:
                 with self.gates[name]:
                     with self.lock:
                         if name in self.blocked: continue
-                    delay=self.next_request.get(name,0)-time.monotonic()
-                    if delay>0: time.sleep(delay)
-                    self.next_request[name]=time.monotonic()+.35
                     try:
-                        d=history(name,items[pair],'1d')
-                        h=history(name,items[pair],'4h')
+                        d=self.paced_history(name,items[pair],'1d')
+                        h=self.paced_history(name,items[pair],'4h')
                     except Exception as e:
                         if getattr(getattr(e,'response',None),'status_code',None) in (429,418,403,451):
                             with self.lock: self.blocked.add(name)
                         raise
-                    finally:
-                        self.next_request[name]=time.monotonic()+.35
                 return d,h,name,items[pair],'; '.join(failures)
             except Exception as e:
                 failures.append(name+': '+str(e))
