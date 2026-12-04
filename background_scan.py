@@ -9,6 +9,7 @@ from engine import analyze
 from zones import zones
 from intelligence import intelligence
 from timeframes import multi
+from opportunities import extra
 
 def main():
     root=Path(__file__).resolve().parent
@@ -26,7 +27,7 @@ def main():
             d,h,source,symbol,notes=router.load(pair)
             row.update(analyze(d,h))
             warnings=[]
-            for module in (zones,intelligence,multi):
+            for module in (zones,intelligence,multi,extra):
                 try: row.update(module(d,h))
                 except Exception as exc: warnings.append(f'{module.__name__}: {exc}')
             if warnings: row['Module warnings']='; '.join(warnings)
