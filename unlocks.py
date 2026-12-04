@@ -30,16 +30,20 @@ def free_calendar():
     if st.button('Refresh saved unlock data'): free_snapshot.clear()
     try: data=free_snapshot()
     except Exception:
-        st.info('Free scanner is configured. Run the GitHub unlock workflow to generate its first snapshot.')
-        return
+        from pathlib import Path
+        import json
+        cfg=json.loads(Path(__file__).with_name('unlock_sources.json').read_text())
+        data={'timestamp':None,'events':[], 'diagnostics':[{'Source':'Background snapshot','Status':'Not available; no successful snapshot retrieved'}], 'configured_feeds':len(cfg['official_feeds']),'configured_contracts':len(cfg['vesting_contracts'])}
+        st.warning('No saved unlock snapshot. Source coverage is unverified.')
+        st.markdown('[Open background workflow](https://github.com/saicharanadepu/crypto/actions/workflows/unlock-scan.yml)')
     from pathlib import Path
     pairs=set(Path(__file__).with_name('pairs.txt').read_text().upper().split())|{'BTCUSDT','ETHUSDT','SOLUSDT','LINKUSDT','AAVEUSDT'}
     rows=pd.DataFrame(data.get('events',[]))
     covered=set(rows['Pair']) & pairs if not rows.empty else set()
     a,b,c=st.columns(3)
     a.metric('Tracked pairs',len(pairs));b.metric('Pairs with sourced events',len(covered));c.metric('Unverified coverage',len(pairs-covered))
-    st.caption('Last background attempt: '+data['timestamp']+' | Sourced events are not proof of complete schedules.')
-    if pd.Timestamp.now(tz='UTC')-pd.Timestamp(data['timestamp'])>pd.Timedelta(hours=26): st.warning('Snapshot is stale.')
+    st.caption('Last saved scan: '+str(data.get('timestamp') or 'Not available')+' | Sourced events are not proof of complete schedules.')
+    if data.get('timestamp') and pd.Timestamp.now(tz='UTC')-pd.Timestamp(data['timestamp'])>pd.Timedelta(hours=26): st.warning('Snapshot is stale.')
     horizon=st.radio('Free calendar horizon',[7,15,30,90,365],index=1,horizontal=True)
     if not rows.empty:
         rows['Unlock UTC']=pd.to_datetime(rows['Unlock UTC'],utc=True,errors='coerce')
@@ -50,6 +54,9 @@ def free_calendar():
         st.dataframe(rows.sort_values('Unlock UTC'),hide_index=True,column_config={'Source URL':st.column_config.LinkColumn('Source')})
         st.download_button('Export free calendar',rows.to_csv(index=False),'free_unlocks.csv')
     else: st.warning('No sourced events configured or retrieved. Upcoming unlock risk is unknown.')
+    st.markdown('##### Public schedule research')
+    st.caption('Open provider pages directly; these are research links, not an automated data feed.')
+    st.markdown('[MOVE — DefiLlama schedule](https://defillama.com/unlocks/movement) · [MOVE — Tokenomist schedule](https://tokenomist.ai/movement/unlock-events) · [All unlocks](https://defillama.com/unlocks)')
     with st.expander('Coverage and source diagnostics'):
         st.write('Configured feeds:',data.get('configured_feeds',0),'Configured contracts:',data.get('configured_contracts',0))
         st.dataframe(pd.DataFrame(data.get('diagnostics',[])),hide_index=True)
