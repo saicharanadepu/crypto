@@ -47,6 +47,34 @@ h1,h2,h3 {color:#263747;letter-spacing:-.025em;overflow-wrap:anywhere}
 .hero {border-radius:12px}
 .stButton button,.stDownloadButton button {width:100%}
 }
+
+.stApp {background:#fff;color:#14243b}
+[data-testid="stHeader"] {background:#fff}
+[data-testid="stSidebar"] {background:#f8fafc;border-right:1px solid #e2e8f0}
+[data-testid="stMainBlockContainer"] {max-width:1600px;padding-top:1.6rem}
+.hero {background:linear-gradient(110deg,#f0f7ff 0%,#fff 65%);border:1px solid #dbe7f5;border-left:5px solid #2563eb;padding:22px 28px;margin-bottom:8px}
+.hero h1 {font-size:clamp(1.6rem,2.5vw,2.35rem);color:#14243b;margin:6px 0}
+.eyebrow {color:#2563eb;letter-spacing:2px}
+.hero p {color:#475569}
+[data-testid="stMetric"] {border:1px solid #e2e8f0;border-top:3px solid #2563eb;box-shadow:0 3px 12px #14243b09;padding:16px 18px}
+[data-testid="stMetricValue"] {font-size:1.9rem;font-weight:700;color:#14243b}
+[data-testid="stMetricLabel"] {color:#475569}
+[data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] p {color:#526176}
+.stTabs [data-baseweb="tab-list"] {gap:8px;flex-wrap:wrap}
+.stTabs [data-baseweb="tab"] {background:#f8fafc;border:1px solid #e2e8f0;color:#334155;padding:9px 13px;font-weight:600}
+.stTabs [aria-selected="true"] {background:#eaf2ff;color:#1d4ed8;border-color:#bfdbfe}
+.stButton button[kind="primary"] {background:#2563eb;border-color:#2563eb;color:white}
+.stButton button:hover,.stDownloadButton button:hover {border-color:#2563eb}
+.overview-kicker {font-size:11px;font-weight:700;letter-spacing:1.6px;color:#64748b;margin:8px 0}
+.market-summary {display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:8px 0 18px}
+.market-tile {border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;background:white;box-shadow:0 3px 10px #14243b08}
+.market-tile small {display:block;color:#475569;font-size:12px}
+.market-tile strong {display:block;font-size:26px;line-height:1.5;color:#14243b}
+.market-tile span {font-size:11px;color:#64748b}
+.market-tile.green {border-top:3px solid #16a34a}
+.market-tile.amber {border-top:3px solid #d97706}
+.market-tile.red {border-top:3px solid #dc2626}
+.market-tile.blue {border-top:3px solid #2563eb}
 </style>""",unsafe_allow_html=True)
 st.markdown('<div class="hero"><div class="eyebrow">MARKET INTELLIGENCE / 2029</div><h1>Crypto Wealth Intelligence</h1><p>Market overview · Multi-timeframe opportunities · Coin research · Risk intelligence</p></div>',unsafe_allow_html=True)
 st.caption('Spot research only • Closed-candle screening • No automatic execution')
@@ -103,12 +131,9 @@ elif bg is not None:
     df,stamp=bg
     st.caption('Showing saved background market results (Auto Multi-Exchange).')
 else: df=pd.DataFrame({'Pair':pairs,'Signal':'NO DATA','Evidence':'Awaiting scan'})
-a,b,c,d,e=st.columns(5)
-a.metric('Tracked assets',len(pairs))
-b.metric('Analyzed',int((df.Signal!='NO DATA').sum()))
-c.metric('Bullish momentum',int((df.Signal=='RALLY WATCH').sum()))
-d.metric('Potential bottoms',int((df.Signal=='REVERSAL WATCH').sum()))
-e.metric('Support breakdowns',int((df.Signal=='EXIT REVIEW').sum()))
+covered=int(df.Signal.ne('NO DATA').sum())
+tiles=[('Tracked assets',len(pairs),'Research universe','blue'),('Analyzed',covered,f'{covered/len(pairs):.0%} coverage','blue'),('Bullish momentum',int(df.Signal.eq('RALLY WATCH').sum()),'Technical momentum','green'),('Potential bottoms',int(df.Signal.eq('REVERSAL WATCH').sum()),'Reversal watch','amber'),('Support breakdowns',int(df.Signal.eq('EXIT REVIEW').sum()),'Downside risk','red')]
+st.markdown('<div class="overview-kicker">MARKET OVERVIEW</div><div class="market-summary">'+''.join(f'<div class="market-tile {color}"><small>{label}</small><strong>{value if covered or label in ("Tracked assets","Analyzed") else "—"}</strong><span>{note}</span></div>' for label,value,note,color in tiles)+'</div>',unsafe_allow_html=True)
 labels={'RALLY WATCH':'Bullish Momentum','REVERSAL WATCH':'Potential Bottom','EXIT REVIEW':'Support Breakdown','WAIT':'No Confirmed Setup','NO DATA':'Insufficient Market Data'}
 actions={'RALLY WATCH':'Check buy confirmation','REVERSAL WATCH':'Watch for reversal confirmation','EXIT REVIEW':'Reassess existing position','WAIT':'Wait for confirmation','NO DATA':'Verify market availability'}
 df=df.copy()
