@@ -19,10 +19,50 @@ def live_schedule(key):
         return data
     except requests.RequestException: raise ValueError('Unlock provider connection failed') from None
 
+@st.cache_data(ttl=300,show_spinner=False)
+def free_snapshot():
+    r=requests.get('https://raw.githubusercontent.com/saicharanadepu/crypto/main/data/unlocks.json',timeout=15)
+    r.raise_for_status()
+    return r.json()
+
+def free_calendar():
+    st.markdown('#### Free hybrid unlock intelligence')
+    if st.button('Refresh saved unlock data'): free_snapshot.clear()
+    try: data=free_snapshot()
+    except Exception:
+        st.info('Free scanner is configured. Run the GitHub unlock workflow to generate its first snapshot.')
+        return
+    from pathlib import Path
+    pairs=set(Path(__file__).with_name('pairs.txt').read_text().upper().split())|{'BTCUSDT','ETHUSDT','SOLUSDT','LINKUSDT','AAVEUSDT'}
+    rows=pd.DataFrame(data.get('events',[]))
+    covered=set(rows['Pair']) & pairs if not rows.empty else set()
+    a,b,c=st.columns(3)
+    a.metric('Tracked pairs',len(pairs));b.metric('Pairs with sourced events',len(covered));c.metric('Unverified coverage',len(pairs-covered))
+    st.caption('Last background attempt: '+data['timestamp']+' | Sourced events are not proof of complete schedules.')
+    if pd.Timestamp.now(tz='UTC')-pd.Timestamp(data['timestamp'])>pd.Timedelta(hours=26): st.warning('Snapshot is stale.')
+    horizon=st.radio('Free calendar horizon',[7,15,30,90,365],index=1,horizontal=True)
+    if not rows.empty:
+        rows['Unlock UTC']=pd.to_datetime(rows['Unlock UTC'],utc=True,errors='coerce')
+        rows['Days remaining']=(rows['Unlock UTC']-pd.Timestamp.now(tz='UTC')).dt.total_seconds()/86400
+        rows=rows[rows['Pair'].isin(pairs)&rows['Days remaining'].between(0,horizon)]
+        search=st.text_input('Search free calendar',key='free_unlock_search')
+        rows=rows[rows['Pair'].str.contains(search,case=False,regex=False)]
+        st.dataframe(rows.sort_values('Unlock UTC'),hide_index=True,column_config={'Source URL':st.column_config.LinkColumn('Source')})
+        st.download_button('Export free calendar',rows.to_csv(index=False),'free_unlocks.csv')
+    else: st.warning('No sourced events configured or retrieved. Upcoming unlock risk is unknown.')
+    with st.expander('Coverage and source diagnostics'):
+        st.write('Configured feeds:',data.get('configured_feeds',0),'Configured contracts:',data.get('configured_contracts',0))
+        st.dataframe(pd.DataFrame(data.get('diagnostics',[])),hide_index=True)
+        st.dataframe(pd.DataFrame({'Pair':sorted(pairs),'Coverage':['Sourced event; partial coverage' if p in covered else 'Unverified' for p in sorted(pairs)]}),hide_index=True)
+        st.write('On-chain observations (not inferred unlock dates)')
+        st.dataframe(pd.DataFrame(data.get('observations',[])),hide_index=True)
+    st.caption('Supply-pressure bands are heuristic, not price forecasts. Unknown dates and amounts remain unknown.')
+
 def render():
     st.subheader('Token Unlock Intelligence')
     st.caption('Dynamic countdowns and supply-risk calculations from sourced schedules. No automatic sell signal.')
-    st.markdown('#### Integrated provider calendar')
+    free_calendar()
+    st.markdown('#### Optional premium provider calendar')
     key=os.getenv('DEFILLAMA_API_KEY')
     if not key:
         try: key=st.secrets.get('DEFILLAMA_API_KEY')
@@ -41,7 +81,7 @@ def render():
             st.caption('DefiLlama API data cached for one hour. Next-event fields are shown as supplied; no inferred unlock dates.')
         except Exception: st.warning('Live unlock feed unavailable. Check API subscription and secret configuration.')
     else:
-        st.info('Live unlock feed requires a DefiLlama API plan and server secret DEFILLAMA_API_KEY. No live schedule is loaded.')
+        st.info('Premium DefiLlama feed disabled. Free calendar above does not require a subscription.')
     st.markdown('#### Sourced schedule fallback')
     template=pd.DataFrame(columns=COLS+['CoinGecko ID'])
     st.download_button('Download schedule template',template.to_csv(index=False),'unlock_template.csv')
