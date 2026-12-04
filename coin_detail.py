@@ -64,8 +64,8 @@ def render(pairs,mode,default=None):
             fig.add_annotation(x=x.iloc[i],y=y,text=label,showarrow=True,arrowhead=1,font=dict(size=10,color='#8fc6ad' if bull else '#d99a9a'),ay=25 if bull else -25)
         for i,lo,hi,bull in gaps[-5:]:
             fig.add_shape(type='rect',x0=x.iloc[i],x1=x.iloc[-1],y0=lo,y1=hi,fillcolor='#8fc6ad' if bull else '#d99a9a',opacity=.12,line_width=0)
-    fig.update_layout(template='plotly_dark',paper_bgcolor='#141a22',plot_bgcolor='#202a35',height=540,xaxis_rangeslider_visible=False,margin=dict(l=15,r=15,t=25,b=15))
-    st.plotly_chart(fig,use_container_width=True)
+    fig.update_layout(template='plotly_dark',paper_bgcolor='#141a22',plot_bgcolor='#202a35',autosize=True,height=500,xaxis_rangeslider_visible=False,margin=dict(l=15,r=15,t=25,b=15))
+    st.plotly_chart(fig,use_container_width=True,config={'responsive':True,'displaylogo':False})
     st.bar_chart(pd.Series(f.volume.values,index=x,name='Base volume'))
     st.subheader('Technical evidence')
     st.dataframe(pd.DataFrame([{'Timeframe':t,**{k[len(t)+1:]:v for k,v in m.items() if k.startswith(t+' ')}} for t in ['1D','4H']]),hide_index=True)
