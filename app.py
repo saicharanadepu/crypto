@@ -90,6 +90,24 @@ h1,h2,h3,.hero h1 {color:#0f172a}
 .stTabs [aria-selected="true"] {color:#1d4ed8;border-color:#2563eb}
 .market-tile {border-right-color:#94a3b8;border-bottom-color:#94a3b8;border-left-color:#94a3b8}
 [data-testid="stMetricLabel"] {color:#334155}
+
+/* Refined financial workspace: strong typography, quiet surfaces. */
+.stApp {font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.hero {border:1px solid #dbeafe;border-radius:20px;background:linear-gradient(120deg,#eff6ff,#fff 75%);padding:24px 30px}
+.market-tile {border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 4px 18px #0f172a08}
+.market-tile.green {border-top:3px solid #16a34a}
+.market-tile.amber {border-top:3px solid #d97706}
+.market-tile.red {border-top:3px solid #dc2626}
+.market-tile.blue {border-top:3px solid #2563eb}
+[data-testid="stDataFrame"],[data-testid="stDataEditor"] {border:1px solid #dbe3ee;border-radius:14px;box-shadow:0 4px 20px #0f172a08;overflow:hidden}
+[data-testid="stTable"] td,[data-testid="stTable"] th {border:0;border-bottom:1px solid #e2e8f0;padding:12px 16px}
+[data-testid="stTable"] th {background:#f1f5f9}
+.stTabs [data-baseweb="tab"] {border:1px solid transparent;background:#f8fafc;border-radius:10px}
+.stTabs [aria-selected="true"] {border-color:#bfdbfe;background:#eff6ff}
+[data-testid="stTextInput"] [data-baseweb="input"],[data-testid="stMultiSelect"] [data-baseweb="select"] > div {border-color:#cbd5e1;border-radius:10px;background:#fff}
+[data-testid="stWidgetLabel"] p {font-size:.85rem;font-weight:600;color:#334155}
+[data-testid="stVerticalBlockBorderWrapper"] {border-color:#e2e8f0;border-radius:14px}
+.stButton button,.stDownloadButton button {border-color:#cbd5e1;border-radius:10px}
 </style>""",unsafe_allow_html=True)
 st.markdown('<div class="hero"><div class="eyebrow">MARKET INTELLIGENCE / 2029</div><h1>Crypto Wealth Intelligence</h1><p>Market overview · Multi-timeframe opportunities · Coin research · Risk intelligence</p></div>',unsafe_allow_html=True)
 st.caption('Spot research only • Closed-candle screening • No automatic execution')
@@ -160,7 +178,11 @@ with t1:
     st.caption('Market condition describes observed evidence; potential action is a research step, not an order.')
     focus=st.radio('Focus', ['All assets','Bullish momentum','Potential bottoms','Support breakdowns','Waiting / unavailable'],horizontal=True)
     focus_map={'Bullish momentum':['RALLY WATCH'],'Potential bottoms':['REVERSAL WATCH'],'Support breakdowns':['EXIT REVIEW'],'Waiting / unavailable':['WAIT','NO DATA']}
-    q=st.text_input('Search pair'); choices=st.multiselect('Signal filter',sorted(df['Market condition'].unique()),default=sorted(df['Market condition'].unique())); view=df[df.Pair.str.contains(q,case=False,regex=False)&df['Market condition'].isin(choices)]
+    with st.container(border=True):
+        left,right=st.columns([1,2])
+        with left: q=st.text_input('Search pair',placeholder='Search BTC, ETH, MOVE...')
+        with right: choices=st.multiselect('Signal filter',sorted(df['Market condition'].unique()),default=sorted(df['Market condition'].unique()))
+    view=df[df.Pair.str.contains(q,case=False,regex=False)&df['Market condition'].isin(choices)]
     if focus in focus_map: view=view[view.Signal.isin(focus_map[focus])]
     if 'Score' in view: view=view.sort_values('Score',ascending=False)
     st.caption(f'{len(view)} matching assets. Select a row, then open Coin research.')
@@ -170,8 +192,8 @@ with t1:
     view=view[[k for k in order if k in view.columns]]
     def condition_style(v):
         return {'Bullish Momentum':'color:#166534;font-weight:700','Potential Bottom':'color:#854d0e;font-weight:700','Support Breakdown':'color:#991b1b;font-weight:700'}.get(v,'')
-    styled=view.style.map(condition_style,subset=['Market condition'])
-    selection=st.dataframe(styled,on_select='rerun',selection_mode='single-row',key='market_coin_select',use_container_width=True,hide_index=True,column_config={'Score':st.column_config.ProgressColumn('Technical score',min_value=0,max_value=100,format='%d')});st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
+    styled=view.style.apply(lambda row: ['background-color: #f8fafc' if i%2 else 'background-color: #ffffff' for i in [view.index.get_loc(row.name)]*len(row)],axis=1).map(condition_style,subset=['Market condition']).map(lambda v:'font-weight: 600; color: #0f172a',subset=['Pair'])
+    selection=st.dataframe(styled,on_select='rerun',selection_mode='single-row',key='market_coin_select',use_container_width=True,hide_index=True,row_height=44,column_config={'Pair':st.column_config.TextColumn('Asset / Pair',width='small'),'Market condition':st.column_config.TextColumn('Market condition',width='medium'),'Score':st.column_config.ProgressColumn('Technical score',min_value=0,max_value=100,format='%d')});st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
     if selection.selection.rows: st.session_state['selected_market_coin']=view.iloc[selection.selection.rows[0]].Pair
     st.warning('Watch signals are technical screening only. Verify identity, liquidity, fundamentals, unlocks and risk/reward. Score is not a probability.')
 with t2:
