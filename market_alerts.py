@@ -18,17 +18,35 @@ CATEGORIES = {
     'Global news': r'\b(tariffs|war|sanctions|geopolitical|oil prices|global markets)\b',
 }
 HOSTS = {'CoinDesk':'coindesk.com','Cointelegraph':'cointelegraph.com','Decrypt':'decrypt.co','CryptoSlate':'cryptoslate.com','Federal Reserve':'federalreserve.gov','BLS':'bls.gov','BEA':'bea.gov','SEC':'sec.gov'}
-POS = ('rate cut','rate cuts','etf inflows','institutional buying','inflation below expectations','exchange outflows')
-NEG = ('rate hike','rate hikes','etf outflows','inflation above expectations','exchange inflows','security breach','exploit','hacked')
+# Explicit event patterns, weighted by plausible BTC transmission channel.
+RULES = [
+    (r'\b(?:fed|fomc|federal reserve)\b.{0,60}\b(?:cuts rates|cut interest rates|lowers rates)\b', 80, 'Easier monetary policy may support risk assets'),
+    (r'\b(?:fed|fomc|federal reserve)\b.{0,60}\b(?:raises rates|hikes rates|raises interest rates)\b', -80, 'Tighter monetary policy may pressure risk assets'),
+    (r'\b(?:inflation|cpi|pce)\b.{0,45}\b(?:below|cooler than|lower than)\s+(?:forecasts?|expectations|expected|estimates?)\b', 75, 'Downside inflation surprise may ease rate pressure'),
+    (r'\b(?:inflation|cpi|pce)\b.{0,45}\b(?:above|hotter than|higher than)\s+(?:forecasts?|expectations|expected|estimates?)\b', -75, 'Upside inflation surprise may increase rate pressure'),
+    (r'\b(?:payrolls|jobs growth|employment)\b.{0,45}\b(?:beats|above|exceeds)\s+(?:forecasts?|expectations|estimates?)\b', -40, 'Strong labor surprise may delay easing; growth effect can offset this'),
+    (r'\b(?:bitcoin|btc)\b.{0,65}\b(?:etf|etfs)\b.{0,50}\b(?:net inflows|record inflows)\b', 75, 'Reported BTC ETF demand'),
+    (r'\b(?:bitcoin|btc)\b.{0,65}\b(?:etf|etfs)\b.{0,50}\b(?:net outflows|record outflows)\b', -75, 'Reported BTC ETF selling pressure'),
+    (r'\b(?:bitcoin|btc)\b.{0,60}\b(?:exchange inflows surge|exchange inflows rise)\b', -45, 'Potential exchange selling pressure, not confirmed sales'),
+    (r'\b(?:bitcoin|btc)\b.{0,60}\b(?:exchange outflows surge|exchange outflows rise)\b', 45, 'Potential reduction in exchange supply'),
+    (r'\b(?:crypto exchange|bitcoin exchange)\b.{0,50}\b(?:hacked|suffers a breach|suffers an exploit)\b', -60, 'Exchange security event may reduce risk appetite'),
+]
+def assess(title):
+    t=title.lower()
+    if re.search(r'\b(not|no|could|may|might|rumor|rumour|whether|denies|unlikely|predicts|forecasting)\b|\?',t):
+        return 0,'Speculation or negation; direction withheld'
+    hits=[(score,reason) for pattern,score,reason in RULES if re.search(pattern,t)]
+    if not hits: return 0,'Insufficient event-specific evidence; no directional inference'
+    if any(s>0 for s,_ in hits) and any(s<0 for s,_ in hits):
+        return 0,'Conflicting impact channels'
+    return max(hits,key=lambda x:abs(x[0]))
+
 def classify(title, source):
     t=title.lower()
     cats=[k for k,v in CATEGORIES.items() if re.search(v,t)]
     official={'Federal Reserve':'Federal Reserve','BLS':'US economic news','BEA':'US economic news','SEC':'Crypto regulations'}
     if source in official and official[source] not in cats: cats.append(official[source])
-    # Avoid assigning direction to speculative or negated headlines.
-    if re.search(r'\b(not|no|could|may|might|rumor|rumour|expected|whether)\b|\?',t): return cats,0
-    p=any(x in t for x in POS); n=any(x in t for x in NEG)
-    return cats,60 if p and not n else -60 if n and not p else 0
+    return cats,assess(title)[0]
 
 def connect():
     path=Path(os.environ.get('NEWS_ALERT_DB','data/news_alerts.sqlite3'))
@@ -64,6 +82,7 @@ def render_alerts():
         rows,errors,stamp=collect()
         with connect() as db:
             db.executemany('INSERT OR IGNORE INTO alerts(id,title,source,url,published,categories,score) VALUES(?,?,?,?,?,?,?)',rows)
+            db.execute('UPDATE alerts SET score=0 WHERE score IS NULL')
             unread=db.execute('SELECT COUNT(*) FROM alerts WHERE seen=0').fetchone()[0]
             with st.popover(f'🔔 Notifications ({unread})'):
                 st.caption('Last feed check UTC: '+stamp+' · all priorities · 5-minute refresh while connected')
@@ -74,13 +93,19 @@ def render_alerts():
                     st.rerun()
                 selected=st.multiselect('Categories',list(CATEGORIES),default=list(CATEGORIES),key='market_alert_categories')
                 items=db.execute('SELECT title,source,url,published,categories,score,seen FROM alerts ORDER BY published DESC LIMIT 200').fetchall()
+                direction=st.selectbox('Market impact',['All','Bullish','Bearish','Neutral / uncertain'],key='market_alert_direction')
                 shown=0
                 for title,source,url,published,cats,score,seen in items:
                     if not any(c in cats.split(', ') for c in selected): continue
+                    score,reason=assess(title)
+                    if direction=='Bullish' and score<=0: continue
+                    if direction=='Bearish' and score>=0: continue
+                    if direction=='Neutral / uncertain' and score!=0: continue
                     shown+=1
                     label='Potentially bullish' if score>0 else 'Potentially bearish' if score<0 else 'Neutral / uncertain'
                     st.write(('● ' if not seen else '')+title)
                     st.caption(f'{label} ({score:+d}) · {cats} · {source} · {published}')
+                    st.caption('Impact rationale: '+reason)
                     st.link_button('Read source',url)
                     st.caption('Technical confirmation: not verified for this event.')
                     st.divider()
