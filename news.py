@@ -3,6 +3,7 @@ import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 
 FEEDS=[('CoinDesk','https://www.coindesk.com/arc/outboundfeeds/rss/'),('Cointelegraph','https://cointelegraph.com/rss'),('Decrypt','https://decrypt.co/feed'),('CryptoSlate','https://cryptoslate.com/feed/')]
+FEEDS += [('Federal Reserve','https://www.federalreserve.gov/feeds/press_all.xml'),('BLS','https://www.bls.gov/feed/bls_latest.rss'),('BEA','https://www.bea.gov/rss/rss.xml'),('SEC','https://www.sec.gov/news/pressreleases.rss')]
 def headlines():
     def fetch(feed):
         name,url=feed
