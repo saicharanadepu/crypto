@@ -10,19 +10,23 @@ original=Path(__file__).with_name('pairs.txt').read_text().split()
 assert len(set(original))==len(original)==181
 pairs=list(dict.fromkeys(original+['BTCUSDT','ETHUSDT','SOLUSDT','LINKUSDT','AAVEUSDT']))
 st.markdown("""<style>
-.stApp {background:#101722;color:#e5edf6}
-[data-testid="stMetric"] {background:#1b293b;border:1px solid #30445c;border-radius:14px;padding:16px}
-[data-testid="stSidebar"] {background:#172233}
-h1,h2,h3 {color:#e5edf6}
-.hero {background:linear-gradient(120deg,#152c40,#173b3b);border:1px solid #36576a;border-radius:18px;padding:24px 28px;margin-bottom:12px}
-.hero h1 {font-size:2rem;margin:8px 0;color:#f2f7ff}
-.hero p {color:#c2d8e5;margin:0}
-.eyebrow {font-size:12px;letter-spacing:2px;color:#79e2c2;font-weight:700}
-[data-testid="stMetricValue"] {color:#e5edf6}
-.stTabs [data-baseweb="tab-list"] {gap:10px;flex-wrap:wrap}
-.stTabs [data-baseweb="tab"] {padding:10px 14px;border-radius:8px}
-.stTabs [aria-selected="true"] {background:#233b4c}
-
+.stApp {background:#141a22;color:#d3dae4}
+[data-testid="stSidebar"] {background:#1b232e;border-right:1px solid #303b49}
+[data-testid="stMainBlockContainer"] {max-width:1500px;padding-top:2rem}
+[data-testid="stMetric"] {background:#1c2530;border:1px solid #303c4a;border-radius:12px;padding:16px}
+[data-testid="stMetricValue"] {color:#dbe3ed;font-size:1.65rem}
+h1,h2,h3 {color:#dbe3ed;letter-spacing:-.025em}
+.hero {background:#202d38;border:1px solid #354654;border-radius:14px;padding:24px 28px;margin-bottom:16px}
+.hero h1 {font-size:2rem;margin:8px 0;color:#dbe3ed}
+.hero p {color:#aebdcb;margin:0}
+.eyebrow {font-size:11px;letter-spacing:1.8px;color:#8bb8b4;font-weight:600}
+.stTabs [data-baseweb="tab-list"] {gap:5px;flex-wrap:wrap;border-bottom:1px solid #34404e}
+.stTabs [data-baseweb="tab"] {padding:10px 12px;border-radius:7px;color:#aebdcb}
+.stTabs [aria-selected="true"] {background:#293b46;color:#dbe3ed}
+.stButton button,.stDownloadButton button {border-radius:8px;border:1px solid #465767;box-shadow:none}
+.stButton button[kind="primary"] {background:#365e60;color:#e2ebed;border-color:#527779}
+.stButton button:hover,.stDownloadButton button:hover {border-color:#8bb8b4}
+[data-testid="stDataFrame"] {border:1px solid #354250;border-radius:10px;overflow:hidden}
 </style>""",unsafe_allow_html=True)
 st.markdown('<div class="hero"><div class="eyebrow">MARKET INTELLIGENCE / 2029</div><h1>Crypto Wealth Intelligence</h1><p>Discover momentum · Monitor risk · Research upcoming catalysts</p></div>',unsafe_allow_html=True)
 st.caption('Spot research only • Closed-candle screening • No automatic execution')
@@ -78,7 +82,7 @@ with t1:
     order=['Pair','Market condition','Potential action','Score','Daily close','4H RVOL','Retest reference','Evidence']
     view=view[[k for k in order if k in view.columns]]
     def condition_style(v):
-        return {'Bullish Momentum':'color:#087f5b;font-weight:bold','Potential Bottom':'color:#a16207;font-weight:bold','Support Breakdown':'color:#dc2626;font-weight:bold'}.get(v,'')
+        return {'Bullish Momentum':'color:#8fc6ad;font-weight:600','Potential Bottom':'color:#d5b782;font-weight:600','Support Breakdown':'color:#d99a9a;font-weight:600'}.get(v,'')
     styled=view.style.map(condition_style,subset=['Market condition'])
     st.dataframe(styled,use_container_width=True,hide_index=True,column_config={'Score':st.column_config.ProgressColumn('Technical score',min_value=0,max_value=100,format='%d')});st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
     st.warning('Watch signals are technical screening only. Verify identity, liquidity, fundamentals, unlocks and risk/reward. Score is not a probability.')
