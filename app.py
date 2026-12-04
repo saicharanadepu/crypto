@@ -10,9 +10,12 @@ from timeframes import multi
 from opportunities import extra, opportunities, research
 from providers import AUTO, PROVIDERS, Router
 st.set_page_config(page_title='Crypto Wealth Intelligence 2029',layout='wide')
-original=Path(__file__).with_name('pairs.txt').read_text().split()
-assert len(set(original))==len(original)==181
-pairs=list(dict.fromkeys(original+['BTCUSDT','ETHUSDT','SOLUSDT','LINKUSDT','AAVEUSDT']))
+import re
+original=Path(__file__).with_name('pairs.txt').read_text().upper().split()
+invalid=[p for p in original if not re.fullmatch(r'[A-Z0-9]+USDT',p)]
+if invalid:
+    st.warning(f'Ignoring {len(invalid)} invalid watchlist entries.')
+pairs=list(dict.fromkeys([p for p in original if p not in invalid]+['BTCUSDT','ETHUSDT','SOLUSDT','LINKUSDT','AAVEUSDT']))
 st.markdown("""<style>
 .stApp {background:#ffffff;color:#263747}
 [data-testid="stSidebar"] {background:#f5f7f9;border-right:1px solid #e2e7ec}
