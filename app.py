@@ -169,6 +169,24 @@ h2,h3 {font-weight:700;letter-spacing:-.025em;line-height:1.35}
 [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p {color:#ffffff}
 [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked):hover {background:#244b80}
 [data-testid="stSidebar"] [role="radiogroup"] label:hover {background:#dbeafe}
+
+/* Layered slate surfaces: clear separation without harsh grid lines */
+.stApp,[data-testid="stHeader"] {background:#e3e9f0;color:#172b4d}
+[data-testid="stSidebar"] {background:#d7e0eb;border-right:1px solid #b9c7d8}
+.hero {background:linear-gradient(115deg,#d3dfef,#e9eff7);border:1px solid #b9c9dd}
+.market-tile,[data-testid="stMetric"] {background:#f0f4f9;border:1px solid #b9c8da;box-shadow:0 3px 10px #233b5710}
+.market-tile.green {border-top:3px solid #15803d}
+.market-tile.red {border-top:3px solid #b91c1c}
+.market-tile.amber {border-top:3px solid #b45309}
+.market-tile.blue {border-top:3px solid #2563eb}
+[data-testid="stDataFrame"],[data-testid="stDataEditor"] {background:#eaf0f7;border:1px solid #aebfd2;border-radius:12px;box-shadow:0 3px 12px #233b5710}
+[data-testid="stExpander"],[data-testid="stVerticalBlockBorderWrapper"] {background:#edf2f8;border-color:#b9c8da;border-radius:12px}
+[data-testid="stTextInput"] [data-baseweb="input"],[data-baseweb="select"] > div,[data-baseweb="base-input"] {background:#f0f4f9;border-color:#aebfd2}
+[data-testid="stWidgetLabel"] p {color:#243b53;font-weight:600}
+[data-testid="stCaptionContainer"] p {color:#43566e}
+.stButton button,.stDownloadButton button {border-color:#aebfd2}
+.stTabs [data-baseweb="tab-list"] {background:#cfdbea;border-color:#b5c5d8}
+.stTabs [data-baseweb="tab"]:not([aria-selected="true"]) {background:#eaf0f7;border-color:#b9c8da}
 </style>""",unsafe_allow_html=True)
 st.markdown('<div class="hero"><div class="eyebrow">CRYPTO RESEARCH PLATFORM &nbsp; / &nbsp; 2029</div><h1>Crypto Wealth Intelligence</h1><p>Market intelligence, technical opportunities and long-term investment research — in one workspace.</p></div>',unsafe_allow_html=True)
 st.caption('Spot research only • Closed-candle screening • No automatic execution')
@@ -282,7 +300,7 @@ if page=="Market scanner":
     view=view[[k for k in order if k in view.columns]]
     def condition_style(v):
         return {'Bullish Momentum':'color:#166534;font-weight:700','Potential Bottom':'color:#854d0e;font-weight:700','Support Breakdown':'color:#991b1b;font-weight:700'}.get(v,'')
-    styled=view.style.apply(lambda row: ['background-color: #f8fafc' if i%2 else 'background-color: #f1f5f9' for i in [view.index.get_loc(row.name)]*len(row)],axis=1).map(condition_style,subset=['Market condition']).map(lambda v:'font-weight: 600; color: #0f172a',subset=['Pair'])
+    styled=view.style.apply(lambda row: ['background-color: #e5edf6' if i%2 else 'background-color: #f0f4f9' for i in [view.index.get_loc(row.name)]*len(row)],axis=1).map(condition_style,subset=['Market condition']).map(lambda v:'font-weight: 600; color: #0f172a',subset=['Pair'])
     selection=st.dataframe(styled,on_select='rerun',selection_mode='single-row',key='market_coin_select',use_container_width=True,hide_index=True,row_height=44,column_config={'Pair':st.column_config.TextColumn('Asset / Pair',width='small'),'Market condition':st.column_config.TextColumn('Market condition',width='medium'),'Score':st.column_config.ProgressColumn('Technical score',min_value=0,max_value=100,format='%d')});st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
     if selection.selection.rows: st.session_state['selected_market_coin']=view.iloc[selection.selection.rows[0]].Pair
     st.warning('Watch signals are technical screening only. Verify identity, liquidity, fundamentals, unlocks and risk/reward. Score is not a probability.')
