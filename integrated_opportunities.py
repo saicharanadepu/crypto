@@ -74,7 +74,8 @@ def dashboard(df):
     now=pd.Timestamp.now(tz='UTC')
     try: fresh=0<=(now-pd.Timestamp(u['timestamp'])).total_seconds()<=26*3600
     except Exception: fresh=False
-    horizon=st.selectbox('Upcoming unlock window',[7,15,30,60],index=2)
+    horizon=st.radio('Days',[7,15,30,60],index=2,horizontal=True,key='coin_event_days')
+    st.caption('Upcoming unlocks and recent news within the selected window are combined automatically.')
     st.caption('Unlock Pulse: third-party calendar, maximum 60-day coverage. Ticker identity and dates require verification.')
     from email.utils import parsedate_to_datetime
     news_index={}
@@ -84,7 +85,7 @@ def dashboard(df):
             try:
                 date=pd.Timestamp(parsedate_to_datetime(x['Published']))
                 if date.tzinfo is None: continue
-                if 0<=(now-date).total_seconds()<=7*86400 and re.search(r'(?<!\w)'+re.escape(term)+r'(?!\w)',x['Headline'],re.I): matches.append((date,x))
+                if 0<=(now-date).total_seconds()<=horizon*86400 and re.search(r'(?<!\w)'+re.escape(term)+r'(?!\w)',x['Headline'],re.I): matches.append((date,x))
             except Exception: continue
         news_index[p]=[x for _,x in sorted(matches,key=lambda z:z[0],reverse=True)]
     unlock_index={}
@@ -96,6 +97,8 @@ def dashboard(df):
         except Exception: continue
     for p in unlock_index: unlock_index[p].sort(key=lambda e:pd.Timestamp(e['Unlock UTC']))
     v=df.copy()
+    extra_pairs=sorted((set(unlock_index)|{p for p,items in news_index.items() if items})-set(v.Pair))
+    if extra_pairs: v=pd.concat([v,pd.DataFrame({'Pair':extra_pairs,'Signal':'NO DATA'})],ignore_index=True)
     for c in ['SMC stage','SMC score','SMC structure','SMC entry low','SMC entry high','SMC stop','SMC target','SMC RR','SMC pending','SMC passed','4H candle end UTC']:
         if c not in v: v[c]=None
     v['SMC stage']=v['SMC stage'].fillna('Not analyzed')
@@ -116,28 +119,29 @@ def dashboard(df):
     b.metric('Coins with reported unlocks',int(v['Upcoming unlocks'].gt(0).sum()))
     c.metric('Technical confirmations',int(v['SMC stage'].eq('Technical confirmation').sum()))
     if not fresh and not u.get('pulse_retrieved'): st.warning('Unlock data missing or stale; absence of events is not evidence of zero unlock risk.')
-    focus=st.radio('Show coins with',['News or unlock events','Upcoming unlocks','Unlock-related news','Coin news'],horizontal=True,key='event_filter_v2')
     all_coins=v.copy()
-    technical=v['SMC stage'].isin(['Technical confirmation','Pending retest','Early structure watch'])
-    masks={'Combined news + technical watch':v['News matches'].gt(0)&technical,'Coin news':v['News matches'].gt(0),'Upcoming unlocks':v['Upcoming unlocks'].gt(0),'Technical confirmation':v['SMC stage'].eq('Technical confirmation'),'Pending retest':v['SMC stage'].eq('Pending retest'),'Early structure watch':v['SMC stage'].eq('Early structure watch'),'Risk review':v.Signal.eq('EXIT REVIEW')|v['Upcoming unlocks'].gt(0)}
-    masks['News or unlock events']=v['News matches'].gt(0)|v['Upcoming unlocks'].gt(0)
-    masks['Unlock-related news']=v.Pair.map(lambda p:any(re.search(r'\b(unlocks?|vesting|token release|token releases)\b',x['Headline'],re.I) for x in news_index.get(p,[])))
-    if focus in masks: v=v[masks[focus]]
+    v=v[v['News matches'].gt(0)|v['Upcoming unlocks'].gt(0)].copy()
+    v['Days to unlock']=v['Next unlock UTC'].map(lambda x:max(0,(pd.Timestamp(x).date()-now.date()).days) if pd.notna(x) else None)
+    v['Unlock USD']=v.Pair.map(lambda p:unlock_index[p][0].get('Unlock USD') if unlock_index.get(p) else None)
+    v['Float impact %']=v.Pair.map(lambda p:unlock_index[p][0].get('Float impact %') if unlock_index.get(p) else None)
+    v['Event type']=v.apply(lambda x:'News + unlock' if x['News matches'] and x['Upcoming unlocks'] else 'Unlock' if x['Upcoming unlocks'] else 'News',axis=1) if not v.empty else pd.Series(dtype=str)
     q=st.text_input('Search coin')
-    v=v[v.Pair.str.contains(q,case=False,regex=False)].sort_values(['SMC score','News matches','Upcoming unlocks'],ascending=False,na_position='last')
-    cols=['Pair','Latest coin news','Next unlock UTC','Upcoming unlocks','Unlock risk','Decision']
-    selection=st.dataframe(v[cols],hide_index=True,use_container_width=True,on_select='rerun',selection_mode='single-row',key='event_coin_table')
+    v=v[v.Pair.str.contains(q,case=False,regex=False)].sort_values(['Days to unlock','News matches'],ascending=[True,False],na_position='last')
+    cols=['Pair','Event type','Days to unlock','Next unlock UTC','Unlock USD','Float impact %','Latest coin news','Unlock risk']
+    selection=st.dataframe(v[cols],hide_index=True,use_container_width=True,on_select='rerun',selection_mode='single-row',key='event_coin_table_'+str(horizon)+'_'+q)
     if not v.empty: st.download_button('Export coin opportunities',v[cols].to_csv(index=False),'coin_opportunities.csv')
     else: st.info('No matching sourced events retrieved. You can still inspect any tracked coin below; it is not an event-confirmed opportunity.')
     selected=selection.selection.rows
     choices=all_coins.Pair.tolist()
     if choices:
         default=v.iloc[selected[0]].Pair if selected and selected[0]<len(v) else v.iloc[0].Pair if not v.empty else choices[0]
-        p=st.selectbox('Select coin for technical analysis',choices,index=choices.index(default),key='inspect_event_'+default)
+        p=default if selected and selected[0]<len(v) else st.selectbox('Select coin for technical analysis',choices,index=choices.index(default),key='inspect_event_'+default)
         v=all_coins
         st.markdown('### '+p+' — technical research')
         row=v[v.Pair.eq(p)].iloc[0].copy()
-        if st.button('Refresh selected coin analysis',key='refresh_event_coin'):
+        saved=st.session_state.get('event_coin_refresh')
+        refresh=st.button('Refresh selected coin analysis',key='refresh_event_coin')
+        if refresh or (selected and row.get('SMC stage')=='Not analyzed' and not (saved and saved[0]==p)):
             try:
                 from providers import Router,AUTO
                 from zones import zones
@@ -167,7 +171,14 @@ def dashboard(df):
         c.metric('Target',fmt(row.get('SMC target')))
         st.write('Risk/reward:',fmt(row.get('SMC RR')),' | Technical score:',fmt(row.get('SMC score')))
         st.caption('4H candle close UTC: '+str(row.get('4H candle end UTC') or 'Unavailable'))
-        st.subheader('Support and resistance')
+        st.subheader('What to do — conditional technical plan')
+        if row.get('Signal')=='EXIT REVIEW' or row.get('SMC structure') in ('Bearish CHoCH','Bearish BOS'):
+            st.warning('Risk review: bearish structure or support breakdown. Review existing exposure; no confirmed long entry.')
+        elif row.get('SMC stage')=='Technical confirmation':
+            st.info('Technical candidate: verify current price, event risk and fundamentals before considering entry. Use the displayed invalidation and resistance targets.')
+        elif row.get('SMC stage')=='Pending retest': st.info('Wait for a closed retest and remaining entry confirmations.')
+        else: st.info('Wait for confirmed structure and entry evidence. No confirmed entry.')
+        st.subheader('Support and resistance / exit references')
         levels=[]
         for i in range(1,4):
             levels.append({'Level':i,'Support':row.get(f'Support {i}'),'Support source':row.get(f'Support {i} source'),'Resistance':row.get(f'TP{i}'),'Resistance source':row.get(f'TP{i} source')})
