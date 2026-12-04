@@ -275,9 +275,9 @@ with st.sidebar:
             for name,error in router.errors.items(): st.warning(f'{name}: {error}')
 from scan_worker import ScanWorker
 @st.cache_resource
-def shared_scan_worker():
+def shared_scan_worker(version):
     return ScanWorker()
-worker=shared_scan_worker()
+worker=shared_scan_worker('v4-preview-fix-1')
 @st.fragment(run_every=3)
 def scan_status():
     running,progress,result,error=worker.state()
@@ -287,7 +287,7 @@ def scan_status():
     if running:
         done,total,pair=progress
         st.progress(done/max(total,1),text=f'Scanning {pair} · {done}/{total}')
-        preview=worker.preview()
+        preview=worker.preview() if callable(getattr(worker,'preview',None)) else None
         if preview is not None:
             frame,count,n,elapsed=preview
             valid=frame[frame.Signal.ne('NO DATA')]
