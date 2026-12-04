@@ -25,7 +25,7 @@ def free_snapshot():
     r.raise_for_status()
     return r.json()
 
-def free_calendar():
+def free_calendar(horizon,scope,search):
     st.markdown('#### Free hybrid unlock intelligence')
     if st.button('Refresh saved unlock data'): free_snapshot.clear()
     try: data=free_snapshot()
@@ -44,19 +44,20 @@ def free_calendar():
     a.metric('Tracked pairs',len(pairs));b.metric('Pairs with sourced events',len(covered));c.metric('Unverified coverage',len(pairs-covered))
     st.caption('Last saved scan: '+str(data.get('timestamp') or 'Not available')+' | Sourced events are not proof of complete schedules.')
     if data.get('timestamp') and pd.Timestamp.now(tz='UTC')-pd.Timestamp(data['timestamp'])>pd.Timedelta(hours=26): st.warning('Snapshot is stale.')
-    horizon=st.radio('Free calendar horizon',[7,15,30,90,365],index=1,horizontal=True)
     if not rows.empty:
         rows['Unlock UTC']=pd.to_datetime(rows['Unlock UTC'],utc=True,errors='coerce')
         rows['Days remaining']=(rows['Unlock UTC']-pd.Timestamp.now(tz='UTC')).dt.total_seconds()/86400
-        rows=rows[rows['Pair'].isin(pairs)&rows['Days remaining'].between(0,horizon)]
-        search=st.text_input('Search free calendar',key='free_unlock_search')
+        rows=rows[rows['Days remaining'].between(0,horizon)]
+        if scope=='Tracked coins': rows=rows[rows['Pair'].isin(pairs)]
         rows=rows[rows['Pair'].str.contains(search,case=False,regex=False)]
+        st.metric('Upcoming sourced events',len(rows))
+        if rows.empty: st.info('No sourced events match this window; coverage may be incomplete.')
         st.dataframe(rows.sort_values('Unlock UTC'),hide_index=True,column_config={'Source URL':st.column_config.LinkColumn('Source')})
         st.download_button('Export free calendar',rows.to_csv(index=False),'free_unlocks.csv')
     else: st.warning('No sourced events configured or retrieved. Upcoming unlock risk is unknown.')
     st.markdown('##### Public schedule research')
     st.caption('Open provider pages directly; these are research links, not an automated data feed.')
-    st.markdown('[MOVE — DefiLlama schedule](https://defillama.com/unlocks/movement) · [MOVE — Tokenomist schedule](https://tokenomist.ai/movement/unlock-events) · [All unlocks](https://defillama.com/unlocks)')
+    st.markdown('[All provider schedules](https://defillama.com/unlocks) · [Tokenomist](https://tokenomist.ai/)')
     with st.expander('Coverage and source diagnostics'):
         st.write('Configured feeds:',data.get('configured_feeds',0),'Configured contracts:',data.get('configured_contracts',0))
         st.dataframe(pd.DataFrame(data.get('diagnostics',[])),hide_index=True)
@@ -68,7 +69,10 @@ def free_calendar():
 def render():
     st.subheader('Token Unlock Intelligence')
     st.caption('Dynamic countdowns and supply-risk calculations from sourced schedules. No automatic sell signal.')
-    free_calendar()
+    horizon=st.radio('Upcoming unlocks — days',[7,15,30,60,90,180,365],index=2,horizontal=True,key='global_unlock_horizon')
+    scope=st.radio('Coin universe',['All available coins','Tracked coins'],horizontal=True,key='unlock_scope')
+    search=st.text_input('Search coin or ticker',key='global_unlock_search')
+    free_calendar(horizon,scope,search)
     st.markdown('#### Optional premium provider calendar')
     key=os.getenv('DEFILLAMA_API_KEY')
     if not key:
@@ -79,10 +83,25 @@ def render():
             records=live_schedule(key)
             rows=[{'Asset':x.get('name'),'Token':x.get('token'),'CoinGecko ID':x.get('gecko_id'),'Circulating supply':x.get('circSupply'),'Locked supply':x.get('totalLocked'),'Next event':x.get('nextEvent'),'Unlocks per day':x.get('unlocksPerDay')} for x in records]
             live=pd.DataFrame(rows)
-            q=st.text_input('Search live unlock calendar',key='live_unlock_search')
+            q=search
             if not live.empty:
                 live=live[live.Asset.fillna('').astype(str).str.contains(q,case=False,regex=False)|live.Token.fillna('').astype(str).str.contains(q,case=False,regex=False)]
-                live['Next event']=live['Next event'].map(lambda x: str(x) if x is not None else 'Unknown')
+                def event_date(x):
+                    if isinstance(x,dict): x=x.get('timestamp',x.get('date'))
+                    if isinstance(x,(int,float)) and not isinstance(x,bool):
+                        return pd.to_datetime(x,unit='ms' if x>1e12 else 's',utc=True,errors='coerce')
+                    if isinstance(x,str): return pd.to_datetime(x,utc=True,errors='coerce')
+                    return pd.NaT
+                live['Unlock UTC']=pd.to_datetime(live['Next event'].map(event_date),utc=True,errors='coerce')
+                live['Days remaining']=(live['Unlock UTC']-pd.Timestamp.now(tz='UTC')).dt.total_seconds()/86400
+                unknown=int(live['Unlock UTC'].isna().sum())
+                st.caption(f'{unknown} records without parseable dates excluded; provider next-event coverage only.')
+                live=live[live['Days remaining'].between(0,horizon)].sort_values('Unlock UTC')
+                if scope=='Tracked coins':
+                    from pathlib import Path
+                    pairs=set(Path(__file__).with_name('pairs.txt').read_text().upper().split())|{'BTCUSDT','ETHUSDT','SOLUSDT','LINKUSDT','AAVEUSDT'}
+                    live=live[(live.Token.fillna('').astype(str).str.upper()+'USDT').isin(pairs)]
+                live=live.drop(columns=['Next event'])
             st.metric('Provider records matching search',len(live))
             st.dataframe(live,hide_index=True,use_container_width=True)
             st.caption('DefiLlama API data cached for one hour. Next-event fields are shown as supplied; no inferred unlock dates.')
@@ -128,9 +147,7 @@ def render():
     valid=d['Source URL'].fillna('').astype(str).str.match(r'^https?://') & d.Asset.fillna('').astype(str).str.strip().ne('') & d['Unlock UTC'].notna() & d.Tokens.notna()
     st.caption(f'{int((~valid).sum())} incomplete rows excluded. Source links are user-supplied, not independently verified.')
     d=d[valid].drop_duplicates(subset=['Asset','Unlock UTC','Tokens','Recipient','Source URL'])
-    horizon=st.radio('Upcoming window (days)',[7,30,90,365],index=1,horizontal=True)
     d=d[d['Days remaining'].between(0,horizon)].sort_values('Unlock UTC')
-    search=st.text_input('Search unlock asset')
     d=d[d.Asset.astype(str).str.contains(search,case=False,regex=False)]
     a,b,c=st.columns(3)
     a.metric('Scheduled rows',len(d))
