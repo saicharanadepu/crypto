@@ -52,19 +52,19 @@ def render(pairs,mode,default=None):
     b.metric('Daily setup',m['1D Setup'])
     c.metric('4H setup',m['4H Setup'])
     x=pd.to_datetime(f.time,unit='ms',utc=True)
-    fig=go.Figure(go.Candlestick(x=x,open=f.open,high=f.high,low=f.low,close=f.close,increasing_line_color='#8fc6ad',decreasing_line_color='#d99a9a',name='Price'))
+    fig=go.Figure(go.Candlestick(x=x,open=f.open,high=f.high,low=f.low,close=f.close,increasing_line_color='#287653',decreasing_line_color='#a54e55',name='Price'))
     for label in ['Next support','Next TP','Invalidation']:
         v=m.get(tf+' '+label)
-        if v is not None: fig.add_hline(y=v,line_dash='dot',line_color='#8fc6ad' if label=='Next support' else '#d5b782' if label=='Next TP' else '#d99a9a',annotation_text=label)
+        if v is not None: fig.add_hline(y=v,line_dash='dot',line_color='#287653' if label=='Next support' else '#946518' if label=='Next TP' else '#a54e55',annotation_text=label)
     lo=m.get(tf+' Buy low'); hi=m.get(tf+' Buy high')
-    if lo is not None and hi is not None: fig.add_hrect(y0=lo,y1=hi,fillcolor='#8fc6ad',opacity=.12,line_width=0)
+    if lo is not None and hi is not None: fig.add_hrect(y0=lo,y1=hi,fillcolor='#287653',opacity=.12,line_width=0)
     events,gaps=structure(f)
     if st.checkbox('Show SMC overlays',value=True):
         for i,label,y,bull in events[-12:]:
-            fig.add_annotation(x=x.iloc[i],y=y,text=label,showarrow=True,arrowhead=1,font=dict(size=10,color='#8fc6ad' if bull else '#d99a9a'),ay=25 if bull else -25)
+            fig.add_annotation(x=x.iloc[i],y=y,text=label,showarrow=True,arrowhead=1,font=dict(size=10,color='#287653' if bull else '#a54e55'),ay=25 if bull else -25)
         for i,lo,hi,bull in gaps[-5:]:
-            fig.add_shape(type='rect',x0=x.iloc[i],x1=x.iloc[-1],y0=lo,y1=hi,fillcolor='#8fc6ad' if bull else '#d99a9a',opacity=.12,line_width=0)
-    fig.update_layout(template='plotly_dark',paper_bgcolor='#141a22',plot_bgcolor='#202a35',autosize=True,height=500,xaxis_rangeslider_visible=False,margin=dict(l=15,r=15,t=25,b=15))
+            fig.add_shape(type='rect',x0=x.iloc[i],x1=x.iloc[-1],y0=lo,y1=hi,fillcolor='#287653' if bull else '#a54e55',opacity=.12,line_width=0)
+    fig.update_layout(template='plotly_white',paper_bgcolor='#ffffff',plot_bgcolor='#ffffff',autosize=True,height=500,xaxis_rangeslider_visible=False,margin=dict(l=15,r=15,t=25,b=15))
     st.plotly_chart(fig,use_container_width=True,config={'responsive':True,'displaylogo':False})
     st.bar_chart(pd.Series(f.volume.values,index=x,name='Base volume'))
     st.subheader('Technical evidence')
