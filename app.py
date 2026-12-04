@@ -12,9 +12,18 @@ st.markdown("""<style>
 [data-testid="stMetric"] {background:#1b293b;border:1px solid #30445c;border-radius:14px;padding:16px}
 [data-testid="stSidebar"] {background:#172233}
 h1,h2,h3 {color:#e5edf6}
+.hero {background:linear-gradient(120deg,#152c40,#173b3b);border:1px solid #36576a;border-radius:18px;padding:24px 28px;margin-bottom:12px}
+.hero h1 {font-size:2rem;margin:8px 0;color:#f2f7ff}
+.hero p {color:#c2d8e5;margin:0}
+.eyebrow {font-size:12px;letter-spacing:2px;color:#79e2c2;font-weight:700}
+[data-testid="stMetricValue"] {color:#e5edf6}
+.stTabs [data-baseweb="tab-list"] {gap:10px;flex-wrap:wrap}
+.stTabs [data-baseweb="tab"] {padding:10px 14px;border-radius:8px}
+.stTabs [aria-selected="true"] {background:#233b4c}
+
 </style>""",unsafe_allow_html=True)
-st.title('Crypto Wealth Intelligence 2029')
-st.caption('Spot research | No automatic trade execution')
+st.markdown('<div class="hero"><div class="eyebrow">MARKET INTELLIGENCE / 2029</div><h1>Crypto Wealth Intelligence</h1><p>Discover momentum · Monitor risk · Research upcoming catalysts</p></div>',unsafe_allow_html=True)
+st.caption('Spot research only • Closed-candle screening • No automatic execution')
 provider=st.sidebar.selectbox('Public data provider',list(BASES)); base=BASES[provider]
 if st.sidebar.button('Test API connection'):
     try: st.sidebar.success(f'Connected: {len(markets(base))} active USDT spot pairs')
@@ -41,17 +50,33 @@ if st.button('Scan live market',type='primary'):
 if 'result' in st.session_state:
     df,stamp=st.session_state['result'];st.caption(f'Source: {st.session_state["provider"]} | Scan UTC: {stamp}')
 else: df=pd.DataFrame({'Pair':pairs,'Signal':'NO DATA','Evidence':'Awaiting scan'})
-a,b,c=st.columns(3);a.metric('Tracked',len(pairs));b.metric('Analyzed',int((df.Signal!='NO DATA').sum()));c.metric('Bullish momentum',int((df.Signal=='RALLY WATCH').sum()))
+a,b,c,d,e=st.columns(5)
+a.metric('Tracked assets',len(pairs))
+b.metric('Analyzed',int((df.Signal!='NO DATA').sum()))
+c.metric('Bullish momentum',int((df.Signal=='RALLY WATCH').sum()))
+d.metric('Potential bottoms',int((df.Signal=='REVERSAL WATCH').sum()))
+e.metric('Support breakdowns',int((df.Signal=='EXIT REVIEW').sum()))
 labels={'RALLY WATCH':'Bullish Momentum','REVERSAL WATCH':'Potential Bottom','EXIT REVIEW':'Support Breakdown','WAIT':'No Confirmed Setup','NO DATA':'Insufficient Market Data'}
 actions={'RALLY WATCH':'Check buy confirmation','REVERSAL WATCH':'Watch for reversal confirmation','EXIT REVIEW':'Reassess existing position','WAIT':'Wait for confirmation','NO DATA':'Verify market availability'}
 df=df.copy()
 df['Market condition']=df.Signal.map(labels).fillna(df.Signal)
 df['Potential action']=df.Signal.map(actions).fillna('Review evidence')
-t1,t2,t3,t4,t5,t6=st.tabs(['Opportunities','Unlock research','Coin research','Risk calculator','News','Decision calendar'])
+t1,t2,t3,t4,t5,t6=st.tabs(['📊 Market scanner','🔓 Token unlocks','🔎 Coin research','🧮 Risk calculator','📰 News','📅 Decision calendar'])
 with t1:
+    st.subheader('Market opportunities & risk radar')
+    st.caption('Market condition describes observed evidence; potential action is a research step, not an order.')
+    focus=st.radio('Focus', ['All assets','Bullish momentum','Potential bottoms','Support breakdowns','Waiting / unavailable'],horizontal=True)
+    focus_map={'Bullish momentum':['RALLY WATCH'],'Potential bottoms':['REVERSAL WATCH'],'Support breakdowns':['EXIT REVIEW'],'Waiting / unavailable':['WAIT','NO DATA']}
     q=st.text_input('Search pair'); choices=st.multiselect('Signal filter',sorted(df['Market condition'].unique()),default=sorted(df['Market condition'].unique())); view=df[df.Pair.str.contains(q,case=False,regex=False)&df['Market condition'].isin(choices)]
+    if focus in focus_map: view=view[view.Signal.isin(focus_map[focus])]
     if 'Score' in view: view=view.sort_values('Score',ascending=False)
-    st.dataframe(view.drop(columns=['Signal']),use_container_width=True,hide_index=True);st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
+    st.caption(f'{len(view)} matching assets')
+    order=['Pair','Market condition','Potential action','Score','Daily close','4H RVOL','Retest reference','Evidence']
+    view=view[[k for k in order if k in view.columns]]
+    def condition_style(v):
+        return {'Bullish Momentum':'color:#087f5b;font-weight:bold','Potential Bottom':'color:#a16207;font-weight:bold','Support Breakdown':'color:#dc2626;font-weight:bold'}.get(v,'')
+    styled=view.style.map(condition_style,subset=['Market condition'])
+    st.dataframe(styled,use_container_width=True,hide_index=True,column_config={'Score':st.column_config.ProgressColumn('Technical score',min_value=0,max_value=100,format='%d')});st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
     st.warning('Watch signals are technical screening only. Verify identity, liquidity, fundamentals, unlocks and risk/reward. Score is not a probability.')
 with t2:
     st.info('Live unlock API not integrated. Verify dates and quantities before acting.');st.link_button('DefiLlama calendar','https://defillama.com/calendar')
@@ -84,7 +109,7 @@ with t5:
     st.caption('Headline keyword matching is not verified coin attribution or sentiment.')
 with t6:
     st.caption('Manual verified event intake. No event is an automatic trade instruction.')
-    events=st.data_editor(pd.DataFrame(columns=['Date UTC','Pair','Event','Source URL','Unlock % circulating supply','Review']),num_rows='dynamic',key='events_editor',column_config={'Review':st.column_config.SelectboxColumn(options=['BUY REVIEW','SELL REVIEW','WAIT'])})
+    events=st.data_editor(pd.DataFrame(columns=['Date UTC','Pair','Event','Source URL','Unlock % circulating supply','Review']),num_rows='dynamic',key='events_editor',column_config={'Review':st.column_config.SelectboxColumn(options=['Potential Buy Opportunity','Potential Sell / Risk Review','Wait for Confirmation'])})
     st.download_button('Export event calendar',events.to_csv(index=False),'events.csv')
     st.write('Technical opportunity queue (not scheduled future events)')
     st.dataframe(df[df.Signal.isin(['RALLY WATCH','REVERSAL WATCH','EXIT REVIEW'])].drop(columns=['Signal']),hide_index=True)
