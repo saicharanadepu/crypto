@@ -187,13 +187,23 @@ h2,h3 {font-weight:700;letter-spacing:-.025em;line-height:1.35}
 .stButton button,.stDownloadButton button {border-color:#aebfd2}
 .stTabs [data-baseweb="tab-list"] {background:#cfdbea;border-color:#b5c5d8}
 .stTabs [data-baseweb="tab"]:not([aria-selected="true"]) {background:#eaf0f7;border-color:#b9c8da}
+[data-testid="stSidebar"] [class*="st-key-nav_"] {width:100%;margin:0}
+[data-testid="stSidebar"] [class*="st-key-nav_"] button {width:100%;min-height:46px;border-radius:9px;justify-content:flex-start;text-align:left;padding:10px 15px;box-shadow:none;font-weight:600}
+[data-testid="stSidebar"] [class*="st-key-nav_"] button p {text-align:left;font-size:14px}
+[data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="secondary"] {background:#e7edf5;border:1px solid #c4d1e0;color:#243b53}
+[data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="primary"] {background:#244b80;border:1px solid #244b80;color:#fff}
+[data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="primary"] p {color:#fff}
+[data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="secondary"]:hover {background:#d5e2f2;border-color:#aebfd2}
 </style>""",unsafe_allow_html=True)
 st.markdown('<div class="hero"><div class="eyebrow">CRYPTO RESEARCH PLATFORM &nbsp; / &nbsp; 2029</div><h1>Crypto Wealth Intelligence</h1><p>Market intelligence, technical opportunities and long-term investment research — in one workspace.</p></div>',unsafe_allow_html=True)
 st.caption('Spot research only • Closed-candle screening • No automatic execution')
 with st.sidebar:
     st.markdown('### Crypto Wealth')
     st.caption('INTELLIGENCE / 2029')
-    st.radio('Workspace',['Overview','Opportunities','Coin Research','Events & Unlocks','Risk Management'],key='main_navigation',label_visibility='collapsed')
+    if 'main_navigation' not in st.session_state:
+        st.session_state['main_navigation']='Overview'
+    for destination, glyph in [('Overview','▦'),('Opportunities','↗'),('Coin Research','⌕'),('Events & Unlocks','▤'),('Risk Management','◇')]:
+        st.button(f'{glyph}   {destination}',key='nav_'+destination,use_container_width=True,type='primary' if st.session_state['main_navigation']==destination else 'secondary',on_click=lambda dest=destination: st.session_state.update(main_navigation=dest))
     st.divider()
     with st.expander('Data settings'):
         provider=st.selectbox('Public data provider',[AUTO,*PROVIDERS])
