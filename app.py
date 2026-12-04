@@ -155,6 +155,20 @@ h2,h3 {font-weight:700;letter-spacing:-.025em;line-height:1.35}
 .section-heading {font-size:24px;font-weight:700;letter-spacing:-.035em;color:#172b4d;margin:14px 0 18px}
 .hero {padding:20px 26px;margin-bottom:12px}
 .hero h1 {font-size:clamp(1.5rem,2.4vw,2.2rem)}
+
+/* Pill navigation: distinct surfaces, full-width sidebar items */
+.stTabs [data-baseweb="tab-list"] {background:#dfe7f1;border:1px solid #cbd7e5;border-radius:13px;padding:6px;gap:6px;flex-wrap:wrap}
+.stTabs [data-baseweb="tab"] {background:#f4f7fb;color:#334155;border:1px solid #d5deea;border-radius:9px;padding:10px 16px;min-height:42px;font-weight:600}
+.stTabs [data-baseweb="tab"]:hover {background:#dbeafe;color:#1e40af}
+.stTabs [data-baseweb="tab"][aria-selected="true"] {background:#244b80;color:#ffffff;border-color:#244b80;box-shadow:0 2px 5px #244b8022}
+.stTabs [data-baseweb="tab"][aria-selected="true"] p {color:#ffffff}
+.stTabs [data-baseweb="tab-highlight"],.stTabs [data-baseweb="tab-border"] {display:none}
+[data-testid="stSidebar"] [role="radiogroup"] {width:100%;gap:8px}
+[data-testid="stSidebar"] [role="radiogroup"] label {width:100%;box-sizing:border-box;background:#f2f5f9;border:1px solid #d5deea;padding:12px 14px;border-radius:10px}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {background:#244b80;border-color:#244b80;color:#ffffff}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p {color:#ffffff}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked):hover {background:#244b80}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover {background:#dbeafe}
 </style>""",unsafe_allow_html=True)
 st.markdown('<div class="hero"><div class="eyebrow">CRYPTO RESEARCH PLATFORM &nbsp; / &nbsp; 2029</div><h1>Crypto Wealth Intelligence</h1><p>Market intelligence, technical opportunities and long-term investment research — in one workspace.</p></div>',unsafe_allow_html=True)
 st.caption('Spot research only • Closed-candle screening • No automatic execution')
