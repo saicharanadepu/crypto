@@ -194,6 +194,25 @@ h2,h3 {font-weight:700;letter-spacing:-.025em;line-height:1.35}
 [data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="primary"] {background:#244b80;border:1px solid #244b80;color:#fff}
 [data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="primary"] p {color:#fff}
 [data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="secondary"]:hover {background:#d5e2f2;border-color:#aebfd2}
+
+/* Comfortable reading scale across the workspace */
+.stApp {font-size:16px}
+[data-testid="stMarkdownContainer"] p {font-size:16px;line-height:1.65}
+[data-testid="stSidebar"] [class*="st-key-nav_"] button {min-height:52px;padding:12px 16px}
+[data-testid="stSidebar"] [class*="st-key-nav_"] button p {font-size:16px;font-weight:600;line-height:1.4}
+[data-testid="stSidebar"] h3 {font-size:22px}
+[data-testid="stWidgetLabel"] p {font-size:15px;font-weight:600}
+[data-testid="stCaptionContainer"] p {font-size:14px;line-height:1.5}
+.stTabs [data-baseweb="tab"] {font-size:15px;min-height:46px}
+.stTabs [data-baseweb="tab"] p {font-size:15px;font-weight:600}
+.stButton button p,.stDownloadButton button p {font-size:15px}
+[data-baseweb="select"],[data-baseweb="input"] {font-size:16px}
+.hero h1 {font-size:clamp(1.8rem,3vw,2.6rem)}
+.hero p {font-size:16px}
+.section-heading {font-size:28px}
+.market-tile small {font-size:15px}
+.market-tile span {font-size:14px}
+.market-tile strong {font-size:32px}
 </style>""",unsafe_allow_html=True)
 st.markdown('<div class="hero"><div class="eyebrow">CRYPTO RESEARCH PLATFORM &nbsp; / &nbsp; 2029</div><h1>Crypto Wealth Intelligence</h1><p>Market intelligence, technical opportunities and long-term investment research — in one workspace.</p></div>',unsafe_allow_html=True)
 st.caption('Spot research only • Closed-candle screening • No automatic execution')
