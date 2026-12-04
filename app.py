@@ -16,23 +16,39 @@ pairs=list(dict.fromkeys(original+['BTCUSDT','ETHUSDT','SOLUSDT','LINKUSDT','AAV
 st.markdown("""<style>
 .stApp {background:#141a22;color:#d3dae4}
 [data-testid="stSidebar"] {background:#1b232e;border-right:1px solid #303b49}
-[data-testid="stMainBlockContainer"] {max-width:1500px;padding-top:2rem}
-[data-testid="stMetric"] {background:#1c2530;border:1px solid #303c4a;border-radius:12px;padding:16px}
-[data-testid="stMetricValue"] {color:#dbe3ed;font-size:1.65rem}
-h1,h2,h3 {color:#dbe3ed;letter-spacing:-.025em}
-.hero {background:#202d38;border:1px solid #354654;border-radius:14px;padding:24px 28px;margin-bottom:16px}
-.hero h1 {font-size:2rem;margin:8px 0;color:#dbe3ed}
-.hero p {color:#aebdcb;margin:0}
+[data-testid="stMainBlockContainer"] {max-width:1680px;width:100%;padding:clamp(1rem,3vw,2.5rem) clamp(.8rem,3vw,2.5rem) 3rem}
+[data-testid="stMetric"] {background:#202a35;border:1px solid #354250;border-radius:14px;padding:clamp(10px,1.4vw,20px);min-width:0;height:100%}
+[data-testid="stMetricValue"] {color:#dbe3ed;font-size:clamp(1.1rem,2vw,1.8rem);overflow-wrap:anywhere}
+[data-testid="stMetricLabel"] {color:#aebdcb}
+h1,h2,h3 {color:#dbe3ed;letter-spacing:-.025em;overflow-wrap:anywhere}
+.hero {background:linear-gradient(115deg,#23343e,#202a35 70%);border:1px solid #354654;border-radius:18px;padding:clamp(18px,3vw,36px);margin-bottom:18px}
+.hero h1 {font-size:clamp(1.55rem,3vw,2.65rem);margin:8px 0;color:#e1e8ef;line-height:1.15}
+.hero p {color:#aebdcb;margin:0;line-height:1.6}
 .eyebrow {font-size:11px;letter-spacing:1.8px;color:#8bb8b4;font-weight:600}
-.stTabs [data-baseweb="tab-list"] {gap:5px;flex-wrap:wrap;border-bottom:1px solid #34404e}
-.stTabs [data-baseweb="tab"] {padding:10px 12px;border-radius:7px;color:#aebdcb}
-.stTabs [aria-selected="true"] {background:#293b46;color:#dbe3ed}
-.stButton button,.stDownloadButton button {border-radius:8px;border:1px solid #465767;box-shadow:none}
+.stTabs [data-baseweb="tab-list"] {gap:6px;flex-wrap:wrap;border-bottom:1px solid #34404e;padding-bottom:8px}
+.stTabs [data-baseweb="tab"] {padding:10px 14px;border-radius:9px;color:#aebdcb;white-space:normal}
+.stTabs [aria-selected="true"] {background:#30454d;color:#e1e8ef}
+.stButton button,.stDownloadButton button {border-radius:10px;border:1px solid #465767;box-shadow:none;min-height:42px;white-space:normal}
 .stButton button[kind="primary"] {background:#365e60;color:#e2ebed;border-color:#527779}
 .stButton button:hover,.stDownloadButton button:hover {border-color:#8bb8b4}
-[data-testid="stDataFrame"] {border:1px solid #354250;border-radius:10px;overflow:hidden}
+[data-testid="stDataFrame"] {border:1px solid #354250;border-radius:12px;overflow:hidden;width:100%}
+[data-testid="stPlotlyChart"] {border:1px solid #354250;border-radius:12px;overflow:hidden}
+[data-testid="stExpander"] {border-color:#354250;border-radius:12px}
+[data-testid="stCaptionContainer"] {color:#aebdcb}
+@media(max-width:1000px){
+[data-testid="stHorizontalBlock"] {flex-wrap:wrap;gap:12px}
+[data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {flex:1 1 220px!important;min-width:0!important;width:auto!important}
+}
+@media(max-width:600px){
+[data-testid="stMainBlockContainer"] {padding:1rem .75rem 2rem}
+[data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {flex:1 1 140px!important}
+.stTabs [data-baseweb="tab-list"] {flex-wrap:nowrap;overflow-x:auto}
+.stTabs [data-baseweb="tab"] {flex-shrink:0;padding:9px 11px;white-space:nowrap}
+.hero {border-radius:12px}
+.stButton button,.stDownloadButton button {width:100%}
+}
 </style>""",unsafe_allow_html=True)
-st.markdown('<div class="hero"><div class="eyebrow">MARKET INTELLIGENCE / 2029</div><h1>Crypto Wealth Intelligence</h1><p>Discover momentum · Monitor risk · Research upcoming catalysts</p></div>',unsafe_allow_html=True)
+st.markdown('<div class="hero"><div class="eyebrow">MARKET INTELLIGENCE / 2029</div><h1>Crypto Wealth Intelligence</h1><p>Market overview · Multi-timeframe opportunities · Coin research · Risk intelligence</p></div>',unsafe_allow_html=True)
 st.caption('Spot research only • Closed-candle screening • No automatic execution')
 provider=st.sidebar.selectbox('Public data provider',[AUTO,*PROVIDERS])
 if st.sidebar.button('Test API connection'):
