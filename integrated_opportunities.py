@@ -51,50 +51,75 @@ def context():
     return rows,u,errors
 
 def dashboard(df):
-    st.subheader('Integrated opportunity intelligence')
-    st.caption('Spot research • closed candles • strict SMC checklist • no automatic orders')
-    if 'SMC stage' not in df: st.info('Run a fresh market scan to populate SMC evidence.');return
+    st.subheader('Coin Opportunities')
+    st.caption('Coin news, upcoming token unlocks and technical entry evidence in one list. Spot research only.')
     rows,u,errors=context()
     for e in errors: st.caption(e)
     aliases={'BTCUSDT':'Bitcoin','ETHUSDT':'Ethereum','SOLUSDT':'Solana','LINKUSDT':'Chainlink','AAVEUSDT':'Aave','MOVEUSDT':'Movement Network','PIPPINUSDT':'Pippin','BULLAUSDT':'Bulla'}
-    v=df[df['SMC stage'].notna()].copy()
     now=pd.Timestamp.now(tz='UTC')
     try: fresh=0<=(now-pd.Timestamp(u['timestamp'])).total_seconds()<=26*3600
     except Exception: fresh=False
-    def news(p):
-        term=aliases.get(p)
-        return [x for x in rows if term and re.search(r'(?<!\w)'+re.escape(term)+r'(?!\w)',x['Headline'],re.I)]
-    def unlock(p):
-        events=[]
-        for e in u.get('events',[]):
+    horizon=st.selectbox('Upcoming unlock window',[7,15,30,90],index=2)
+    from email.utils import parsedate_to_datetime
+    news_index={}
+    for p,term in aliases.items():
+        matches=[]
+        for x in rows:
             try:
-                days=(pd.Timestamp(e['Unlock UTC'])-now).total_seconds()/86400
-                if e['Pair']==p and 0<=days<=30: events.append(e)
+                date=pd.Timestamp(parsedate_to_datetime(x['Published']))
+                if date.tzinfo is None: continue
+                if 0<=(now-date).total_seconds()<=7*86400 and re.search(r'(?<!\w)'+re.escape(term)+r'(?!\w)',x['Headline'],re.I): matches.append((date,x))
             except Exception: continue
-        return events
-    v['News matches']=v.Pair.map(lambda p:len(news(p)))
-    v['Unlock risk']=v.Pair.map(lambda p:'Reported event within 30d; review' if unlock(p) else 'Unknown / incomplete coverage')
+        news_index[p]=[x for _,x in sorted(matches,key=lambda z:z[0],reverse=True)]
+    unlock_index={}
+    for e in u.get('events',[]):
+        try:
+            date=pd.Timestamp(e['Unlock UTC'])
+            if date.tzinfo is None: continue
+            if 0<=(date-now).total_seconds()<=horizon*86400: unlock_index.setdefault(e['Pair'],[]).append(e)
+        except Exception: continue
+    for p in unlock_index: unlock_index[p].sort(key=lambda e:pd.Timestamp(e['Unlock UTC']))
+    v=df.copy()
+    for c in ['SMC stage','SMC score','SMC structure','SMC entry low','SMC entry high','SMC stop','SMC target','SMC RR','SMC pending','SMC passed','4H candle end UTC']:
+        if c not in v: v[c]=None
+    v['SMC stage']=v['SMC stage'].fillna('Not analyzed')
+    v['News matches']=v.Pair.map(lambda p:len(news_index.get(p,[])))
+    v['Latest coin news']=v.Pair.map(lambda p:news_index[p][0]['Headline'] if news_index.get(p) else 'No matched headline' if p in aliases else 'Project alias not mapped')
+    v['Upcoming unlocks']=v.Pair.map(lambda p:len(unlock_index.get(p,[])))
+    v['Next unlock UTC']=v.Pair.map(lambda p:unlock_index[p][0]['Unlock UTC'] if unlock_index.get(p) else None)
+    v['Unlock risk']=v.Pair.map(lambda p:('Reported unlock; review' if fresh else 'Stale reported unlock; review') if unlock_index.get(p) else 'Unknown / incomplete coverage')
     v['Decision']='WAIT / research required'
-    v.loc[v['SMC stage'].eq('Technical confirmation'),'Decision']='Technical candidate — verify fundamentals & unlocks'
-    v.loc[v.Signal.eq('EXIT REVIEW'),'Decision']='Risk review — support breakdown'
-    if not fresh: st.warning('Unlock snapshot missing or stale. No coin receives a cleared unlock-risk status.')
-    focus=st.selectbox('Opportunity focus',['All SMC observations','Technical confirmation','Pending retest','Early structure watch','Wait'])
-    if focus!='All SMC observations': v=v[v['SMC stage'].eq(focus)]
-    q=st.text_input('Search opportunity coin')
-    v=v[v.Pair.str.contains(q,case=False,regex=False)].sort_values('SMC score',ascending=False)
-    cols=['Pair','SMC stage','SMC score','Decision','SMC entry low','SMC entry high','SMC stop','SMC target','SMC RR','News matches','Unlock risk','SMC pending']
+    v.loc[v['News matches'].gt(0),'Decision']='News catalyst research'
+    v.loc[v['SMC stage'].eq('Early structure watch'),'Decision']='Early technical watch'
+    v.loc[v['SMC stage'].eq('Pending retest'),'Decision']='Wait for retest'
+    v.loc[v['SMC stage'].eq('Technical confirmation'),'Decision']='Technical candidate; external risk review'
+    v.loc[v['Upcoming unlocks'].gt(0),'Decision']='Unlock event review'
+    v.loc[v.Signal.eq('EXIT REVIEW'),'Decision']='Support breakdown / risk review'
+    a,b,c=st.columns(3)
+    a.metric('Coins with news',int(v['News matches'].gt(0).sum()))
+    b.metric('Coins with reported unlocks',int(v['Upcoming unlocks'].gt(0).sum()))
+    c.metric('Technical confirmations',int(v['SMC stage'].eq('Technical confirmation').sum()))
+    if not fresh: st.warning('Unlock data missing or stale; absence of events is not evidence of zero unlock risk.')
+    focus=st.selectbox('Opportunity type',['All coins','Combined news + technical watch','Coin news','Upcoming unlocks','Technical confirmation','Pending retest','Early structure watch','Risk review'])
+    technical=v['SMC stage'].isin(['Technical confirmation','Pending retest','Early structure watch'])
+    masks={'Combined news + technical watch':v['News matches'].gt(0)&technical,'Coin news':v['News matches'].gt(0),'Upcoming unlocks':v['Upcoming unlocks'].gt(0),'Technical confirmation':v['SMC stage'].eq('Technical confirmation'),'Pending retest':v['SMC stage'].eq('Pending retest'),'Early structure watch':v['SMC stage'].eq('Early structure watch'),'Risk review':v.Signal.eq('EXIT REVIEW')|v['Upcoming unlocks'].gt(0)}
+    if focus in masks: v=v[masks[focus]]
+    q=st.text_input('Search coin')
+    v=v[v.Pair.str.contains(q,case=False,regex=False)].sort_values(['SMC score','News matches','Upcoming unlocks'],ascending=False,na_position='last')
+    cols=['Pair','Decision','Latest coin news','Next unlock UTC','Unlock risk','SMC stage','SMC score','SMC entry low','SMC entry high','SMC stop','SMC target','SMC RR','4H candle end UTC']
     st.dataframe(v[cols],hide_index=True,use_container_width=True)
-    st.download_button('Export integrated opportunities',v[cols].to_csv(index=False),'integrated_opportunities.csv')
+    st.download_button('Export coin opportunities',v[cols].to_csv(index=False),'coin_opportunities.csv')
     if not v.empty:
-        p=st.selectbox('Inspect opportunity',v.Pair.tolist())
+        p=st.selectbox('Inspect coin',v.Pair.tolist())
         row=v[v.Pair.eq(p)].iloc[0]
+        st.subheader('Coin news and catalysts')
+        for x in news_index.get(p,[]): st.write(x['Headline'],x['Published'],x['URL'])
+        if not news_index.get(p): st.info('No matched recent headline; coverage is incomplete.')
+        st.subheader('Upcoming token unlocks')
+        ev=unlock_index.get(p,[])
+        if ev: st.dataframe(pd.DataFrame(ev),hide_index=True)
+        else: st.info('No sourced event retrieved for this window; unlock risk remains unknown.')
+        st.subheader('SMC entry evidence')
         st.write('Passed: '+str(row['SMC passed']))
         st.write('Pending: '+str(row['SMC pending']))
-        st.caption('Entry zone is a historical retest reference; RR uses the confirmed candle close, not a hypothetical fill.')
-        st.subheader('Related headlines')
-        for x in news(p): st.write(x['Headline'],x['Published'],x['URL'])
-        if not news(p): st.info('No matched headlines or verified alias. News coverage is incomplete.')
-        st.subheader('Reported upcoming unlocks')
-        ev=unlock(p)
-        if ev: st.dataframe(pd.DataFrame(ev),hide_index=True)
-        else: st.info('No sourced upcoming event retrieved; this does not establish zero unlock risk.')
+        st.caption('Entry zone is a historical retest reference. News matches are not sentiment or verified catalysts. Technical confirmation is not investment approval.')
