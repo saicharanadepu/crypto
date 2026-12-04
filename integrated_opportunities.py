@@ -100,17 +100,21 @@ def dashboard(df):
     b.metric('Coins with reported unlocks',int(v['Upcoming unlocks'].gt(0).sum()))
     c.metric('Technical confirmations',int(v['SMC stage'].eq('Technical confirmation').sum()))
     if not fresh: st.warning('Unlock data missing or stale; absence of events is not evidence of zero unlock risk.')
-    focus=st.selectbox('Opportunity type',['All coins','Combined news + technical watch','Coin news','Upcoming unlocks','Technical confirmation','Pending retest','Early structure watch','Risk review'])
+    focus=st.selectbox('Opportunity type',['News or unlock events','Upcoming unlocks','Unlock-related news','Coin news','All coins','Combined news + technical watch','Technical confirmation','Pending retest','Early structure watch','Risk review'])
     technical=v['SMC stage'].isin(['Technical confirmation','Pending retest','Early structure watch'])
     masks={'Combined news + technical watch':v['News matches'].gt(0)&technical,'Coin news':v['News matches'].gt(0),'Upcoming unlocks':v['Upcoming unlocks'].gt(0),'Technical confirmation':v['SMC stage'].eq('Technical confirmation'),'Pending retest':v['SMC stage'].eq('Pending retest'),'Early structure watch':v['SMC stage'].eq('Early structure watch'),'Risk review':v.Signal.eq('EXIT REVIEW')|v['Upcoming unlocks'].gt(0)}
+    masks['News or unlock events']=v['News matches'].gt(0)|v['Upcoming unlocks'].gt(0)
+    masks['Unlock-related news']=v.Pair.map(lambda p:any(re.search(r'\b(unlocks?|vesting|token release|token releases)\b',x['Headline'],re.I) for x in news_index.get(p,[])))
     if focus in masks: v=v[masks[focus]]
     q=st.text_input('Search coin')
     v=v[v.Pair.str.contains(q,case=False,regex=False)].sort_values(['SMC score','News matches','Upcoming unlocks'],ascending=False,na_position='last')
-    cols=['Pair','Decision','Latest coin news','Next unlock UTC','Unlock risk','SMC stage','SMC score','SMC entry low','SMC entry high','SMC stop','SMC target','SMC RR','4H candle end UTC']
-    st.dataframe(v[cols],hide_index=True,use_container_width=True)
+    cols=['Pair','Latest coin news','Next unlock UTC','Upcoming unlocks','Unlock risk','Decision']
+    selection=st.dataframe(v[cols],hide_index=True,use_container_width=True,on_select='rerun',selection_mode='single-row',key='event_coin_table')
     st.download_button('Export coin opportunities',v[cols].to_csv(index=False),'coin_opportunities.csv')
     if not v.empty:
-        p=st.selectbox('Inspect coin',v.Pair.tolist())
+        selected=selection.selection.rows
+        p=v.iloc[selected[0]].Pair if selected and selected[0]<len(v) else st.selectbox('Inspect coin',v.Pair.tolist())
+        st.markdown('### '+p+' — technical research')
         row=v[v.Pair.eq(p)].iloc[0]
         st.subheader('Coin news and catalysts')
         for x in news_index.get(p,[]): st.write(x['Headline'],x['Published'],x['URL'])
@@ -120,6 +124,23 @@ def dashboard(df):
         if ev: st.dataframe(pd.DataFrame(ev),hide_index=True)
         else: st.info('No sourced event retrieved for this window; unlock risk remains unknown.')
         st.subheader('SMC entry evidence')
+        def fmt(x):
+            return f'{float(x):.8g}' if pd.notna(x) else 'Unavailable'
+        st.write('Structure:',row.get('SMC structure'),' | Setup:',row.get('SMC stage'))
+        a,b,c=st.columns(3)
+        a.metric('Entry zone',fmt(row.get('SMC entry low'))+' – '+fmt(row.get('SMC entry high')))
+        b.metric('Invalidation',fmt(row.get('SMC stop')))
+        c.metric('Target',fmt(row.get('SMC target')))
+        st.write('Risk/reward:',fmt(row.get('SMC RR')),' | Technical score:',fmt(row.get('SMC score')))
+        st.caption('4H candle close UTC: '+str(row.get('4H candle end UTC') or 'Unavailable'))
+        st.subheader('Support and resistance')
+        levels=[]
+        for i in range(1,4):
+            levels.append({'Level':i,'Support':row.get(f'Support {i}'),'Support source':row.get(f'Support {i} source'),'Resistance':row.get(f'TP{i}'),'Resistance source':row.get(f'TP{i} source')})
+        st.dataframe(pd.DataFrame(levels),hide_index=True,use_container_width=True)
+        st.write('Daily support:',fmt(row.get('1D Next support')),' | Daily resistance:',fmt(row.get('1D Next TP')))
+        st.write('4H support:',fmt(row.get('4H Next support')),' | 4H resistance:',fmt(row.get('4H Next TP')))
+        if row.get('SMC stage')=='Not analyzed': st.info('Run Scan live market to populate technical levels. Missing levels are not estimated.')
         st.write('Passed: '+str(row['SMC passed']))
         st.write('Pending: '+str(row['SMC pending']))
         st.caption('Entry zone is a historical retest reference. News matches are not sentiment or verified catalysts. Technical confirmation is not investment approval.')
