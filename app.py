@@ -414,14 +414,14 @@ if page=="Risk calculator":
 
 if page in ("Market News","Coin News & Alerts"):
     from news import headlines
-    from market_alerts import assess, classify
+    from market_alerts import assess, classify, analyze, LABELS
     @st.fragment(run_every=300)
     def render_news():
         from email.utils import parsedate_to_datetime
         @st.cache_data(ttl=300,show_spinner=False)
-        def load_news(): return headlines()
+        def load_news(version=2): return headlines()
         if st.button('Refresh news'): load_news.clear()
-        rows,errors=load_news()
+        rows,errors=load_news(2)
         if errors:
             with st.expander("Source health"):
                 for error in errors: st.caption(error)
@@ -450,14 +450,14 @@ if page in ("Market News","Coin News & Alerts"):
             news_df=news_df[news_df['Matched keyword']!='']
             st.metric('Matching headlines',len(news_df))
             st.caption('In-app alerts only. Keyword matches require identity verification; no external push delivery is configured.')
-        news_df['Impact score']=news_df.Headline.map(lambda t: abs(assess(t)[0]))
-        news_df['Direction']=news_df.Headline.map(lambda t: 'Bullish' if assess(t)[0]>0 else 'Bearish' if assess(t)[0]<0 else 'Uncertain')
+        news_df['Impact score']=news_df.Headline.map(lambda t: analyze(t)['impact'])
+        news_df['Direction']=news_df.Headline.map(lambda t: analyze(t)['direction'])
         news_df['Category']=[', '.join(classify(t,src)[0]) or 'Other' for t,src in zip(news_df.Headline,news_df.Source)]
         news_df['Rationale']=news_df.Headline.map(lambda t: assess(t)[1])
-        cols=st.columns(3)
-        for col,label in zip(cols,['Bullish','Bearish','Uncertain']):
+        cols=st.columns(6)
+        for col,label in zip(cols,LABELS):
             col.metric(label,int((news_df.Direction==label).sum()))
-        direction=st.selectbox('News impact',['All','Bullish','Bearish','Uncertain'])
+        direction=st.selectbox('News impact',['All']+LABELS)
         if direction!='All': news_df=news_df[news_df.Direction==direction]
         category=st.selectbox('News category',['All']+sorted({c for v in news_df.Category for c in v.split(', ')}))
         if category!='All': news_df=news_df[news_df.Category.map(lambda v: category in v.split(', '))]
@@ -466,11 +466,13 @@ if page in ("Market News","Coin News & Alerts"):
             for _,item in news_df.head(50).iterrows():
                 with st.container(border=True):
                     st.markdown('**'+item['Headline']+'**')
-                    color={'Bullish':'green','Bearish':'red','Uncertain':'gray'}[item.Direction]
+                    color='green' if 'Bullish' in item.Direction else 'red' if 'Bearish' in item.Direction else 'gray'
                     st.markdown(f':{color}[{item.Direction}] · Impact {item["Impact score"]}/100')
                     stamp=item['Published UTC']
                     local=stamp.tz_convert('America/Chicago').strftime('%b %d, %Y %I:%M %p %Z') if pd.notna(stamp) else 'Time unavailable'
                     st.caption(f'{item.Source} · {local} · {item.Category}')
+                    analysis=analyze(item.Headline)
+                    st.caption(f"Confidence {analysis['confidence']}/100 · Affected assets: {analysis['assets']}")
                     st.caption(item.Rationale)
                     st.caption('Technical confirmation: not verified for this event.')
                     st.link_button('Read source',item.URL)

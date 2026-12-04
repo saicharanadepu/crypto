@@ -35,15 +35,43 @@ RULES = [
     (r'\b(?:bitcoin|btc)\b.{0,60}\b(?:exchange outflows surge|exchange outflows rise)\b', 45, 'Potential reduction in exchange supply'),
     (r'\b(?:crypto exchange|bitcoin exchange)\b.{0,50}\b(?:hacked|suffers a breach|suffers an exploit)\b', -60, 'Exchange security event may reduce risk appetite'),
 ]
+def analyze(title):
+    t = str(title).lower()
+    rules = [
+        (r'\b(?:etfs?|funds?)\b.{0,90}\binflows\b',75,80,'Fund demand'),
+        (r'\b(?:etfs?|funds?)\b.{0,90}\boutflows\b',-75,80,'Fund redemptions'),
+        (r'\b(?:cuts? (?:interest )?rates|rate cuts?|dovish)\b',65,80,'Monetary easing'),
+        (r'\b(?:raises? (?:interest )?rates|rate hikes?|hawkish)\b',-65,80,'Monetary tightening'),
+        (r'\b(?:inflation|cpi|ppi|pce)\b.{0,60}\b(?:above|higher than|hotter than)\b.{0,20}\b(?:expected|expectations|forecasts?)\b',-75,85,'Inflation upside surprise'),
+        (r'\b(?:inflation|cpi|ppi|pce)\b.{0,60}\b(?:below|lower than|cooler than)\b.{0,20}\b(?:expected|expectations|forecasts?)\b',75,85,'Inflation downside surprise'),
+        (r'\b(?:hacked|stolen|security breach|exploited)\b',-65,80,'Security incident'),
+        (r'\b(?:token unlocks?|vesting release)\b',-40,60,'Potential additional supply'),
+        (r'\b(?:exchange inflows|deposits? to exchanges?)\b',-45,65,'Potential selling pressure'),
+        (r'\b(?:exchange outflows|withdrawals? from exchanges?)\b',45,65,'Potential supply reduction'),
+        (r'\b(?:accumulates?|buys? bitcoin|buys? btc|institutional purchases)\b',45,65,'Reported demand'),
+        (r'\b(?:bitcoin|btc|ethereum|eth|crypto)\b.{0,40}\b(?:surges?|rallies|soars?)\b',30,40,'Reported upward movement, not a forecast'),
+        (r'\b(?:bitcoin|btc|ethereum|eth|crypto)\b.{0,40}\b(?:plunges?|slumps?|tumbles?)\b',-30,40,'Reported downward movement, not a forecast'),
+    ]
+    hits=[(s,i,r) for p,s,i,r in rules if re.search(p,t)]
+    impact=max([i for s,i,r in hits]+[0])
+    score,confidence,reason=0,25,'Insufficient directional evidence'
+    label='Uncertain'
+    if re.search(r'\b(?:moves?|transfers?)\b.{0,100}\b(?:new addresses|wallets?)\b',t):
+        impact=max(impact,50)
+        reason='Wallet transfer does not establish selling'
+    elif re.search(r'\b(?:holds rates steady|keeps rates unchanged)\b',t):
+        label,impact,confidence,reason='Neutral',50,70,'Rate hold; surprise not established'
+    elif hits and not re.search(r'\b(?:not|no|denies|could|may|might|rumou?r|expected to)\b|\?',t) and not (any(s>0 for s,i,r in hits) and any(s<0 for s,i,r in hits)):
+        score,_,reason=max(hits,key=lambda h:abs(h[0]))
+        confidence=70 if abs(score)>=40 else 45
+        label='Strong Bullish' if score>=70 else 'Bullish' if score>0 else 'Strong Bearish' if score<=-70 else 'Bearish'
+    assets=', '.join(k for k,v in {'BTC':'bitcoin|btc','ETH':'ethereum|eth','SOL':'solana|sol','XRP':'xrp|ripple','MOVE':'movement network','PIPPIN':'pippin','LINK':'chainlink'}.items() if re.search(r'\b(?:'+v+r')\b',t))
+    return dict(direction=label,score=score,impact=impact,confidence=confidence,reason=reason,assets=assets or 'Not identified')
+
+LABELS=['Strong Bullish','Bullish','Neutral','Bearish','Strong Bearish','Uncertain']
 def assess(title):
-    t=title.lower()
-    if re.search(r'\b(not|no|could|may|might|rumor|rumour|whether|denies|unlikely|predicts|forecasting)\b|\?',t):
-        return 0,'Speculation or negation; direction withheld'
-    hits=[(score,reason) for pattern,score,reason in RULES if re.search(pattern,t)]
-    if not hits: return 0,'Insufficient event-specific evidence; no directional inference'
-    if any(s>0 for s,_ in hits) and any(s<0 for s,_ in hits):
-        return 0,'Conflicting impact channels'
-    return max(hits,key=lambda x:abs(x[0]))
+    a=analyze(title)
+    return a['score'],a['reason']
 
 def classify(title, source):
     t=title.lower()
@@ -60,7 +88,7 @@ def connect():
     return db
 
 @st.cache_data(ttl=300,show_spinner=False)
-def collect():
+def collect(version=2):
     rows,errors=headlines()
     accepted=[]
     for row in rows:
@@ -83,10 +111,10 @@ def collect():
 @st.fragment(run_every=300)
 def render_alerts():
     try:
-        rows,errors,stamp=collect()
+        rows,errors,stamp=collect(2)
         with connect() as db:
             db.executemany('INSERT OR IGNORE INTO alerts(id,title,source,url,published,categories,score) VALUES(?,?,?,?,?,?,?)',rows)
-            db.execute('UPDATE alerts SET score=0 WHERE score IS NULL')
+            db.executemany('UPDATE alerts SET score=? WHERE id=?', [(analyze(t)['score'], k) for k,t in db.execute('SELECT id,title FROM alerts').fetchall()])
             unread=db.execute('SELECT COUNT(*) FROM alerts WHERE seen=0').fetchone()[0]
             with st.popover(f'🔔 Notifications ({unread})'):
                 st.caption('Last feed check: '+datetime.fromisoformat(stamp).strftime('%Y-%m-%d %H:%M UTC')+' · all priorities · 5-minute refresh while connected')
@@ -97,18 +125,17 @@ def render_alerts():
                     st.rerun()
                 selected=st.multiselect('Categories',list(CATEGORIES),default=list(CATEGORIES),key='market_alert_categories')
                 items=db.execute('SELECT title,source,url,published,categories,score,seen FROM alerts ORDER BY published DESC LIMIT 200').fetchall()
-                direction=st.selectbox('Market impact',['All','Bullish','Bearish','Neutral / uncertain'],key='market_alert_direction')
+                direction=st.selectbox('Market impact',['All']+LABELS,key='market_alert_direction')
                 shown=0
                 for title,source,url,published,cats,score,seen in items:
                     if not any(c in cats.split(', ') for c in selected): continue
-                    score,reason=assess(title)
-                    if direction=='Bullish' and score<=0: continue
-                    if direction=='Bearish' and score>=0: continue
-                    if direction=='Neutral / uncertain' and score!=0: continue
+                    analysis=analyze(title)
+                    if direction!='All' and direction!=analysis['direction']: continue
                     shown+=1
-                    label='Potentially bullish' if score>0 else 'Potentially bearish' if score<0 else 'Neutral / uncertain'
+                    label=analysis['direction']
+                    reason=analysis['reason']
                     st.write(('● ' if not seen else '')+title)
-                    st.caption(f'{label} ({score:+d}) · {cats} · {source} · {published}')
+                    st.caption(f"{label} · Impact {analysis['impact']}/100 · Confidence {analysis['confidence']}/100 · {analysis['assets']} · {cats} · {source} · {published}")
                     st.caption('Impact rationale: '+reason)
                     st.link_button('Read source',url)
                     st.caption('Technical confirmation: not verified for this event.')
