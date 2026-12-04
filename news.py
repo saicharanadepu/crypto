@@ -1,12 +1,19 @@
 import requests
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor
+
+FEEDS=[('CoinDesk','https://www.coindesk.com/arc/outboundfeeds/rss/'),('Cointelegraph','https://cointelegraph.com/rss'),('Decrypt','https://decrypt.co/feed'),('CryptoSlate','https://cryptoslate.com/feed/')]
 def headlines():
-    rows=[]; errors=[]
-    for name,url in [('CoinDesk','https://www.coindesk.com/arc/outboundfeeds/rss/'),('Cointelegraph','https://cointelegraph.com/rss')]:
+    def fetch(feed):
+        name,url=feed
         try:
-            r=requests.get(url,timeout=12);r.raise_for_status()
-            for item in ET.fromstring(r.content).findall('.//item')[:30]:
-                rows.append({'Source':name,'Headline':item.findtext('title',''),'Published':item.findtext('pubDate',''),'URL':item.findtext('link','')})
-        except Exception as e: errors.append(f'{name}: {e}')
-    return rows,errors
+            r=requests.get(url,timeout=(4,8),headers={'User-Agent':'CryptoWealthResearch/1.0'});r.raise_for_status()
+            rows=[{'Source':name,'Headline':i.findtext('title',''),'Published':i.findtext('pubDate',''),'URL':i.findtext('link','')} for i in ET.fromstring(r.content).findall('.//item')[:80]]
+            return rows, None if rows else name+': empty feed'
+        except Exception as e: return [],f'{name}: {e}'
+    rows=[];errors=[]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for items,error in pool.map(fetch,FEEDS):
+            rows.extend(items)
+            if error: errors.append(error)
+    return list({x['URL']:x for x in rows if x['URL'] and x['Headline']}.values()),errors
