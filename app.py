@@ -6,6 +6,7 @@ from engine import BASES,markets,candles,analyze
 from zones import zones
 from intelligence import intelligence
 from timeframes import multi
+from opportunities import extra, opportunities, research
 from providers import AUTO, PROVIDERS, Router
 st.set_page_config(page_title='Crypto Wealth Intelligence 2029',layout='wide')
 original=Path(__file__).with_name('pairs.txt').read_text().split()
@@ -38,14 +39,14 @@ if st.sidebar.button('Test API connection'):
     for name,items in router.catalogs.items(): st.sidebar.success(f'{name}: {len(items)} USDT spot pairs')
     for name,error in router.errors.items(): st.sidebar.warning(f'{name}: {error}')
 @st.cache_data(ttl=900,show_spinner=False)
-def scan(mode):
+def scan(mode, revision=2):
     router=Router(mode); rows=[]; bar=st.progress(0); status=st.empty()
     for i,p in enumerate(pairs):
         row={'Pair':p,'Signal':'NO DATA','Data source':None,'Data status':'Unavailable','Evidence':'Awaiting data'}
         status.write(f'Scanning {p} ({i+1}/{len(pairs)})')
         try:
             daily,four,source,symbol,notes=router.load(p)
-            result={**analyze(daily,four),**zones(daily,four),**intelligence(daily,four),**multi(daily,four)}
+            result={**analyze(daily,four),**zones(daily,four),**intelligence(daily,four),**multi(daily,four),**extra(daily,four)}
             row.update(result)
             row.update({'Data source':source,'Source pair':symbol,'Data status':'Candles validated; identity by ticker','Provider notes':notes})
         except Exception as e:
@@ -70,7 +71,7 @@ actions={'RALLY WATCH':'Check buy confirmation','REVERSAL WATCH':'Watch for reve
 df=df.copy()
 df['Market condition']=df.Signal.map(labels).fillna(df.Signal)
 df['Potential action']=df.Signal.map(actions).fillna('Review evidence')
-t1,t2,t3,t4,t5,t6,t7,t8,t9=st.tabs(['📊 Market scanner','🔓 Token unlocks','🔎 Coin research','🧮 Risk calculator','📰 News','📅 Decision calendar','🎯 Buy & sell zones','🧠 Intelligence lab','Timeframe opportunities'])
+t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11=st.tabs(['📊 Market scanner','🔓 Token Unlock Calendar','🔎 Coin research','🧮 Risk calculator','📰 Market Catalysts','📅 Decision calendar','🎯 Buy & sell zones','🧠 Intelligence lab','Timeframe opportunities','🎯 Opportunity Hub','💎 Long-Term Candidates'])
 with t1:
     st.subheader('Market opportunities & risk radar')
     st.caption('Market condition describes observed evidence; potential action is a research step, not an order.')
@@ -125,7 +126,7 @@ with t6:
     st.download_button('Export event calendar',events.to_csv(index=False),'events.csv')
     st.write('Technical opportunity queue (not scheduled future events)')
     st.dataframe(df[df.Signal.isin(['RALLY WATCH','REVERSAL WATCH','EXIT REVIEW'])].drop(columns=['Signal']),hide_index=True)
-    st.info('Live unlock and catalyst feeds are not integrated. Verify event sources and dates. Calendar edits are session-only.')
+    st.info('Automatic unlock schedules and verified catalyst event feeds are not integrated. Verify event sources and dates. Calendar edits are session-only.')
 
 with t7:
     st.subheader('Buy & sell zone intelligence')
@@ -207,3 +208,8 @@ with t9:
         st.dataframe(v[cols],hide_index=True,use_container_width=True)
         st.download_button('Export timeframe opportunities',v[cols].to_csv(index=False),'timeframe_opportunities.csv')
         st.caption('Technical candidate requires bullish trend, sweep/breakout/retest, RVOL >= 1.5 and reward/risk >= 2 at the closed price. No candidate is an automatic buy.')
+
+with t10:
+    opportunities(df)
+with t11:
+    research()
