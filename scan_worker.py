@@ -1,4 +1,5 @@
 import threading
+import time
 from collections import OrderedDict
 _analysis_cache=OrderedDict()
 _analysis_lock=threading.Lock()
@@ -12,7 +13,9 @@ from timeframes import multi
 from opportunities import extra
 from integrated_opportunities import smc
 
-def scan(mode, pairs, progress):
+def scan(mode, pairs, progress, partial=None):
+    started=time.monotonic()
+    last_publish=started
     router=Router(mode); rows={}
     def one(p):
         row={'Pair':p,'Signal':'NO DATA','Data source':None,'Data status':'Unavailable','Evidence':'Awaiting data'}
@@ -43,10 +46,15 @@ def scan(mode, pairs, progress):
         except Exception as e:
             row['Evidence']=str(e); row['Data status']=str(e).split(';')[0]
         return row
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        pending={pool.submit(one,p):p for p in pairs}
+    priority=['BTCUSDT','ETHUSDT','MOVEUSDT','PIPPINUSDT','CHIPUSDT','SOLUSDT','BULLAUSDT']
+    ordered=sorted(pairs,key=lambda p:priority.index(p) if p in priority else len(priority))
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        pending={pool.submit(one,p):p for p in ordered}
         for i,future in enumerate(as_completed(pending),1):
             p=pending[future]; rows[p]=future.result(); progress(i,len(pairs),p)
+            if partial and (i==1 or time.monotonic()-last_publish>=8):
+                partial(pd.DataFrame(list(rows.values())),i,len(pairs),time.monotonic()-started)
+                last_publish=time.monotonic()
     return pd.DataFrame([rows[p] for p in pairs]),pd.Timestamp.now(tz='UTC').isoformat()
 
 class ScanWorker:
@@ -57,22 +65,30 @@ class ScanWorker:
         self.progress=(0,0,'')
         self.result=None
         self.error=None
+        self.partial=None
+        self.started=None
     def start(self,mode,pairs):
         with self.lock:
             if self.future and not self.future.done(): return False
             self.progress=(0,len(pairs),'Starting')
+            self.partial=None
+            self.started=time.monotonic()
             self.error=None
             self.future=self.pool.submit(self.run,mode,tuple(pairs))
             return True
     def run(self,mode,pairs):
         def update(i,n,p):
             with self.lock: self.progress=(i,n,p)
+        def publish(frame,i,n,elapsed):
+            with self.lock: self.partial=(frame,i,n,elapsed)
         try:
-            frame,stamp=scan(mode,pairs,update)
+            frame,stamp=scan(mode,pairs,update,publish)
             with self.lock:
                 if frame.Signal.ne('NO DATA').any() or self.result is None: self.result=(frame,stamp,mode)
                 if not frame.Signal.ne('NO DATA').any(): self.error='No valid market candles returned. Check provider availability.'
         except Exception as e:
             with self.lock: self.error=str(e)
+    def preview(self):
+        with self.lock: return self.partial
     def state(self):
         with self.lock: return (bool(self.future and not self.future.done()),self.progress,self.result,self.error)
