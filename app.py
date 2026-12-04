@@ -179,7 +179,12 @@ with t7:
             left,mid,right=st.columns(3)
             with left:
                 st.markdown('**Support below price**')
-                for i in range(1,4): st.metric(f'S{i}',fmt(r.get(f'Support {i}')))
+                for i in range(1,4):
+                    st.metric(f'S{i}',fmt(r.get(f'Support {i}')))
+                    st.caption(str(r.get(f'Support {i} source','Source unavailable — refresh scan')))
+                st.caption(str(r.get('Support coverage','Older snapshot — refresh scan')))
+                with st.expander('Projected downside references (not confirmed support)'):
+                    for i in range(1,4): st.metric(f'{i} ATR below close',fmt(r.get(f'Projected ATR support {i}')))
             with mid:
                 st.markdown('**Market reference**')
                 st.metric('Last closed 4H price',fmt(r.get('4H close')))
@@ -191,8 +196,8 @@ with t7:
                     up=r.get(f'TP{i} upside %')
                     st.metric(f'TP{i}',fmt(r.get(f'TP{i}')),f'{up:.2f}% from close' if pd.notna(up) else None,delta_color='off')
         detail=st.checkbox('Show full zone details',key='zone_detail')
-        cols=['Pair','Data source','4H close','Support 1','Support 2','Support 3','TP1','TP2','TP3','TP1 upside %','Reward / risk','Zone status']
-        if detail: cols+=['Market condition','Buy zone low','Buy zone high','Invalidation','Sell zone low','Sell zone high','Distance to buy %','Next support downside %','TP2 upside %','TP3 upside %','Evidence']
+        cols=['Pair','Data source','4H close','Support 1','Support 2','Support 3','Support coverage','TP1','TP2','TP3','TP1 upside %','Reward / risk','Zone status']
+        if detail: cols += [f'Support {i} source' for i in range(1,4)]+[f'Projected ATR support {i}' for i in range(1,4)]+['Market condition','Buy zone low','Buy zone high','Invalidation','Sell zone low','Sell zone high','Distance to buy %','Next support downside %','TP2 upside %','TP3 upside %','Evidence']
         st.caption('Levels are in USDT. Targets are historical resistance, not guaranteed fills. Missing levels are left blank.')
         st.dataframe(z[[c for c in cols if c in z]],hide_index=True,use_container_width=True)
         st.download_button('Export zones',z.to_csv(index=False),'zones.csv')
