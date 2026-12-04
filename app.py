@@ -342,7 +342,7 @@ df['Market condition']=df.Signal.map(labels).fillna(df.Signal)
 df['Potential action']=df.Signal.map(actions).fillna('Review evidence')
 sections={
     'Overview':['Market scanner'],
-    'Opportunities':['Opportunity Hub','Timeframe opportunities','Buy & sell zones','Intelligence lab'],
+    'Opportunities':['Integrated Opportunities','Opportunity Hub','Timeframe opportunities','Buy & sell zones','Intelligence lab'],
     'Coin Research':['Coin research','Long-Term Candidates'],
     'Events & Unlocks':['Token Unlock Calendar','Decision calendar'],
     'News':['Market News','Coin News & Alerts','Technical alerts'],
@@ -538,3 +538,7 @@ if page=="Portfolio tracker": portfolio(pairs,df)
 if page=="Technical alerts": alerts(df)
 if page=="Research queries": research_desk(df)
 if page=="Data health": health(df)
+
+if page=="Integrated Opportunities":
+    from integrated_opportunities import dashboard
+    dashboard(df)
