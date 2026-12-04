@@ -240,10 +240,14 @@ st.markdown('<div class="hero"><div class="eyebrow">CRYPTO RESEARCH PLATFORM &nb
 st.caption('Spot research only • Closed-candle screening • No automatic execution')
 with st.sidebar:
     st.markdown('<div class="brand-lockup"><div class="brand-symbol"><svg viewBox="0 0 32 32" width="30" height="30" fill="none" aria-hidden="true"><path d="M5 24V8M5 24H27M9 19L15 13L20 16L27 7M21 7H27V13" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><div class="brand-name">Crypto Wealth</div><div class="brand-subtitle">INTELLIGENCE 2029</div></div></div>',unsafe_allow_html=True)
-    if 'main_navigation' not in st.session_state:
-        st.session_state['main_navigation']='Overview'
+    valid_pages=['Overview','Opportunities','Coin Research','Events & Unlocks','Risk Management']
+    requested=st.query_params.get('page','Overview')
+    st.session_state['main_navigation']=requested if requested in valid_pages else 'Overview'
+    def navigate(dest):
+        st.session_state['main_navigation']=dest
+        st.query_params['page']=dest
     for destination, glyph in [('Overview','▦'),('Opportunities','↗'),('Coin Research','⌕'),('Events & Unlocks','▤'),('Risk Management','◇')]:
-        st.button(f'{glyph}   {destination}',key='nav_'+destination,use_container_width=True,type='primary' if st.session_state['main_navigation']==destination else 'secondary',on_click=lambda dest=destination: st.session_state.update(main_navigation=dest))
+        st.button(f'{glyph}   {destination}',key='nav_'+destination,use_container_width=True,type='primary' if st.session_state['main_navigation']==destination else 'secondary',on_click=navigate,args=(destination,))
     st.divider()
     with st.expander('Data settings'):
         provider=st.selectbox('Public data provider',[AUTO,*PROVIDERS])
@@ -251,30 +255,29 @@ with st.sidebar:
             router=Router(provider)
             for name,items in router.catalogs.items(): st.success(f'{name}: {len(items)} USDT spot pairs')
             for name,error in router.errors.items(): st.warning(f'{name}: {error}')
-@st.cache_data(ttl=900,show_spinner=False)
-def scan(mode, revision=3):
-    router=Router(mode); rows=[]; bar=st.progress(0); status=st.empty()
-    for i,p in enumerate(pairs):
-        row={'Pair':p,'Signal':'NO DATA','Data source':None,'Data status':'Unavailable','Evidence':'Awaiting data'}
-        status.write(f'Scanning {p} ({i+1}/{len(pairs)})')
-        try:
-            daily,four,source,symbol,notes=router.load(p)
-            result=analyze(daily,four)
-            module_errors=[]
-            for module in (zones,intelligence,multi,extra):
-                try: result.update(module(daily,four))
-                except Exception as exc: module_errors.append(f'{module.__name__}: {exc}')
-            if module_errors: result['Module warnings']='; '.join(module_errors)
-            row.update(result)
-            row.update({'Data source':source,'Source pair':symbol,'Data status':'Candles validated; identity by ticker','Provider notes':notes})
-        except Exception as e:
-            row['Evidence']=str(e); row['Data status']=str(e).split(';')[0]
-        rows.append(row); bar.progress((i+1)/len(pairs))
-    status.empty();bar.empty()
-    return pd.DataFrame(rows),pd.Timestamp.now(tz='UTC').isoformat()
-if st.session_state.get('main_navigation','Overview')=='Overview' and st.button('Scan live market',type='primary'):
-    try: st.session_state['result']=scan(provider);st.session_state['provider']=provider
-    except Exception as e: st.error(f'API connection failed: {e}')
+from scan_worker import ScanWorker
+@st.cache_resource
+def shared_scan_worker():
+    return ScanWorker()
+worker=shared_scan_worker()
+@st.fragment(run_every=3)
+def scan_status():
+    running,progress,result,error=worker.state()
+    if st.button('Scan live market',type='primary',disabled=running,key='background_scan_start'):
+        worker.start(provider,pairs)
+        running,progress,result,error=worker.state()
+    if running:
+        done,total,pair=progress
+        st.progress(done/max(total,1),text=f'Scanning {pair} · {done}/{total}')
+    elif error: st.warning(error)
+    elif result: st.caption('Latest live scan: '+result[1])
+    if result and st.session_state.get('worker_stamp')!=result[1]:
+        st.session_state['result']=(result[0],result[1])
+        st.session_state['provider']=result[2]
+        st.session_state['worker_stamp']=result[1]
+        st.rerun()
+with st.sidebar:
+    scan_status()
 @st.cache_data(ttl=300,show_spinner=False)
 def background_snapshot():
     r=requests.get('https://raw.githubusercontent.com/saicharanadepu/crypto/main/data/latest.json',timeout=10)
@@ -292,6 +295,7 @@ def background_snapshot():
 if st.sidebar.button('Refresh background results'):
     background_snapshot.clear()
     st.session_state.pop('result',None)
+    st.session_state.pop('worker_stamp',None)
 try:
     bg=background_snapshot()
 except Exception as exc:
