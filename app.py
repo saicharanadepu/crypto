@@ -16,6 +16,24 @@ invalid=[p for p in original if not re.fullmatch(r'[A-Z0-9]+USDT',p)]
 if invalid:
     st.warning(f'Ignoring {len(invalid)} invalid watchlist entries.')
 pairs=list(dict.fromkeys([p for p in original if p not in invalid]+['BTCUSDT','ETHUSDT','SOLUSDT','LINKUSDT','AAVEUSDT']))
+from coindcx_universe import load as load_coindcx, universe as expand_coindcx
+@st.cache_data(ttl=3600,show_spinner=False)
+def coindcx_catalog():
+    return load_coindcx()
+contracts,contract_errors=coindcx_catalog()
+pairs=expand_coindcx(pairs,contracts)
+with st.sidebar.expander('CoinDCX Futures universe'):
+    st.write(f'{len(contracts)} contract / margin records')
+    st.caption('Spot scanner uses provisional USDT ticker mappings, not futures candles.')
+    for error in contract_errors: st.warning(error)
+    if contracts:
+        catalog=pd.DataFrame(contracts).drop_duplicates()
+        st.dataframe(catalog,hide_index=True)
+        st.download_button('Download CoinDCX contracts',catalog.to_csv(index=False),'coindcx_futures.csv')
+    if st.button('Refresh CoinDCX listings'):
+        coindcx_catalog.clear()
+        st.rerun()
+
 st.markdown("""<style>
 .stApp {background:#ffffff;color:#263747}
 [data-testid="stSidebar"] {background:#f5f7f9;border-right:1px solid #e2e7ec}
