@@ -75,6 +75,21 @@ h1,h2,h3 {color:#263747;letter-spacing:-.025em;overflow-wrap:anywhere}
 .market-tile.amber {border-top:3px solid #d97706}
 .market-tile.red {border-top:3px solid #dc2626}
 .market-tile.blue {border-top:3px solid #2563eb}
+
+.stApp {color:#111827}
+h1,h2,h3,.hero h1 {color:#0f172a}
+.hero p,.market-tile small,.market-tile span,.overview-kicker {color:#334155}
+[data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] p {color:#334155!important;opacity:1}
+[data-testid="stDataFrame"],[data-testid="stDataEditor"] {border:1px solid #64748b;border-radius:10px;box-shadow:0 3px 12px #0f172a0a;overflow:hidden}
+[data-testid="stTable"] table {border-collapse:collapse;color:#111827}
+[data-testid="stTable"] th {background:#e2e8f0;color:#0f172a;font-weight:700}
+[data-testid="stTable"] td,[data-testid="stTable"] th {border:1px solid #64748b;padding:10px 12px}
+[data-testid="stTable"] tbody tr:nth-child(even) {background:#f8fafc}
+[data-testid="stWidgetLabel"] p {color:#111827;font-weight:600}
+.stTabs [data-baseweb="tab"] {color:#1e293b;border-color:#94a3b8}
+.stTabs [aria-selected="true"] {color:#1d4ed8;border-color:#2563eb}
+.market-tile {border-right-color:#94a3b8;border-bottom-color:#94a3b8;border-left-color:#94a3b8}
+[data-testid="stMetricLabel"] {color:#334155}
 </style>""",unsafe_allow_html=True)
 st.markdown('<div class="hero"><div class="eyebrow">MARKET INTELLIGENCE / 2029</div><h1>Crypto Wealth Intelligence</h1><p>Market overview · Multi-timeframe opportunities · Coin research · Risk intelligence</p></div>',unsafe_allow_html=True)
 st.caption('Spot research only • Closed-candle screening • No automatic execution')
@@ -154,7 +169,7 @@ with t1:
     order=['Pair','Data source','Data status','Market condition','Potential action','Score','Daily close','4H RVOL','Retest reference','Evidence']
     view=view[[k for k in order if k in view.columns]]
     def condition_style(v):
-        return {'Bullish Momentum':'color:#287653;font-weight:600','Potential Bottom':'color:#946518;font-weight:600','Support Breakdown':'color:#a54e55;font-weight:600'}.get(v,'')
+        return {'Bullish Momentum':'color:#166534;font-weight:700','Potential Bottom':'color:#854d0e;font-weight:700','Support Breakdown':'color:#991b1b;font-weight:700'}.get(v,'')
     styled=view.style.map(condition_style,subset=['Market condition'])
     selection=st.dataframe(styled,on_select='rerun',selection_mode='single-row',key='market_coin_select',use_container_width=True,hide_index=True,column_config={'Score':st.column_config.ProgressColumn('Technical score',min_value=0,max_value=100,format='%d')});st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
     if selection.selection.rows: st.session_state['selected_market_coin']=view.iloc[selection.selection.rows[0]].Pair
