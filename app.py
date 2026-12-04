@@ -258,13 +258,13 @@ st.markdown('<div class="hero"><div class="eyebrow">CRYPTO RESEARCH PLATFORM &nb
 st.caption('Spot research only • Closed-candle screening • No automatic execution')
 with st.sidebar:
     st.markdown('<div class="brand-lockup"><div class="brand-symbol"><svg viewBox="0 0 32 32" width="30" height="30" fill="none" aria-hidden="true"><path d="M5 24V8M5 24H27M9 19L15 13L20 16L27 7M21 7H27V13" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><div class="brand-name">Crypto Wealth</div><div class="brand-subtitle">INTELLIGENCE 2029</div></div></div>',unsafe_allow_html=True)
-    valid_pages=['Overview','Opportunities','Coin Research','Events & Unlocks','News','Risk Management']
+    valid_pages=['Overview','Opportunities','Coin Research','Events & Unlocks','News','My Portfolio','Research Desk','Risk Management']
     requested=st.query_params.get('page','Overview')
     st.session_state['main_navigation']=requested if requested in valid_pages else 'Overview'
     def navigate(dest):
         st.session_state['main_navigation']=dest
         st.query_params['page']=dest
-    for destination, glyph in [('Overview','▦'),('Opportunities','↗'),('Coin Research','⌕'),('Events & Unlocks','▤'),('News','▧'),('Risk Management','◇')]:
+    for destination, glyph in [('Overview','▦'),('Opportunities','↗'),('Coin Research','⌕'),('Events & Unlocks','▤'),('News','▧'),('My Portfolio','▣'),('Research Desk','⌘'),('Risk Management','◇')]:
         st.button(f'{glyph}   {destination}',key='nav_'+destination,use_container_width=True,type='primary' if st.session_state['main_navigation']==destination else 'secondary',on_click=navigate,args=(destination,))
     st.divider()
     with st.expander('Data settings'):
@@ -345,7 +345,9 @@ sections={
     'Opportunities':['Opportunity Hub','Timeframe opportunities','Buy & sell zones','Intelligence lab'],
     'Coin Research':['Coin research','Long-Term Candidates'],
     'Events & Unlocks':['Token Unlock Calendar','Decision calendar'],
-    'News':['Market News','Coin News & Alerts'],
+    'News':['Market News','Coin News & Alerts','Technical alerts'],
+    'My Portfolio':['Portfolio tracker'],
+    'Research Desk':['Research queries','Data health'],
     'Risk Management':['Risk calculator']
 }
 section=st.session_state.get('main_navigation','Overview')
@@ -530,3 +532,9 @@ if page=="Opportunity Hub":
     opportunities(df)
 if page=="Long-Term Candidates":
     research()
+
+from wealth_modules import portfolio, alerts, research_desk, health
+if page=="Portfolio tracker": portfolio(pairs,df)
+if page=="Technical alerts": alerts(df)
+if page=="Research queries": research_desk(df)
+if page=="Data health": health(df)
