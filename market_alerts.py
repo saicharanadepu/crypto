@@ -17,9 +17,13 @@ CATEGORIES = {
     'Token unlocks': r'\b(unlock|unlocks|vesting)\b',
     'Global news': r'\b(tariffs|war|sanctions|geopolitical|oil prices|global markets)\b',
 }
-HOSTS = {'CoinDesk':'coindesk.com','Cointelegraph':'cointelegraph.com','Decrypt':'decrypt.co','CryptoSlate':'cryptoslate.com','Federal Reserve':'federalreserve.gov','BLS':'bls.gov','BEA':'bea.gov','SEC':'sec.gov'}
+HOSTS = {'CoinDesk':'coindesk.com','Cointelegraph':'cointelegraph.com','Decrypt':'decrypt.co','CryptoSlate':'cryptoslate.com','Federal Reserve':'federalreserve.gov','BLS':'bls.gov','FRED':'stlouisfed.org','BEA':'bea.gov','SEC':'sec.gov'}
 # Explicit event patterns, weighted by plausible BTC transmission channel.
 RULES = [
+    (r'\b(?:bitcoin|btc)\b.{0,80}\b(?:institutional purchases|record institutional demand|etf inflows surge)\b', 65, 'Reported institutional demand may support BTC'),
+    (r'\b(?:crypto|bitcoin|btc)\b.{0,70}\b(?:ban enacted|trading ban takes effect)\b', -65, 'Enacted restrictions may reduce market access'),
+    (r'\b(?:bitcoin|btc)\b.{0,70}\b(?:liquidations surge|record long liquidations)\b', -45, 'Reported deleveraging; subsequent direction remains uncertain'),
+    (r'\b(?:fed|fomc|federal reserve)\b.{0,70}\b(?:holds rates steady|keeps rates unchanged)\b', 0, 'Rate hold alone does not establish a surprise'),
     (r'\b(?:fed|fomc|federal reserve)\b.{0,60}\b(?:cuts rates|cut interest rates|lowers rates)\b', 80, 'Easier monetary policy may support risk assets'),
     (r'\b(?:fed|fomc|federal reserve)\b.{0,60}\b(?:raises rates|hikes rates|raises interest rates)\b', -80, 'Tighter monetary policy may pressure risk assets'),
     (r'\b(?:inflation|cpi|pce)\b.{0,45}\b(?:below|cooler than|lower than)\s+(?:forecasts?|expectations|expected|estimates?)\b', 75, 'Downside inflation surprise may ease rate pressure'),
@@ -44,7 +48,7 @@ def assess(title):
 def classify(title, source):
     t=title.lower()
     cats=[k for k,v in CATEGORIES.items() if re.search(v,t)]
-    official={'Federal Reserve':'Federal Reserve','BLS':'US economic news','BEA':'US economic news','SEC':'Crypto regulations'}
+    official={'Federal Reserve':'Federal Reserve','BLS':'US economic news','FRED':'US economic news','BEA':'US economic news','SEC':'Crypto regulations'}
     if source in official and official[source] not in cats: cats.append(official[source])
     return cats,assess(title)[0]
 
@@ -85,8 +89,8 @@ def render_alerts():
             db.execute('UPDATE alerts SET score=0 WHERE score IS NULL')
             unread=db.execute('SELECT COUNT(*) FROM alerts WHERE seen=0').fetchone()[0]
             with st.popover(f'🔔 Notifications ({unread})'):
-                st.caption('Last feed check UTC: '+stamp+' · all priorities · 5-minute refresh while connected')
-                if errors: st.warning('Partial feed coverage: '+ '; '.join(errors))
+                st.caption('Last feed check: '+datetime.fromisoformat(stamp).strftime('%Y-%m-%d %H:%M UTC')+' · all priorities · 5-minute refresh while connected')
+                if errors: st.caption('Partial feed coverage: '+ '; '.join(errors))
                 if st.button('Mark all read',key='market_alert_read'):
                     db.execute('UPDATE alerts SET seen=1')
                     db.commit()
