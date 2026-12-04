@@ -83,6 +83,40 @@ def news_impact(items):
     overall='Mixed' if 'Mixed' in labels or {'Positive','Negative'}<=labels else 'Negative' if 'Negative' in labels else 'Positive' if 'Positive' in labels else 'Unknown' if not labels or 'Unknown' in labels else 'Neutral'
     return overall,evidence
 
+def combined_outlook(row, events, news):
+    import math
+    def number(x):
+        try:
+            n=float(x)
+            return n if math.isfinite(n) else None
+        except (TypeError,ValueError): return None
+    structure=str(row.get('SMC structure',''))
+    stage=str(row.get('SMC stage',''))
+    signal=str(row.get('Signal',''))
+    technical='Bearish' if signal=='EXIT REVIEW' or structure.startswith(('Bearish','Initial bearish')) else 'Bullish' if structure.startswith(('Bullish','Initial bullish')) or stage=='Technical confirmation' else 'Neutral' if stage=='Wait' else 'Unavailable'
+    impacts=[number(e.get('Float impact %')) for e in events]
+    known=[x for x in impacts if x is not None and x>=0]
+    pressure='Elevated' if known and max(known)>=3 else 'Moderate' if known and max(known)>=1 else 'Lower reported impact' if known else 'Unquantified event' if events else 'Unknown coverage'
+    reasons=[]
+    if technical!='Unavailable': reasons.append('Technical: '+technical+' ('+structure+')')
+    if news not in ('Unknown','Neutral'): reasons.append('Headline evidence: '+news)
+    if events: reasons.append('Unlock: '+pressure+'; provider schedule requires verification')
+    positive=technical=='Bullish' or news=='Positive'
+    negative=technical=='Bearish' or news=='Negative' or pressure=='Elevated'
+    if news=='Mixed' or (positive and negative): outlook='Mixed / caution'
+    elif negative: outlook='Negative bias'
+    elif positive: outlook='Positive bias'
+    elif technical=='Neutral': outlook='Neutral / wait'
+    elif events: outlook='Unlock watch / caution'
+    elif news=='Neutral': outlook='Neutral news / wait'
+    else: outlook='Insufficient evidence'
+    if signal=='EXIT REVIEW': action='Review support breakdown'
+    elif negative or news=='Mixed' or events: action='Review catalyst and supply risk'
+    elif stage=='Technical confirmation': action='Technical candidate; verify external risks'
+    elif stage=='Pending retest': action='Wait for retest'
+    else: action='Wait for confirmation'
+    return {'Overall outlook':outlook,'Technical bias':technical,'Supply pressure':pressure,'Research action':action,'Outlook evidence':'; '.join(reasons) or 'No directional evidence available'}
+
 def dashboard(df):
     st.caption('Coin news, upcoming token unlocks and technical entry evidence in one list. Spot research only.')
     if st.button('Refresh news and unlock data',key='refresh_event_feeds'): context.clear(); __import__('unlock_pulse').fetch.clear()
@@ -143,6 +177,9 @@ def dashboard(df):
     if not fresh and not u.get('pulse_retrieved'): st.warning('Unlock data missing or stale; absence of events is not evidence of zero unlock risk.')
     v['News impact']=v.Pair.map(lambda p:impact_index.get(p,('Unknown',[]))[0])
     v['Catalyst outlook']=v.apply(lambda x:'Risk review' if x['News impact'] in ('Negative','Mixed') or x['Upcoming unlocks']>0 else 'Positive catalyst watch' if x['News impact']=='Positive' else 'Research / wait',axis=1)
+    assessments=[combined_outlook(row,unlock_index.get(row.Pair,[]),row['News impact']) for _,row in v.iterrows()]
+    for col in ['Overall outlook','Technical bias','Supply pressure','Research action','Outlook evidence']:
+        v[col]=[x[col] for x in assessments]
     all_coins=v.copy()
     v=v[v['News matches'].gt(0)|v['Upcoming unlocks'].gt(0)].copy()
     v['Days to unlock']=v['Next unlock UTC'].map(lambda x:max(0,(pd.Timestamp(x).date()-now.date()).days) if pd.notna(x) else None)
@@ -151,7 +188,7 @@ def dashboard(df):
     v['Event type']=v.apply(lambda x:'News + unlock' if x['News matches'] and x['Upcoming unlocks'] else 'Unlock' if x['Upcoming unlocks'] else 'News',axis=1) if not v.empty else pd.Series(dtype=str)
     q=st.text_input('Search coin')
     v=v[v.Pair.str.contains(q,case=False,regex=False)].sort_values(['Days to unlock','News matches'],ascending=[True,False],na_position='last')
-    cols=['Pair','Event type','Days to unlock','Next unlock UTC','Unlock USD','Float impact %','Latest coin news','News impact','Catalyst outlook','Unlock risk']
+    cols=['Pair','Event type','Days to unlock','Next unlock UTC','Unlock USD','Float impact %','Latest coin news','News impact','Overall outlook','Technical bias','Supply pressure','Research action','Unlock risk']
     selection=st.dataframe(v[cols],hide_index=True,use_container_width=True,on_select='rerun',selection_mode='single-row',key='event_coin_table_'+str(horizon)+'_'+q)
     if not v.empty: st.download_button('Export coin opportunities',v[cols].to_csv(index=False),'coin_opportunities.csv')
     else: st.info('No matching sourced events retrieved. You can still inspect any tracked coin below; it is not an event-confirmed opportunity.')
@@ -180,7 +217,14 @@ def dashboard(df):
             for k,val in saved[1].items(): row[k]=val
         st.subheader('Coin news and catalysts')
         impact,evidence=impact_index.get(p,('Unknown',[]))
-        st.metric('News impact',impact)
+        assessment=combined_outlook(row,unlock_index.get(p,[]),impact)
+        a,b,c=st.columns(3)
+        a.metric('Overall outlook',assessment['Overall outlook'])
+        b.metric('Technical bias',assessment['Technical bias'])
+        c.metric('Supply pressure',assessment['Supply pressure'])
+        st.write(assessment['Outlook evidence'])
+        st.write('Research action: '+assessment['Research action'])
+        st.caption('News impact: '+impact+' | Directional outlook is a heuristic, not a forecast.')
         st.caption('Rule-based headline screening, not verified sentiment or a price prediction.')
         if evidence: st.dataframe(pd.DataFrame(evidence),hide_index=True,column_config={'URL':st.column_config.LinkColumn('Source')})
         if not news_index.get(p): st.info('No matched recent headline; coverage is incomplete.')
