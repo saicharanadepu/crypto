@@ -222,12 +222,24 @@ h2,h3 {font-weight:700;letter-spacing:-.025em;line-height:1.35}
 [data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) > div:first-child > div {background:#ffffff!important}
 [data-testid="stRadio"] input[type="radio"] {accent-color:#111827}
 [data-testid="stRadio"] label:focus-within {outline:2px solid #64748b;outline-offset:3px;border-radius:4px}
+
+/* Consistent local system typography and brand identity */
+.stApp,.stApp button,.stApp input,.stApp select,.stApp textarea {font-family: "Segoe UI", Arial, sans-serif}
+.stApp h1,.stApp h2,.stApp h3 {font-family:"Segoe UI",Arial,sans-serif;font-weight:700;letter-spacing:-.025em}
+.brand-lockup {display:flex;align-items:center;gap:12px;padding:10px 0 22px;border-bottom:1px solid #b9c7d8;margin-bottom:14px}
+.brand-symbol {width:46px;height:46px;flex:0 0 46px;border-radius:12px;background:#244b80;display:flex;align-items:center;justify-content:center}
+.brand-name {font-size:19px;font-weight:700;color:#172b4d;line-height:1.3;white-space:nowrap}
+.brand-subtitle {font-size:10px;font-weight:600;letter-spacing:1.25px;color:#43566e;margin-top:4px}
+[data-testid="stSidebar"] [data-testid="stSidebarContent"] {padding-left:16px;padding-right:16px}
+[data-testid="stSidebar"] [class*="st-key-nav_"] button {font-family:"Segoe UI",Arial,sans-serif;font-weight:600;min-height:50px;letter-spacing:0}
+[data-testid="stSidebar"] [class*="st-key-nav_"] button p {font-size:15px;font-weight:600}
+[data-testid="stSidebar"] [data-testid="stExpander"] summary {font-size:14px;font-weight:600}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {font-size:12px;overflow-wrap:anywhere}
 </style>""",unsafe_allow_html=True)
 st.markdown('<div class="hero"><div class="eyebrow">CRYPTO RESEARCH PLATFORM &nbsp; / &nbsp; 2029</div><h1>Crypto Wealth Intelligence</h1><p>Market intelligence, technical opportunities and long-term investment research — in one workspace.</p></div>',unsafe_allow_html=True)
 st.caption('Spot research only • Closed-candle screening • No automatic execution')
 with st.sidebar:
-    st.markdown('### Crypto Wealth')
-    st.caption('INTELLIGENCE / 2029')
+    st.markdown('<div class="brand-lockup"><div class="brand-symbol"><svg viewBox="0 0 32 32" width="30" height="30" fill="none" aria-hidden="true"><path d="M5 24V8M5 24H27M9 19L15 13L20 16L27 7M21 7H27V13" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><div class="brand-name">Crypto Wealth</div><div class="brand-subtitle">INTELLIGENCE 2029</div></div></div>',unsafe_allow_html=True)
     if 'main_navigation' not in st.session_state:
         st.session_state['main_navigation']='Overview'
     for destination, glyph in [('Overview','▦'),('Opportunities','↗'),('Coin Research','⌕'),('Events & Unlocks','▤'),('Risk Management','◇')]:
