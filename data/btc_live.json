@@ -1,15 +1,32 @@
 {
-  "generated_at": "2026-12-05T17:29:48.552762+00:00",
+  "generated_at": "2026-12-05T23:26:27.730575+00:00",
   "workers": {
     "dominance": {
       "status": "ok",
       "data": {
-        "btc_d": 53.5876557970744,
-        "usdt_d": 10.372123917280563,
-        "total_usd": 1711360538282.363,
-        "source_time": 1796491530
+        "btc_d": 52.85157165785746,
+        "usdt_d": 10.546471983636936,
+        "total_usd": 1629018097263.7273,
+        "source_time": 1796512593
       },
       "max_age": 1800
+    },
+    "liquidity": {
+      "status": "ok",
+      "data": {
+        "stablecoin_supply_usd": 279442774539.86,
+        "source_time": 1796428800
+      },
+      "max_age": 172800
+    },
+    "derivatives": {
+      "status": "ok",
+      "data": {
+        "funding_rate": 6.7471774118e-06,
+        "open_interest_contracts": 3106984.3300000075,
+        "source_time": 1796513187
+      },
+      "max_age": 900
     },
     "sentiment": {
       "status": "ok",
@@ -23,41 +40,33 @@
       },
       "max_age": 172800
     },
-    "liquidity": {
-      "status": "ok",
-      "data": {
-        "stablecoin_supply_usd": 279442774539.86,
-        "source_time": 1796428800
-      },
-      "max_age": 172800
-    },
     "technical": {
       "status": "ok",
       "data": {
-        "close": 42216.89,
-        "support": 41666.0,
+        "close": 43149.06,
+        "support": 40782.16,
         "resistance": 60674.99,
         "trend": "bearish",
         "state": "range",
-        "candle_end": 1796486400,
-        "live_price": 44319.36,
-        "source_time": 1796491786,
+        "candle_end": 1796500800,
+        "live_price": 42698.33,
+        "source_time": 1796513187,
         "frames": {
           "1H": {
-            "close": 43290.71,
+            "close": 42855.22,
             "support": 40782.16,
-            "resistance": 48869.3,
+            "resistance": 45350.0,
             "trend": "bearish",
             "state": "range",
-            "candle_end": 1796490000
+            "candle_end": 1796511600
           },
           "4H": {
-            "close": 42216.89,
-            "support": 41666.0,
+            "close": 43149.06,
+            "support": 40782.16,
             "resistance": 60674.99,
             "trend": "bearish",
             "state": "range",
-            "candle_end": 1796486400
+            "candle_end": 1796500800
           },
           "Daily": {
             "close": 45413.76,
@@ -69,15 +78,6 @@
           }
         },
         "model": "swing_v52"
-      },
-      "max_age": 900
-    },
-    "derivatives": {
-      "status": "ok",
-      "data": {
-        "funding_rate": 3.58055835949e-05,
-        "open_interest_contracts": 3182892.090000007,
-        "source_time": 1796491788
       },
       "max_age": 900
     }
