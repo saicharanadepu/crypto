@@ -48,6 +48,38 @@ def setup(h):
     status="MOVE COMPLETED" if draw>=45 else "SHORT CANDIDATE" if valid else "WATCH SHORT" if choch else "DISTRIBUTION" if distribution else "PUMP ACTIVE"
     return {"Score":score,"Status":status,"Drawdown %":round(draw,2),"SFP":sweep,"CHoCH proxy":choch,"BOS proxy":bos,"FVG retest":retest,"OB retest":ob,"Exhaustion":exhaustion,"Entry":entry if valid else None,"SL":stop if valid else None,"TP1":entry-risk if valid else None,"TP2":entry-2*risk if valid else None,"TP3":entry-3*risk if valid else None,"Signal candle":int(a.time)}
 
+def lifecycle(d,h):
+    """Reconstruct a pump from closed candles, reset evidence at each new peak."""
+    w=h.tail(60).reset_index(drop=True)
+    peak_i=int(w.high.idxmax())
+    peak=float(w.high.iloc[peak_i])
+    base=float(w.low.iloc[:peak_i+1].min())
+    draw=100*(1-float(w.close.iloc[-1])/peak)
+    gain=100*(peak/base-1)
+    age=len(w)-1-peak_i
+    returns={f"{n*4}H gain %":round(100*(w.close.iloc[-1]/w.close.iloc[-1-n]-1),2) for n in (1,6,18,42) if len(w)>n}
+    delta=h.close.diff()
+    up=delta.clip(lower=0).ewm(alpha=1/14,adjust=False).mean()
+    down=(-delta.clip(upper=0)).ewm(alpha=1/14,adjust=False).mean()
+    rsi=100-100/(1+up/down.replace(0,float("nan")))
+    pivots=[i for i in range(2,len(h)-2) if h.high.iloc[i]>h.high.iloc[i-2:i].max() and h.high.iloc[i]>=h.high.iloc[i+1:i+3].max()]
+    divergence=False
+    if len(pivots)>=2:
+        i,j=pivots[-2:]
+        divergence=bool(j>=len(h)-15 and h.high.iloc[j]>h.high.iloc[i] and rsi.iloc[j]<rsi.iloc[i])
+    peak_abs=len(h)-len(w)+peak_i
+    climax=bool(h.volume.iloc[peak_abs]>2*h.volume.iloc[max(0,peak_abs-20):peak_abs].median()) if peak_abs else False
+    post=w.iloc[peak_i+1:]
+    support=float(w.low.iloc[max(0,peak_i-6):peak_i].min()) if peak_i else base
+    broken=bool(len(post) and (post.close<support).any())
+    distribution=bool(age>=3 and draw>=5 and post.high.max()<peak)
+    stage="PUMP ACTIVE"
+    if draw>=45: stage="MOVE COMPLETED"
+    elif age>=2 and (divergence or climax or distribution): stage="POTENTIAL TOP"
+    if distribution and draw<45: stage="DISTRIBUTION"
+    if broken and draw<45: stage="WATCH SHORT"
+    return {"Lifecycle":stage,"Pump %":round(gain,2),"Peak price":peak,"Hours since peak":age*4,"Peak UTC":str(pd.to_datetime(w.time.iloc[peak_i],unit="ms",utc=True)),"Bearish RSI divergence":divergence,"Volume climax":climax,"Post-peak support broken":broken,"30d supply":float(d.high.tail(30).max()),**returns}
+
 def scan(pairs):
     from providers import Router, AUTO
     router=Router(AUTO)
@@ -70,7 +102,7 @@ def scan(pairs):
             if error:
                 errors.append({"Pair":p,"Reason":error})
                 continue
-            loaded[p]=(h,source)
+            loaded[p]=(d,h,source)
             for i in range(max(1,len(d)-10),len(d)):
                 history.append({"Pair":p,"Date":pd.to_datetime(d.time.iloc[i],unit="ms",utc=True).date().isoformat(),"Gain %":100*(d.close.iloc[i]/d.close.iloc[i-1]-1),"Source":source})
     hist=pd.DataFrame(history)
@@ -79,10 +111,14 @@ def scan(pairs):
     movers=hist[(hist["Gain %"]>=20)|((hist.Rank<=20)&(hist["Gain %"]>0))]
     def detail(item):
         p,g=item
-        h,source=loaded[p]
+        d,h,source=loaded[p]
         row={"Pair":p,"First mover":g.Date.min(),"Appearances":len(g),"Max daily gain %":round(g["Gain %"].max(),2),"Source":source,"Structure timeframe":"4H spot","Futures verified":False,"Funding %":None,"OI change %":None}
         try:
             row.update(setup(h))
+            row.update(lifecycle(d,h))
+            if row["Lifecycle"] in ("PUMP ACTIVE","POTENTIAL TOP","DISTRIBUTION"):
+                row["Status"]=row["Lifecycle"]
+            elif row["Lifecycle"]=="WATCH SHORT" and row["Status"]!="SHORT CANDIDATE": row["Status"]="WATCH SHORT"
             if len(h)<60: raise ValueError("Insufficient 4H history")
             row["10d peak"]=h.high.tail(60).max()
             row["10d drawdown %"]=round(100*(1-h.close.iloc[-1]/row["10d peak"]),2)
@@ -95,7 +131,7 @@ def scan(pairs):
                 row["Funding %"]=float(funding["lastFundingRate"])*100
                 row["OI change %"]=100*(float(oi[-1]["sumOpenInterest"])/float(oi[-2]["sumOpenInterest"])-1)
                 row["Futures verified"]=True
-                if row["Status"]!="MOVE COMPLETED" and candidate.get("Status")=="SHORT CANDIDATE" and row["Status"] in ("WATCH SHORT","SHORT CANDIDATE") and row["Funding %"]>=-.05 and row["OI change %"]<=10:
+                if row["Lifecycle"]=="WATCH SHORT" and candidate.get("Status")=="SHORT CANDIDATE" and row["Status"] in ("WATCH SHORT","SHORT CANDIDATE") and row["Funding %"]>=-.05 and row["OI change %"]<=10:
                     row.update(candidate)
                     row["Structure timeframe"]="1H futures / 4H spot"
                 elif row["Status"]=="SHORT CANDIDATE": row["Status"]="WATCH SHORT"
@@ -148,7 +184,7 @@ def mover_worker(pairs):
     return MoverWorker()
 
 def render(pairs):
-    st.subheader("Mover Reversal Intelligence | Short only")
+    st.subheader("Smart Pump Lifecycle V2 | Short only")
     st.caption("Multi-exchange spot mover discovery; futures confirmation only when accessible. Closed UTC candles; heuristic structure research. No orders.")
     universe=tuple(dict.fromkeys(pairs))
     worker=mover_worker(universe)
@@ -166,9 +202,16 @@ def render(pairs):
         st.caption("Last completed scan: "+time.strftime("%Y-%m-%d %H:%M:%S UTC",time.gmtime(finished)))
         st.caption(f"Universe: {len(set(pairs))} | Unavailable daily data: {len(errors)} | Refresh: 5 minutes while page is open")
         if not rows.empty:
+            a,b,c,d=st.columns(4)
+            a.metric("Tracked movers",len(rows))
+            b.metric("Potential tops",int(rows.Status.isin(["POTENTIAL TOP","DISTRIBUTION"]).sum()))
+            c.metric("Watch short",int(rows.Status.eq("WATCH SHORT").sum()))
+            d.metric("Short candidates",int(rows.Status.eq("SHORT CANDIDATE").sum()))
             statuses=st.multiselect("Stage",sorted(rows.Status.unique()),key="mover_stage")
             view=rows[rows.Status.isin(statuses)] if statuses else rows
             st.dataframe(view.sort_values("Score",ascending=False) if "Score" in view else view,hide_index=True)
+            selected=st.selectbox("Inspect pump lifecycle",sorted(rows.Pair.unique()))
+            st.dataframe(rows[rows.Pair.eq(selected)].T.rename(columns={rows[rows.Pair.eq(selected)].index[0]:"Evidence"}))
             seen=st.session_state.setdefault("mover_seen",set())
             for _,r in rows.iterrows():
                 if r.Status in ("WATCH SHORT","SHORT CANDIDATE"):
