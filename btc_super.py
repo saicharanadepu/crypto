@@ -85,7 +85,7 @@ def render_super(d,cycle_table=None):
     if a.draw>.60 and a.mayer<1: phase="Deep bear / potential capitulation; bottom unconfirmed"
     report=pd.DataFrame({"Strategy":s.columns,"Signal":[("Unavailable" if pd.isna(x) else "Bullish" if x>0 else "Bearish" if x<0 else "Neutral") for x in s.iloc[-1]]})
     forecast=analogs(d,f); tests=reliability(d,s)
-    tabs=st.tabs(["Market cycle","Top & bottom","Probability intelligence","Strategy reliability","Research report","Reversal & Entry"])
+    tabs=st.tabs(["Market cycle","Top & bottom","Probability intelligence","Strategy reliability","Research report","Reversal & Entry","Historical Recovery Lab"])
     with tabs[0]:
         cols=st.columns(3)
         cols[0].metric("Daily close",f"${price:,.0f}")
@@ -140,3 +140,7 @@ def render_super(d,cycle_table=None):
         from btc_reversal import render as render_reversal
         if st.checkbox("Load intraday reversal analysis",key="btc_reversal_load"):
             render_reversal(d)
+
+    with tabs[6]:
+        from btc_recovery import render as render_recovery
+        render_recovery(d)
