@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m unittest test_btc_live_worker
+      - run: python -m unittest test_btc_live_worker test_institutional_v6
       - run: python btc_live_worker.py
       - run: |
           git config user.name "btc-live-scanner"
