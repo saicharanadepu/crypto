@@ -49,53 +49,75 @@ def setup(h):
 
 @st.cache_data(ttl=300,show_spinner=False)
 def scan(pairs):
-    info=api("/fapi/v1/exchangeInfo")
-    listed={x["symbol"] for x in info["symbols"] if x["status"]=="TRADING" and x["contractType"]=="PERPETUAL" and x["quoteAsset"]=="USDT"}
+    from providers import Router, AUTO
+    router=Router(AUTO)
+    errors=[]; history=[]; rows=[]; loaded={}
+    try:
+        info=api("/fapi/v1/exchangeInfo")
+        listed={x["symbol"] for x in info["symbols"] if x["status"]=="TRADING" and x["contractType"]=="PERPETUAL" and x["quoteAsset"]=="USDT"}
+        futures_error=""
+    except Exception as e:
+        listed=set()
+        futures_error=str(e)
     def daily(p):
-        if p not in listed: return p,None,"No verified Binance perpetual"
-        try: return p,candles(p,"1d",12),None
-        except Exception as e: return p,None,str(e)
-    with ThreadPoolExecutor(max_workers=4) as pool: results=list(pool.map(daily,pairs))
-    history=[]; errors=[]; rows=[]
-    for p,d,e in results:
-        if e: errors.append({"Pair":p,"Reason":e}); continue
-        if len(d)<2: errors.append({"Pair":p,"Reason":"Insufficient history"}); continue
-        for i in range(max(1,len(d)-10),len(d)):
-            history.append({"Pair":p,"Date":pd.to_datetime(d.time.iloc[i],unit="ms",utc=True).date().isoformat(),"Gain %":100*(d.close.iloc[i]/d.close.iloc[i-1]-1)})
+        try:
+            d,h,source,symbol,_=router.load(p)
+            return p,d,h,source,None
+        except Exception as e:
+            return p,None,None,None,str(e)
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for p,d,h,source,error in pool.map(daily,pairs):
+            if error:
+                errors.append({"Pair":p,"Reason":error})
+                continue
+            loaded[p]=(h,source)
+            for i in range(max(1,len(d)-10),len(d)):
+                history.append({"Pair":p,"Date":pd.to_datetime(d.time.iloc[i],unit="ms",utc=True).date().isoformat(),"Gain %":100*(d.close.iloc[i]/d.close.iloc[i-1]-1),"Source":source})
     hist=pd.DataFrame(history)
     if hist.empty: return pd.DataFrame(),hist,pd.DataFrame(errors)
     hist["Rank"]=hist.groupby("Date")["Gain %"].rank(method="min",ascending=False)
     movers=hist[(hist["Gain %"]>=20)|((hist.Rank<=20)&(hist["Gain %"]>0))]
     def detail(item):
         p,g=item
-        row={"Pair":p,"First mover":g.Date.min(),"Appearances":len(g),"Max daily gain %":round(g["Gain %"].max(),2)}
+        h,source=loaded[p]
+        row={"Pair":p,"First mover":g.Date.min(),"Appearances":len(g),"Max daily gain %":round(g["Gain %"].max(),2),"Source":source,"Structure timeframe":"4H spot","Futures verified":False,"Funding %":None,"OI change %":None}
         try:
-            h=candles(p,"1h",260)
             row.update(setup(h))
-            if len(h)<30: raise ValueError("Insufficient hourly history")
-            row["10d peak"]=h.high.tail(240).max()
+            if len(h)<60: raise ValueError("Insufficient 4H history")
+            row["10d peak"]=h.high.tail(60).max()
             row["10d drawdown %"]=round(100*(1-h.close.iloc[-1]/row["10d peak"]),2)
-            if row["10d drawdown %"]>=45:
-                row.update({"Status":"MOVE COMPLETED",**{k:None for k in ["Entry","SL","TP1","TP2","TP3"]}})
-            funding=api("/fapi/v1/premiumIndex",symbol=p)
-            row["Funding %"]=float(funding["lastFundingRate"])*100
-            oi=api("/futures/data/openInterestHist",symbol=p,period="1h",limit=2)
-            row["OI change %"]=100*(float(oi[-1]["sumOpenInterest"])/float(oi[-2]["sumOpenInterest"])-1)
-            if row["Status"]=="SHORT CANDIDATE" and (row["Funding %"]<-.05 or row["OI change %"]>10):
-                row.update({"Status":"WATCH SHORT",**{k:None for k in ["Entry","SL","TP1","TP2","TP3"]}})
+            if row["10d drawdown %"]>=45: row["Status"]="MOVE COMPLETED"
+            if p in listed:
+                f=candles(p,"1h",260)
+                candidate=setup(f)
+                funding=api("/fapi/v1/premiumIndex",symbol=p)
+                oi=api("/futures/data/openInterestHist",symbol=p,period="1h",limit=2)
+                row["Funding %"]=float(funding["lastFundingRate"])*100
+                row["OI change %"]=100*(float(oi[-1]["sumOpenInterest"])/float(oi[-2]["sumOpenInterest"])-1)
+                row["Futures verified"]=True
+                if row["Status"]!="MOVE COMPLETED" and candidate.get("Status")=="SHORT CANDIDATE" and row["Status"] in ("WATCH SHORT","SHORT CANDIDATE") and row["Funding %"]>=-.05 and row["OI change %"]<=10:
+                    row.update(candidate)
+                    row["Structure timeframe"]="1H futures / 4H spot"
+                elif row["Status"]=="SHORT CANDIDATE": row["Status"]="WATCH SHORT"
+            else:
+                row["Reason"]=futures_error or "No verified Binance perpetual"
         except Exception as e:
-            row.update({"Status":"DATA INCOMPLETE","Reason":str(e),**{k:None for k in ["Entry","SL","TP1","TP2","TP3"]}})
+            row["Reason"]=str(e)
+            row["Futures verified"]=False
+        if not row["Futures verified"] and row.get("Status")=="SHORT CANDIDATE": row["Status"]="WATCH SHORT"
+        if row.get("Status")!="SHORT CANDIDATE":
+            row.update({k:None for k in ["Entry","SL","TP1","TP2","TP3"]})
         return row
     with ThreadPoolExecutor(max_workers=4) as pool: rows=list(pool.map(detail,movers.groupby("Pair")))
     return pd.DataFrame(rows),movers,pd.DataFrame(errors)
 
 def render(pairs):
     st.subheader("Mover Reversal Intelligence | Short only")
-    st.caption("Binance USDT perpetuals; daily UTC mover history reconstructed from closed candles. Structure rules are heuristic, not validated SMC signals. No orders.")
+    st.caption("Multi-exchange spot mover discovery; futures confirmation only when accessible. Closed UTC candles; heuristic structure research. No orders.")
     @st.fragment(run_every=300)
     def panel():
         try: rows,hist,errors=scan(tuple(dict.fromkeys(pairs)))
-        except Exception as e: st.error("Futures data unavailable: "+str(e)); return
+        except Exception as e: st.error("Market data unavailable: "+str(e)); return
         st.caption(f"Universe: {len(set(pairs))} | Unavailable daily data: {len(errors)} | Refresh: 5 minutes while page is open")
         if not rows.empty:
             statuses=st.multiselect("Stage",sorted(rows.Status.unique()),key="mover_stage")
