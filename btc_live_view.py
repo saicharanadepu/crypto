@@ -4,7 +4,7 @@ from datetime import datetime
 import streamlit as st
 
 def render():
-    st.subheader("BTC Live Intelligence V5.2 — Swing Intelligence")
+    st.subheader("BTC Live Intelligence V6 — Institutional Swing Intelligence")
     p=Path("data/btc_live.json")
     if not p.exists(): st.info("Awaiting first background scan.");return
     try:
@@ -22,7 +22,11 @@ def render():
             a.metric("BTC live price",f"${v['live_price']:,.2f}")
             b.metric("Support",f"${v['support']:,.2f}",help="Lowest low of prior 20 completed four-hour candles.")
             c.metric("Resistance",f"${v['resistance']:,.2f}",help="Highest high of prior 20 completed four-hour candles.")
-            st.write("**"+d["scenario"]+"**")
+            from institutional_v6 import assess
+            decision=assess(w)
+            st.write("**"+decision["state"]+"**")
+            st.caption(decision["reason"])
+            if decision.get("missing"): st.warning("Missing evidence: "+", ".join(decision["missing"]))
             st.table([{"Timeframe":k,"Trend":f["trend"],"Support":f["support"],"Resistance":f["resistance"]} for k,f in v["frames"].items()])
             st.write("Swing watch requires daily, 4H and 1H trend alignment using 20/50-period averages. Not a confirmed entry; retest and cross-market confirmation remain separate.")
             if d.get("new_alert"): st.info("New swing alignment state in latest scan.")
