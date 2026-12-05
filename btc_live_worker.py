@@ -6,16 +6,32 @@ def get(url):
     with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"CryptoResearch/5.1"}),timeout=15) as r:
         return json.load(r)
 
+def structure(rows, step, now):
+    rows=sorted({int(r["timestamp"]):r for r in rows if int(r["timestamp"])+step<=now}.values(),key=lambda r:int(r["timestamp"]))
+    if len(rows)<51 or not 0<=now-int(rows[-1]["timestamp"])-step<=step+900: raise ValueError("Insufficient or stale candles")
+    if any(int(b["timestamp"])-int(a["timestamp"])!=step for a,b in zip(rows,rows[1:])): raise ValueError("Candle gap")
+    for r in rows:
+        o,h,l,c=(float(r[k]) for k in ("open","high","low","close"))
+        if not all(math.isfinite(v) and v>0 for v in (o,h,l,c)) or not l<=min(o,c)<=max(o,c)<=h: raise ValueError("Invalid OHLC")
+    p=float(rows[-1]["close"]); prior=rows[-21:-1]
+    lo=min(float(r["low"]) for r in prior); hi=max(float(r["high"]) for r in prior)
+    closes=[float(r["close"]) for r in rows]
+    fast=statistics.mean(closes[-20:]); slow=statistics.mean(closes[-50:])
+    return {"close":p,"support":lo,"resistance":hi,"trend":"bullish" if p>fast>slow else "bearish" if p<fast<slow else "mixed","state":"breakout" if p>hi else "breakdown" if p<lo else "range","candle_end":int(rows[-1]["timestamp"])+step}
+
 def technical():
     now=int(time.time())
-    rows=get("https://www.bitstamp.net/api/v2/ohlc/btcusd/?step=300&limit=100")["data"]["ohlc"]
-    rows=sorted({int(r["timestamp"]):r for r in rows if int(r["timestamp"])+300<=now}.values(),key=lambda r:int(r["timestamp"]))
-    if len(rows)<31 or now-int(rows[-1]["timestamp"])-300>900: raise ValueError("Insufficient or stale candles")
-    if any(int(b["timestamp"])-int(a["timestamp"])!=300 for a,b in zip(rows,rows[1:])): raise ValueError("Candle gap")
-    p=float(rows[-1]["close"]); prior=rows[-31:-1]
-    lo=min(float(r["low"]) for r in prior); hi=max(float(r["high"]) for r in prior)
-    if not all(math.isfinite(v) and v>0 for v in (p,lo,hi)): raise ValueError("Invalid price")
-    return {"close":p,"support":lo,"resistance":hi,"state":"breakout" if p>hi else "breakdown" if p<lo else "range","candle_end":int(rows[-1]["timestamp"])+300}
+    frames={"1H":3600,"4H":14400,"Daily":86400}
+    def load(item):
+        name,step=item
+        rows=get(f"https://www.bitstamp.net/api/v2/ohlc/btcusd/?step={step}&limit=100")["data"]["ohlc"]
+        return name,structure(rows,step,now)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+        f=dict(pool.map(load,frames.items()))
+    ticker=get("https://www.bitstamp.net/api/v2/ticker/btcusd/")
+    price=float(ticker["last"]); stamp=int(ticker["timestamp"])
+    if not math.isfinite(price) or price<=0 or not -60<=now-stamp<=900: raise ValueError("Invalid or stale ticker")
+    return {**f["4H"],"live_price":price,"source_time":stamp,"frames":f,"model":"swing_v52"}
 
 def dominance():
     d=get("https://api.coingecko.com/api/v3/global")["data"]
@@ -59,14 +75,19 @@ def collect():
 def scenario(workers):
     t=workers.get("technical",{})
     if t.get("status")!="ok": return "Unavailable"
-    return {"breakout":"Bullish breakout watch","breakdown":"Bearish breakdown watch","range":"Range / consolidation"}[t["data"]["state"]]
+    f=t["data"].get("frames",{})
+    if not all(k in f for k in ("Daily","4H","1H")): return "Unavailable"
+    d,h,e=(f[k] for k in ("Daily","4H","1H"))
+    if d["trend"]==h["trend"]=="bullish" and e["trend"]=="bullish": return "Bullish swing watch"
+    if d["trend"]==h["trend"]=="bearish" and e["trend"]=="bearish": return "Bearish swing risk"
+    return "Mixed / wait for alignment"
 
 def main():
     path=pathlib.Path("data/btc_live.json");path.parent.mkdir(exist_ok=True)
     old=json.loads(path.read_text()) if path.exists() else {}
     w=collect(); state=scenario(w)
     stamp=datetime.now(timezone.utc).isoformat()
-    alert=state!=old.get("scenario") and state not in ("Unavailable","Range / consolidation")
+    alert=state!=old.get("scenario") and state not in ("Unavailable","Mixed / wait for alignment")
     result={"generated_at":stamp,"workers":w,"scenario":state,"new_alert":alert,"news":{"status":"not configured"}}
     tmp=path.with_suffix(".tmp");tmp.write_text(json.dumps(result,indent=2,allow_nan=False));tmp.replace(path)
 if __name__=="__main__":main()
