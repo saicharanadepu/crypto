@@ -19,6 +19,24 @@ def daily(s):
     s.index=pd.to_datetime(s.index,utc=True).tz_localize(None).normalize()
     return s.groupby(level=0).last().sort_index()
 
+@st.cache_data(ttl=900,show_spinner=False)
+def live_dominance():
+    errors=[]
+    for provider in ("CoinGecko","CoinPaprika"):
+        try:
+            if provider=="CoinGecko":
+                r=requests.get("https://api.coingecko.com/api/v3/global",timeout=12); r.raise_for_status()
+                a=r.json()["data"]; u=float(a["market_cap_percentage"]["usdt"]); b=float(a["market_cap_percentage"]["btc"]); stamp=pd.to_datetime(a["updated_at"],unit="s",utc=True)
+            else:
+                r=requests.get("https://api.coinpaprika.com/v1/global",timeout=12); r.raise_for_status(); a=r.json()
+                r=requests.get("https://api.coinpaprika.com/v1/tickers/usdt-tether",timeout=12); r.raise_for_status(); t=r.json()
+                u=100*float(t["quotes"]["USD"]["market_cap"])/float(a["market_cap_usd"]); b=float(a["bitcoin_dominance_percentage"]); stamp=min(pd.to_datetime(a["last_updated"],unit="s",utc=True),pd.to_datetime(t["last_updated"],utc=True))
+            if not (0<u<100 and 0<b<100 and u+b<=100): raise ValueError("Invalid dominance")
+            if abs((pd.Timestamp.now(tz="UTC")-stamp).total_seconds())>86400: raise ValueError("Stale snapshot")
+            return u,b,stamp,provider
+        except Exception as e: errors.append(provider+": "+str(e))
+    raise ValueError("; ".join(errors))
+
 def render(d):
     st.subheader("Cross-Market Super Intelligence V4")
     st.caption("Compare Bitcoin with stablecoin liquidity. Supply growth is not proof of buying demand.")
@@ -55,12 +73,16 @@ def render(d):
         if k not in ("BTC","BTC drawdown"): y[k]=x[k].shift(1)
     p=y.BTC; u=y["USDT.D"]; liq=y["Stablecoin supply"]; fg=y["Fear & Greed"]
     change=y.pct_change(30,fill_method=None)
-    cols=st.columns(3)
-    for col,k in zip(cols,["USDT supply","USDC supply","USDT.D"]):
-        v=x[k].iloc[-1]
+    live=None
+    try: live=live_dominance()
+    except Exception as e: st.warning("Live dominance unavailable: "+str(e))
+    cols=st.columns(4)
+    for col,k in zip(cols,["USDT supply","USDC supply","USDT.D","BTC.D"]):
+        v=(live[0] if k=="USDT.D" else live[1]) if live is not None and k in ("USDT.D","BTC.D") else x[k].iloc[-1]
         col.metric(k,("Unavailable" if pd.isna(v) else f"{v:.2f}%" if k.endswith(".D") else f"${v/1e9:.2f}B"),help="Dominance is share of total crypto market cap; supply is circulating units.")
+    if live is not None: st.caption(f"Live dominance: {live[3]} | {live[2]} UTC. Snapshot is not inserted into historical backtests.")
     b=change.BTC.iloc[-1]; l=change["Stablecoin supply"].iloc[-1]; t=change["USDT.D"].iloc[-1]
-    regime="Insufficient cross-market data" if any(pd.isna(v) for v in (b,l,t)) else "Expansion candidate" if b>0 and l>0 and t<0 else "Defensive contraction candidate" if b<0 and t>0 else "Mixed / transition"
+    regime=("Partial assessment: BTC "+("rising" if b>0 else "falling" if b<0 else "flat")+"; stablecoin supply "+("expanding" if l>0 else "contracting" if l<0 else "flat")+"; historical dominance missing") if pd.isna(t) and pd.notna(b) and pd.notna(l) else "Insufficient cross-market data" if any(pd.isna(v) for v in (b,l,t)) else "Expansion candidate" if b>0 and l>0 and t<0 else "Defensive contraction candidate" if b<0 and t>0 else "Mixed / transition"
     st.write("**Market condition:** "+regime)
     days=st.selectbox("Cross-market chart history",[90,365,730,2000],index=1,key="cross_v4_days")
     keys=[k for k in ["BTC","USDT.D","BTC.D","USDT supply","USDC supply","Fear & Greed"] if x[k].notna().any()]
