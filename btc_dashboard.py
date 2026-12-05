@@ -6,13 +6,58 @@ import plotly.graph_objects as go
 
 @st.cache_data(ttl=900,show_spinner=False)
 def sentiment():
-    r=requests.get("https://api.alternative.me/fng/",params={"limit":365,"format":"json"},timeout=12)
+    r=requests.get("https://api.alternative.me/fng/",params={"limit":0,"format":"json"},timeout=12)
     r.raise_for_status()
     x=pd.DataFrame(r.json()["data"])
     x["value"]=pd.to_numeric(x.value,errors="raise")
     x["date"]=pd.to_datetime(pd.to_numeric(x.timestamp),unit="s",utc=True)
     if x.empty or not x.value.between(0,100).all(): raise ValueError("Invalid sentiment data")
     return x.sort_values("date").drop_duplicates("date")
+
+def extreme_history(x,d):
+    q=x.copy()
+    q["day"]=q.date.dt.tz_convert("UTC").dt.tz_localize(None).dt.normalize()
+    q["kind"]=q.value_classification.str.strip().str.lower()
+    q["group"]=(q.kind.ne(q.kind.shift())|q.day.diff().ne(pd.Timedelta(days=1))).cumsum()
+    prices=d.close.copy()
+    prices.index=pd.to_datetime(prices.index,utc=True).tz_localize(None).normalize()
+    rows=[]
+    for _,g in q.groupby("group"):
+        kind=g.kind.iloc[0]
+        if kind not in ("extreme fear","extreme greed"): continue
+        start,end=g.day.iloc[0],g.day.iloc[-1]
+        extreme=g.loc[g.value.idxmin() if kind=="extreme fear" else g.value.idxmax()]
+        active=end==q.day.iloc[-1]
+        base=prices.get(start,float("nan"))
+        row={"Sentiment":kind.title(),"Start":start.date(),"Last reading":end.date(),"Days":len(g),"Extreme score":int(extreme.value),"Extreme date":extreme.day.date(),"BTC at start":base,"BTC at extreme":prices.get(extreme.day,float("nan")),"Status":"Latest / ongoing as of feed" if active else "Ended or interrupted"}
+        for h in (7,30,90,180):
+            future=prices.get(start+pd.Timedelta(days=h),float("nan"))
+            row[f"{h}D return %"]=100*(future/base-1) if pd.notna(base) and base>0 else float("nan")
+        rows.append(row)
+    st.subheader("Historical extreme fear & greed")
+    st.caption("Provider classifications; consecutive calendar days grouped. Returns measured from the first day's BTC close, not a hindsight-selected extreme. Missing or immature returns remain blank. Same-day close is a descriptive reference, not a tested execution price.")
+    if not rows:
+        st.info("No extreme events in available history."); return
+    table=pd.DataFrame(rows).sort_values("Start",ascending=False)
+    cols=st.columns(2)
+    for col,kind in zip(cols,("Extreme Fear","Extreme Greed")):
+        subset=table[table.Sentiment.eq(kind)]
+        if len(subset):
+            a=subset.iloc[0]
+            col.metric("Last "+kind,str(a["Last reading"]),help="Most recent observed day with this provider classification.")
+            col.caption(f"Episode extreme: {a['Extreme score']} | {a['Days']} observed days")
+    choice=st.selectbox("Historical events",["Both","Extreme Fear","Extreme Greed"],key="btc_extreme_filter")
+    view=table if choice=="Both" else table[table.Sentiment.eq(choice)]
+    st.dataframe(view,hide_index=True,column_config={k:st.column_config.NumberColumn(k,format="%.2f") for k in ["BTC at start","BTC at extreme","7D return %","30D return %","90D return %","180D return %"]})
+    summary=[]
+    for kind,g in table.groupby("Sentiment"):
+        for h in (7,30,90,180):
+            v=g[f"{h}D return %"].dropna()
+            summary.append({"Sentiment":kind,"Horizon days":h,"Completed observations":len(v),"Median return %":v.median() if len(v) else None,"Positive returns %":100*(v>0).mean() if len(v) else None})
+    with st.expander("Compare historical reactions"):
+        st.dataframe(pd.DataFrame(summary),hide_index=True)
+        st.caption("Descriptive frequencies only; event return windows can overlap. Small samples and market regimes limit inference.")
+    st.download_button("Download sentiment events",table.to_csv(index=False),"btc_sentiment_events.csv","text/csv",key="btc_extreme_csv")
 
 def render(d,f,s):
     st.subheader("Bitcoin Market Intelligence Dashboard")
@@ -48,6 +93,8 @@ def render(d,f,s):
             fig.update_yaxes(range=[0,100]); fig.add_hline(y=25,line_dash="dot"); fig.add_hline(y=75,line_dash="dot")
             fig.update_layout(height=320,title="Historical Fear & Greed")
             st.plotly_chart(fig,use_container_width=True)
+    if x is not None:
+        extreme_history(x,d)
     with st.expander("Learn: how to interpret Fear & Greed"):
         st.write("0–24: extreme fear; 25–44: fear; 45–54: mixed; 55–74: greed; 75–100: extreme greed (illustrative dashboard bands; provider classification may differ). Rising sentiment can accompany recovery or overheating. Falling sentiment can accompany a correction or capitulation. Extreme fear can persist for months; extreme greed can persist during a bull market. Compare sentiment with price structure and valuation before drawing conclusions.")
     st.markdown("[Sentiment source and methodology](https://alternative.me/crypto/fear-and-greed-index/)")
