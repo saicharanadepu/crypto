@@ -4,7 +4,7 @@ from datetime import datetime
 import streamlit as st
 
 def render():
-    st.subheader("BTC Live Intelligence V5.1")
+    st.subheader("BTC Live Intelligence V5.2 — Swing Intelligence")
     p=Path("data/btc_live.json")
     if not p.exists(): st.info("Awaiting first background scan.");return
     try:
@@ -17,14 +17,15 @@ def render():
                 v=r["data"]; stamp=v.get("source_time",v.get("candle_end",0))
                 if not -60<=time.time()-stamp<=r["max_age"]: w[name]={"status":"stale"}
         t=w.get("technical",{})
-        if t.get("status")=="ok":
+        if t.get("status")=="ok" and t["data"].get("model")=="swing_v52":
             v=t["data"]; a,b,c=st.columns(3)
-            a.metric("BTC closed price",f"${v['close']:,.2f}")
-            b.metric("Support",f"${v['support']:,.2f}",help="Lowest low of prior 30 completed five-minute candles.")
-            c.metric("Resistance",f"${v['resistance']:,.2f}",help="Highest high of prior 30 completed five-minute candles.")
+            a.metric("BTC live price",f"${v['live_price']:,.2f}")
+            b.metric("Support",f"${v['support']:,.2f}",help="Lowest low of prior 20 completed four-hour candles.")
+            c.metric("Resistance",f"${v['resistance']:,.2f}",help="Highest high of prior 20 completed four-hour candles.")
             st.write("**"+d["scenario"]+"**")
-            st.write("Bullish: close above resistance; bearish: close below support; otherwise range. Retest and higher timeframe confirmation required.")
-            if d.get("new_alert"): st.info("New breakout/breakdown state in latest scan.")
+            st.table([{"Timeframe":k,"Trend":f["trend"],"Support":f["support"],"Resistance":f["resistance"]} for k,f in v["frames"].items()])
+            st.write("Swing watch requires daily, 4H and 1H trend alignment using 20/50-period averages. Not a confirmed entry; retest and cross-market confirmation remain separate.")
+            if d.get("new_alert"): st.info("New swing alignment state in latest scan.")
         else: st.warning("Technical scenario unavailable.")
         st.caption("BTC dominance falling alone does not confirm altcoin rotation. Historical dominance and altcoin breadth are required.")
         for name,r in w.items():
