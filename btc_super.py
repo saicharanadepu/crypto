@@ -79,6 +79,8 @@ def network():
     return x
 
 def render_super(d,cycle_table=None):
+    from btc_live_view import render as render_live
+    render_live()
     import plotly.graph_objects as go
     from btc_dashboard import render as render_dashboard
     st.header("Bitcoin Cycle Research Center")
