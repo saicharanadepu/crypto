@@ -1,0 +1,90 @@
+{
+  "generated_at": "2026-12-05T08:52:19.368733+00:00",
+  "workers": {
+    "liquidity": {
+      "status": "ok",
+      "data": {
+        "stablecoin_supply_usd": 279470812291.13,
+        "source_time": 1796428800
+      },
+      "max_age": 172800
+    },
+    "dominance": {
+      "status": "ok",
+      "data": {
+        "btc_d": 54.42985323441821,
+        "usdt_d": 10.328521338120916,
+        "total_usd": 1667113838590.1453,
+        "source_time": 1796460230
+      },
+      "max_age": 1800
+    },
+    "derivatives": {
+      "status": "ok",
+      "data": {
+        "funding_rate": -2.94203593623e-05,
+        "open_interest_contracts": 3365534.47000001,
+        "source_time": 1796460738
+      },
+      "max_age": 900
+    },
+    "sentiment": {
+      "status": "ok",
+      "data": {
+        "score": 9,
+        "classification": "Extreme Fear",
+        "source_time": 1796428800,
+        "current_fear_days": 23,
+        "completed_fear_episodes": 129,
+        "median_completed_days": 2
+      },
+      "max_age": 172800
+    },
+    "technical": {
+      "status": "ok",
+      "data": {
+        "close": 44793.32,
+        "support": 41666.0,
+        "resistance": 60674.99,
+        "trend": "bearish",
+        "state": "range",
+        "candle_end": 1796457600,
+        "live_price": 45082.26,
+        "source_time": 1796460738,
+        "frames": {
+          "1H": {
+            "close": 44793.32,
+            "support": 41666.0,
+            "resistance": 52750.0,
+            "trend": "bearish",
+            "state": "range",
+            "candle_end": 1796457600
+          },
+          "4H": {
+            "close": 44793.32,
+            "support": 41666.0,
+            "resistance": 60674.99,
+            "trend": "bearish",
+            "state": "range",
+            "candle_end": 1796457600
+          },
+          "Daily": {
+            "close": 45413.76,
+            "support": 50713.05,
+            "resistance": 68369.93,
+            "trend": "bearish",
+            "state": "breakdown",
+            "candle_end": 1796428800
+          }
+        },
+        "model": "swing_v52"
+      },
+      "max_age": 900
+    }
+  },
+  "scenario": "Bearish swing risk",
+  "new_alert": true,
+  "news": {
+    "status": "not configured"
+  }
+}
