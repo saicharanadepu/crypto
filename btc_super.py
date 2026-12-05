@@ -79,76 +79,67 @@ def network():
     return x
 
 def render_super(d,cycle_table=None):
-    st.header("BTC Macro & Cycle Intelligence V2")
-    f,s=features(d); a=f.iloc[-1]; price=float(d.close.iloc[-1]); peak=float(d.high.max())
-    phase="Bear regime" if a.mayer<1 else "Above long-term trend"
-    if a.draw>.60 and a.mayer<1: phase="Deep bear / potential capitulation; bottom unconfirmed"
-    report=pd.DataFrame({"Strategy":s.columns,"Signal":[("Unavailable" if pd.isna(x) else "Bullish" if x>0 else "Bearish" if x<0 else "Neutral") for x in s.iloc[-1]]})
-    forecast=analogs(d,f); tests=reliability(d,s)
+    import plotly.graph_objects as go
     from btc_dashboard import render as render_dashboard
+    st.header("Bitcoin Cycle Research Center")
+    f,s=features(d); a=f.iloc[-1]; price=float(d.close.iloc[-1])
+    dates=pd.to_datetime(["2012-11-28","2016-07-09","2020-05-11","2024-04-20"])
+    now=d.index[-1]; current=d.loc[dates[-1]:]
+    if current.empty:
+        st.warning("Current cycle history unavailable"); return
+    peak_date=current.close.idxmax(); peak=float(current.close.max())
+    draw=1-price/peak; age=(now-peak_date).days
+    history=[]; overlay={}; peak_overlay={}
+    for i,start in enumerate(dates):
+        end=dates[i+1] if i+1<len(dates) else None
+        w=d.loc[start:] if end is None else d[(d.index>=start)&(d.index<end)]
+        if w.empty or w.index[0]!=start: continue
+        p=w.close.idxmax(); b=w.loc[p:].close.idxmin()
+        complete=end is not None and now>=end
+        history.append({"Cycle":str(start.year),"Peak date":p,"Low date":b,"Peak":w.close.loc[p],"Low":w.close.loc[b],"Drawdown":1-w.close.loc[b]/w.close.loc[p],"Halving to peak":(p-start).days,"Peak to low":(b-p).days,"Complete":complete})
+        overlay[str(start.year)]=pd.Series(w.close.to_numpy()/w.close.iloc[0],index=(w.index-start).days)
+        after=w.loc[p:]; peak_overlay[str(start.year)]=pd.Series(after.close.to_numpy()/w.close.loc[p],index=(after.index-p).days)
+    hist=pd.DataFrame(history); done=hist[hist.Complete] if len(hist) else hist
+    phase="Below 200-day trend; recovery unconfirmed" if a.mayer<1 else "Above 200-day trend; macro reversal not established"
+    st.write("**Current assessment:** "+phase)
+    cols=st.columns(3)
+    cols[0].metric("Days since halving",(now-dates[-1]).days)
+    cols[1].metric("Days since observed peak",age)
+    cols[2].metric("Close-to-close drawdown",f"{draw:.1%}")
+    if len(done):
+        lo=int(done["Peak to low"].min()); hi=int(done["Peak to low"].max())
+        st.info(f"Historical bottom timing reference: {(peak_date+pd.Timedelta(days=lo)).date()} to {(peak_date+pd.Timedelta(days=hi)).date()} ({len(done)} completed cycles). "+("Window has passed; timing does not confirm a bottom." if age>hi else "Timing is context, not a signal."))
     render_dashboard(d,f,s)
-    tabs=st.tabs(["Market cycle","Top & bottom","Probability intelligence","Strategy reliability","Research report","Reversal & Entry","Super Cycle V3","Recovery Benchmarks"])
-    with tabs[0]:
-        cols=st.columns(3)
-        cols[0].metric("Daily close",f"${price:,.0f}")
-        cols[1].metric("Observed ATH",f"${peak:,.0f}")
-        cols[2].metric("ATH drawdown",f"{a.draw:.1%}")
-        st.write("**Cycle assessment:** "+phase)
-        import plotly.express as px
-        st.plotly_chart(px.line(d,x=d.index,y="close",log_y=True,labels={"close":"BTC USD","index":"Date"}),use_container_width=True)
-        if cycle_table is not None: st.dataframe(cycle_table,hide_index=True)
-        overlay={}
-        dates=["2012-11-28","2016-07-09","2020-05-11","2024-04-20"]
-        for i,start in enumerate(dates):
-            end=dates[i+1] if i+1<len(dates) else None
-            w=d.loc[start:] if end is None else d[(d.index>=start)&(d.index<end)]
-            if len(w) and w.index[0]==pd.Timestamp(start):
-                overlay[start[:4]]=pd.Series(w.close.to_numpy()/w.close.iloc[0],index=(w.index-pd.Timestamp(start)).days)
-        if overlay: st.line_chart(pd.DataFrame(overlay))
-        st.caption("Cycle overlay normalized to halving-day close. Current cycle is incomplete.")
-    with tabs[1]:
-        st.subheader("Downside and Fibonacci scenarios")
-        st.dataframe(pd.DataFrame([{"ATH decline %":100*z,"Price":peak*(1-z),"Return from current %":100*(peak*(1-z)/price-1)} for z in (.60,.65,.70,.725,.75,.80,.85)]),hide_index=True)
-        prior=d.loc["2022-11-01":"2023-01-01"]
-        if len(prior):
-            low=float(prior.low.min())
-            st.dataframe(pd.DataFrame([{"Retracement":z,"Price":peak-z*(peak-low)} for z in (.382,.5,.618,.705,.786,.82,.886,1)]),hide_index=True)
-        st.dataframe(report,hide_index=True)
-        st.caption("Valuation evidence is not reversal confirmation. Structure and divergence are explicit proxies.")
-        try:
-            x=network(); last=x.iloc[-1]
-            st.write({"Date":last["time"],"MVRV":last["MVRV"],"Realized price":last["Realized price"],"Hash rate":last["HashRate"],"Difficulty":last["DiffMean"]})
-            st.line_chart(x.set_index("time")[["MVRV"]])
-        except Exception as e: st.warning("Coin Metrics data unavailable: "+str(e))
-    with tabs[2]:
+    section=st.radio("Research view",["Cycle outlook","Entry & exit","Strategy lab"],horizontal=True,key="btc_clean_view")
+    if section=="Cycle outlook":
+        st.subheader("Compare historical cycles")
+        mode=st.radio("Align chart by",["Halving","Cycle peak"],horizontal=True)
+        fig=go.Figure()
+        for name,v in (overlay if mode=="Halving" else peak_overlay).items():
+            fig.add_scatter(x=v.index,y=v.values,name=name)
+        fig.update_layout(yaxis_type="log",xaxis_title="Days from anchor",yaxis_title="Price multiple",height=420)
+        st.plotly_chart(fig,use_container_width=True)
+        st.dataframe(hist,hide_index=True)
+        st.caption("Daily closes; incomplete cycle low is provisional. Peak alignment is retrospective.")
+        st.subheader("What could happen next?")
+        levels=[.50,.60,.65,.70,.75,.80,.85]
+        st.dataframe(pd.DataFrame([{"ATH drawdown":z,"Scenario price":peak*(1-z),"Change from latest":peak*(1-z)/price-1} for z in levels]),hide_index=True)
+        st.caption("Conditional stress scenarios, not forecasts or support guarantees.")
+        forecast=analogs(d,f)
         st.dataframe(forecast,hide_index=True)
-        st.caption("30/90/180/365-day historical analog quantiles and frequencies. Minimum ten nonoverlapping observations; not calibrated forecasts.")
-        st.download_button("Download horizon research CSV",forecast.to_csv(index=False),"btc_horizons.csv","text/csv")
-    with tabs[3]:
-        horizon=st.selectbox("Evaluation horizon",[30,90,180,365])
-        st.dataframe(tests[tests.Days.eq(horizon)],hide_index=True)
-        st.caption("Final 30% chronological holdout, nonoverlapping signals, gross directional returns only; no fees or funding. Not independently validated.")
-        st.download_button("Download historical reliability CSV",tests.to_csv(index=False),"btc_reliability.csv","text/csv")
-    with tabs[4]:
-        st.write("**Market regime:** "+phase)
-        st.write("**Bottom confirmation:** not established by valuation or halving timing alone.")
-        st.write("**Invalidation:** a new low invalidates a proposed bottom; a sustained recovery requires confirmed higher highs and higher lows.")
-        st.dataframe(report,hide_index=True)
-        pending=["MVRV Z-score","NUPL","SOPR","RHODL","Reserve Risk","LTH MVRV","Puell Multiple","Hash Ribbons","Miner reserves","Mining cost","Funding","Open interest","Liquidation clusters","Futures basis","Options skew","Global M2","DXY","Fed policy","ETF flows","Stablecoin supply","Power-law regression","Elliott Wave","Full SMC","Monte Carlo","Calibrated ensemble"]
-        with st.expander("Research coverage and unavailable strategies"):
-            st.dataframe(pd.DataFrame({"Research strategy":pending,"Status":"Not implemented / verified data required"}),hide_index=True)
-        st.download_button("Download strategy report CSV",report.to_csv(index=False),"btc_strategy_report.csv","text/csv")
-
-    with tabs[5]:
+        st.caption("Historical analogs: 30/90/180/365 days. Fewer than ten matches: withheld.")
+        st.write("**Recovery scenario:** sustained reclaim of long-term trend and resistance. **Downside scenario:** renewed breakdown below prior 20-day support. **Range scenario:** neither condition persists.")
+        st.write(f"20-day support: ${d.low.shift(1).rolling(20).min().iloc[-1]:,.0f} | resistance: ${d.high.shift(1).rolling(20).max().iloc[-1]:,.0f}")
+        st.markdown("[Wells Fargo cycle research](https://www.wellsfargoadvisors.com/research-analysis/reports/digital-assets/bitcoin-halving-cycle.htm) · [Glassnode halving comparison](https://studio.glassnode.com/charts/197cb424-ca19-4fc4-65d7-e4eec0ef7665) · [Galaxy cycle research](https://www.galaxy.com/insights/research/bitcoin-four-year-cycle-where-is-the-bottom)")
+    elif section=="Entry & exit":
+        st.write("Macro timing alone does not confirm a reversal.")
         from btc_reversal import render as render_reversal
-        if st.checkbox("Load intraday reversal analysis",key="btc_reversal_load"):
-            render_reversal(d)
-
-    with tabs[7]:
-        from btc_recovery import render as render_recovery
-        render_recovery(d)
-
-    with tabs[6]:
+        render_reversal(d)
+    else:
         from btc_cycle_v3 import render as render_cycle_v3
-        if st.checkbox("Load on-chain cycle tournament",key="btc_v3_load"):
-            render_cycle_v3(d,cycle_table)
+        render_cycle_v3(d,cycle_table)
+        with st.expander("Historical recovery benchmarks"):
+            from btc_recovery import render as render_recovery
+            render_recovery(d)
+        with st.expander("Technical reliability"):
+            st.dataframe(reliability(d,s),hide_index=True)
