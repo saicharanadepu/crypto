@@ -37,8 +37,71 @@ def live_dominance():
         except Exception as e: errors.append(provider+": "+str(e))
     raise ValueError("; ".join(errors))
 
+def visual_widgets(x,live):
+    st.subheader("Liquidity and dominance monitor")
+    cols=st.columns(2)
+    for i,k in enumerate(["USDT supply","USDC supply","USDT.D","BTC.D"]):
+        with cols[i%2]:
+            h=x[k].dropna()
+            dom=k.endswith(".D")
+            v=live[0 if k=="USDT.D" else 1] if dom and live is not None else (h.iloc[-1] if len(h) else np.nan)
+            fmt=lambda a: f"{a:.2f}%" if dom else f"${a/1e9:.2f}B"
+            st.metric(k,fmt(v) if pd.notna(v) else "Unavailable",help="Share of total crypto capitalization, not cash flows." if dom else "Circulating dollar-linked token units, not proof of BTC purchases.")
+            if len(h):
+                st.caption("Historical data through "+str(h.index[-1].date()))
+                fig=go.Figure(go.Scatter(x=h.tail(90).index,y=h.tail(90),mode="lines",fill="tozeroy",hovertemplate="%{x|%Y-%m-%d}: %{y:,.2f}<extra></extra>"))
+                fig.update_layout(height=130,margin=dict(l=5,r=5,t=5,b=5),xaxis_visible=False,yaxis_visible=False)
+                st.plotly_chart(fig,use_container_width=True,key="v41_spark_"+k)
+                prior=h.get(h.index[-1]-pd.Timedelta(days=30),np.nan)
+                if pd.notna(prior) and prior>0:
+                    st.caption(f"Historical 30-day change: {h.iloc[-1]-prior:+.2f} percentage points" if dom else f"Historical 30-day growth: {h.iloc[-1]/prior-1:+.2%}")
+                if len(h)>=90:
+                    # Use historical observation only, not a potentially different provider snapshot.
+                    rank=100*(h<=h.iloc[-1]).mean()
+                    g=go.Figure(go.Indicator(mode="gauge+number",value=rank,number={"suffix":"%"},title={"text":"Historical percentile"},gauge={"axis":{"range":[0,100]}}))
+                    g.update_layout(height=175,margin=dict(l=20,r=20,t=40,b=10))
+                    st.plotly_chart(g,use_container_width=True,key="v41_rank_"+k)
+                    st.caption(f"Rank among {len(h)} available daily observations; not a reversal probability.")
+            else: st.caption("Historical series unavailable; no sparkline or percentile fabricated.")
+    p=x.BTC; u=x["USDT.D"]
+    peak=p.cummax().iloc[-1]; date=p.idxmax()
+    st.subheader("BTC record recovery tracker")
+    a,b,c=st.columns(3)
+    a.metric("Observed record close",f"${peak:,.0f}",help="Highest close in available history, not necessarily lifetime ATH.")
+    b.metric("Decline from record",f"{1-p.iloc[-1]/peak:.1%}")
+    c.metric("Gain needed to reclaim",f"{peak/p.iloc[-1]-1:.1%}")
+    st.caption(f"Record date: {date.date()} | {(p.index[-1]-date).days} days elapsed")
+    st.subheader("Divergence and reversal monitor")
+    low=p.shift(1).rolling(30).min(); high=p.shift(1).rolling(30).max()
+    uh=u.shift(1).rolling(30).max(); ul=u.shift(1).rolling(30).min()
+    valid=u.notna()&uh.notna()&ul.notna()&low.notna()&high.notna()
+    bottom=(p<low)&(u<uh)&valid; top=(p>high)&(u>ul)&valid
+    fig=make_subplots(rows=2,cols=1,shared_xaxes=True,subplot_titles=["BTC close","USDT dominance"])
+    fig.add_trace(go.Scatter(x=p.tail(365).index,y=p.tail(365),name="BTC"),row=1,col=1)
+    fig.add_trace(go.Scatter(x=u.tail(365).index,y=u.tail(365),name="USDT.D"),row=2,col=1)
+    for label,mask,color in [("Bottom proxy",bottom,"green"),("Top proxy",top,"red")]:
+        z=p.tail(365)[mask.reindex(p.tail(365).index)]
+        fig.add_trace(go.Scatter(x=z.index,y=z,mode="markers",name=label,marker={"color":color,"size":8}),row=1,col=1)
+    fig.update_layout(height=420,hovermode="x unified")
+    st.plotly_chart(fig,use_container_width=True,key="v41_div")
+    st.caption("30-day non-confirmation proxies, not confirmed swing divergence. Missing dominance prevents detection.")
+    fg=x["Fear & Greed"]; liq=x["Stablecoin supply"]
+    checks=[("Extreme fear",fg.iloc[-1],lambda v:v<25),("Deep record drawdown",1-p.iloc[-1]/peak,lambda v:v>.5),("Dominance falling over 7 days",u.diff(7).iloc[-1],lambda v:v<0),("BTC above prior 30-day resistance",p.iloc[-1]-high.iloc[-1],lambda v:v>0),("Stablecoin supply expanding over 30 days",liq.diff(30).iloc[-1],lambda v:v>0)]
+    for label,v,fn in checks: st.write(label+": "+("Unavailable" if pd.isna(v) else "Detected" if fn(v) else "Not detected"))
+    st.caption("Independent observations, not a validated entry rule or probability. Retest confirmation is not implemented here.")
+    rows=[]
+    for label,mask in [("Bottom proxy",bottom),("Top proxy",top)]:
+        mask=mask&~mask.shift(1,fill_value=False)
+        for h in (7,30,90,180):
+            future=p.reindex(p.index+pd.Timedelta(days=h)).to_numpy()
+            returns=pd.Series(future,index=p.index)/p-1
+            v=returns[mask].dropna()
+            rows.append({"Event":label,"Days":h,"Observations":len(v),"Median BTC return %":100*v.median() if len(v)>=10 else np.nan})
+    st.dataframe(pd.DataFrame(rows),hide_index=True)
+    st.caption("Descriptive same-close event comparison; overlapping horizons possible. Median withheld below ten observations.")
+
 def render(d):
-    st.subheader("Cross-Market Super Intelligence V4")
+    st.subheader("Cross-Market Visual Intelligence V4.1")
     st.caption("Compare Bitcoin with stablecoin liquidity. Supply growth is not proof of buying demand.")
     x=pd.DataFrame({"BTC":daily(d.close)})
     for name,asset in [("USDT supply",1),("USDC supply",2)]:
@@ -76,10 +139,7 @@ def render(d):
     live=None
     try: live=live_dominance()
     except Exception as e: st.warning("Live dominance unavailable: "+str(e))
-    cols=st.columns(4)
-    for col,k in zip(cols,["USDT supply","USDC supply","USDT.D","BTC.D"]):
-        v=(live[0] if k=="USDT.D" else live[1]) if live is not None and k in ("USDT.D","BTC.D") else x[k].iloc[-1]
-        col.metric(k,("Unavailable" if pd.isna(v) else f"{v:.2f}%" if k.endswith(".D") else f"${v/1e9:.2f}B"),help="Dominance is share of total crypto market cap; supply is circulating units.")
+    visual_widgets(x,live)
     if live is not None: st.caption(f"Live dominance: {live[3]} | {live[2]} UTC. Snapshot is not inserted into historical backtests.")
     b=change.BTC.iloc[-1]; l=change["Stablecoin supply"].iloc[-1]; t=change["USDT.D"].iloc[-1]
     regime=("Partial assessment: BTC "+("rising" if b>0 else "falling" if b<0 else "flat")+"; stablecoin supply "+("expanding" if l>0 else "contracting" if l<0 else "flat")+"; historical dominance missing") if pd.isna(t) and pd.notna(b) and pd.notna(l) else "Insufficient cross-market data" if any(pd.isna(v) for v in (b,l,t)) else "Expansion candidate" if b>0 and l>0 and t<0 else "Defensive contraction candidate" if b<0 and t>0 else "Mixed / transition"
