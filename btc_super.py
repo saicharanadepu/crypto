@@ -85,6 +85,8 @@ def render_super(d,cycle_table=None):
     if a.draw>.60 and a.mayer<1: phase="Deep bear / potential capitulation; bottom unconfirmed"
     report=pd.DataFrame({"Strategy":s.columns,"Signal":[("Unavailable" if pd.isna(x) else "Bullish" if x>0 else "Bearish" if x<0 else "Neutral") for x in s.iloc[-1]]})
     forecast=analogs(d,f); tests=reliability(d,s)
+    from btc_dashboard import render as render_dashboard
+    render_dashboard(d,f,s)
     tabs=st.tabs(["Market cycle","Top & bottom","Probability intelligence","Strategy reliability","Research report","Reversal & Entry","Super Cycle V3","Recovery Benchmarks"])
     with tabs[0]:
         cols=st.columns(3)
@@ -133,7 +135,8 @@ def render_super(d,cycle_table=None):
         st.write("**Invalidation:** a new low invalidates a proposed bottom; a sustained recovery requires confirmed higher highs and higher lows.")
         st.dataframe(report,hide_index=True)
         pending=["MVRV Z-score","NUPL","SOPR","RHODL","Reserve Risk","LTH MVRV","Puell Multiple","Hash Ribbons","Miner reserves","Mining cost","Funding","Open interest","Liquidation clusters","Futures basis","Options skew","Global M2","DXY","Fed policy","ETF flows","Stablecoin supply","Power-law regression","Elliott Wave","Full SMC","Monte Carlo","Calibrated ensemble"]
-        st.dataframe(pd.DataFrame({"Research strategy":pending,"Status":"Not implemented / verified data required"}),hide_index=True)
+        with st.expander("Research coverage and unavailable strategies"):
+            st.dataframe(pd.DataFrame({"Research strategy":pending,"Status":"Not implemented / verified data required"}),hide_index=True)
         st.download_button("Download strategy report CSV",report.to_csv(index=False),"btc_strategy_report.csv","text/csv")
 
     with tabs[5]:
