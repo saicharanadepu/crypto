@@ -260,14 +260,17 @@ from market_alerts import render_alerts
 render_alerts()
 with st.sidebar:
     st.markdown('<div class="brand-lockup"><div class="brand-symbol"><svg viewBox="0 0 32 32" width="30" height="30" fill="none" aria-hidden="true"><path d="M5 24V8M5 24H27M9 19L15 13L20 16L27 7M21 7H27V13" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><div class="brand-name">Crypto Wealth</div><div class="brand-subtitle">INTELLIGENCE 2029</div></div></div>',unsafe_allow_html=True)
-    valid_pages=['Overview','Opportunities','Coin Opportunities','Coin Research','Events & Unlocks','News','My Portfolio','Research Desk','Risk Management','Mover Reversal','BTC Intelligence']
+    valid_pages=['Overview','BTC Intelligence','Altcoin Rotation','Opportunities','My Portfolio','Research Desk']
+    aliases={'Coin Opportunities':'Opportunities','Coin Research':'Altcoin Rotation','Events & Unlocks':'Research Desk','News':'Research Desk','Risk Management':'My Portfolio','Mover Reversal':'Opportunities'}
     requested=st.query_params.get('page','Overview')
+    requested=aliases.get(requested,requested)
     st.session_state['main_navigation']=requested if requested in valid_pages else 'Overview'
     def navigate(dest):
         st.session_state['main_navigation']=dest
         st.query_params['page']=dest
-    for destination, glyph in [('Overview','▦'),('Opportunities','↗'),('Coin Opportunities','◎'),('Coin Research','⌕'),('Events & Unlocks','▤'),('News','▧'),('My Portfolio','▣'),('Research Desk','⌘'),('Risk Management','◇'),('Mover Reversal','↘'),('BTC Intelligence','₿')]:
-        st.button(f'{glyph}   {destination}',key='nav_'+destination,use_container_width=True,type='primary' if st.session_state['main_navigation']==destination else 'secondary',on_click=navigate,args=(destination,))
+    for destination, glyph, label in [('Overview','▦','Market Command Center'),('BTC Intelligence','₿','Bitcoin Intelligence'),('Altcoin Rotation','◎','Altcoin Rotation'),('Opportunities','↗','Opportunity Scanner'),('My Portfolio','▣','My Portfolio'),('Research Desk','⌘','Research & Learning')]:
+        st.button(f'{glyph}   {label}',key='nav_'+destination,use_container_width=True,type='primary' if st.session_state['main_navigation']==destination else 'secondary',on_click=navigate,args=(destination,))
+    learning_mode=st.selectbox('Display mode',['Beginner','Trader','Research'],key='v5_display_mode')
     st.divider()
     with st.expander('Data settings'):
         provider=st.selectbox('Public data provider',[AUTO,*PROVIDERS])
@@ -355,16 +358,11 @@ df.loc[df.Signal.eq('NO DATA'),'Trend Direction']='Unavailable'
 df['Potential action']=df.Signal.map(actions).fillna('Review evidence')
 sections={
     'Overview':['Market scanner'],
-    'Coin Opportunities':['Integrated Opportunities'],
-    'Opportunities':['Opportunity Hub','Timeframe opportunities','Buy & sell zones','Intelligence lab'],
-    'Coin Research':['Coin research','Long-Term Candidates'],
-    'Events & Unlocks':['Token Unlock Calendar','Decision calendar'],
-    'News':['Market News','Coin News & Alerts','Technical alerts'],
-    'My Portfolio':['Portfolio tracker'],
-    'Research Desk':['Research queries','Data health'],
-    'Risk Management':['Risk calculator'],
     'BTC Intelligence':['BTC Macro Cycles'],
-    'Mover Reversal':['Mover Reversal Intelligence']
+    'Altcoin Rotation':['Coin research','Long-Term Candidates'],
+    'Opportunities':['Integrated Opportunities','Opportunity Hub','Timeframe opportunities','Buy & sell zones','Intelligence lab','Mover Reversal Intelligence'],
+    'My Portfolio':['Portfolio tracker','Risk calculator'],
+    'Research Desk':['Research queries','Data health','Token Unlock Calendar','Decision calendar','Market News','Coin News & Alerts','Technical alerts']
 }
 section=st.session_state.get('main_navigation','Overview')
 options=sections[section]
@@ -373,6 +371,8 @@ if len(options)>1:
 else: page=options[0]
 st.markdown(f'<div class="section-heading">{section}</div>',unsafe_allow_html=True)
 if page=="Market scanner":
+    from v5_overview import render as render_v5
+    render_v5(df,learning_mode)
     st.subheader('Market opportunities & risk radar')
     st.caption('Market condition describes observed evidence; potential action is a research step, not an order.')
     focus=st.radio('Focus', ['All assets','Bullish momentum','Potential bottoms','Support breakdowns','Waiting / unavailable'],horizontal=True)
