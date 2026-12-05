@@ -78,34 +78,60 @@ def network():
     x["Realized price"]=x.CapRealUSD/x.SplyCur
     return x
 
-def render_super(d):
-    st.header("BTC Super Intelligence V2")
-    f,s=features(d); a=f.iloc[-1]; price=d.close.iloc[-1]; peak=d.high.max()
+def render_super(d,cycle_table=None):
+    st.header("BTC Macro & Cycle Intelligence V2")
+    f,s=features(d); a=f.iloc[-1]; price=float(d.close.iloc[-1]); peak=float(d.high.max())
     phase="Bear regime" if a.mayer<1 else "Above long-term trend"
     if a.draw>.60 and a.mayer<1: phase="Deep bear / potential capitulation; bottom unconfirmed"
-    st.write("**Cycle assessment:** "+phase)
-    st.write("**Further downside:** hypothetical drawdown levels, not guaranteed support.")
-    st.dataframe(pd.DataFrame([{"ATH decline":z,"Price":peak*(1-z),"Return from current":peak*(1-z)/price-1} for z in (.65,.70,.75,.80,.85)]),hide_index=True)
-    st.subheader("Top and bottom evidence")
     report=pd.DataFrame({"Strategy":s.columns,"Signal":[("Unavailable" if pd.isna(x) else "Bullish" if x>0 else "Bearish" if x<0 else "Neutral") for x in s.iloc[-1]]})
-    st.dataframe(report,hide_index=True)
-    st.caption("Valuation and momentum signals can conflict. No combined probability is inferred from indicator counts.")
-    st.subheader("30 / 90 / 180 / 365-day historical analogs")
-    forecast=analogs(d,f)
-    st.dataframe(forecast,hide_index=True)
-    st.caption("Empirical conditional frequencies and quantiles, not calibrated predictions. Fewer than ten comparable nonoverlapping observations: withheld.")
-    st.subheader("Historical strategy reliability")
-    tests=reliability(d,s)
-    st.dataframe(tests,hide_index=True)
-    st.caption("Final 30% chronological holdout, nonoverlapping signal windows, gross directional returns only. Not executable trade P&L; no fees or funding. Rules not independently validated.")
-    st.subheader("On-chain and mining")
-    try:
-        x=network(); last=x.iloc[-1]
-        st.write({"Date":last["time"],"MVRV":last["MVRV"],"Realized price":last["Realized price"],"Hash rate":last["HashRate"],"Difficulty":last["DiffMean"]})
-        st.line_chart(x.set_index("time")[["MVRV"]])
-    except Exception as e: st.warning("Coin Metrics data unavailable: "+str(e))
-    st.subheader("Research coverage and missing inputs")
-    pending=["MVRV Z-score","NUPL","SOPR","RHODL","Reserve Risk","LTH MVRV","Puell Multiple","Hash Ribbons","Miner reserves","Mining cost","Funding","Open interest","Liquidation clusters","Futures basis","Options skew","Global M2","DXY","Fed policy","ETF flows","Stablecoin supply","Power-law regression","Elliott Wave","Full SMC","Monte Carlo","Calibrated ensemble"]
-    st.dataframe(pd.DataFrame({"Research strategy":pending,"Status":"Not implemented / verified data required"}),hide_index=True)
-    st.download_button("Download historical reliability CSV",tests.to_csv(index=False),"btc_reliability.csv","text/csv")
-    st.download_button("Download horizon research CSV",forecast.to_csv(index=False),"btc_horizons.csv","text/csv")
+    forecast=analogs(d,f); tests=reliability(d,s)
+    tabs=st.tabs(["Market cycle","Top & bottom","Probability intelligence","Strategy reliability","Research report"])
+    with tabs[0]:
+        cols=st.columns(3)
+        cols[0].metric("Daily close",f"${price:,.0f}")
+        cols[1].metric("Observed ATH",f"${peak:,.0f}")
+        cols[2].metric("ATH drawdown",f"{a.draw:.1%}")
+        st.write("**Cycle assessment:** "+phase)
+        import plotly.express as px
+        st.plotly_chart(px.line(d,x=d.index,y="close",log_y=True,labels={"close":"BTC USD","index":"Date"}),use_container_width=True)
+        if cycle_table is not None: st.dataframe(cycle_table,hide_index=True)
+        overlay={}
+        dates=["2012-11-28","2016-07-09","2020-05-11","2024-04-20"]
+        for i,start in enumerate(dates):
+            end=dates[i+1] if i+1<len(dates) else None
+            w=d.loc[start:] if end is None else d[(d.index>=start)&(d.index<end)]
+            if len(w) and w.index[0]==pd.Timestamp(start):
+                overlay[start[:4]]=pd.Series(w.close.to_numpy()/w.close.iloc[0],index=(w.index-pd.Timestamp(start)).days)
+        if overlay: st.line_chart(pd.DataFrame(overlay))
+        st.caption("Cycle overlay normalized to halving-day close. Current cycle is incomplete.")
+    with tabs[1]:
+        st.subheader("Downside and Fibonacci scenarios")
+        st.dataframe(pd.DataFrame([{"ATH decline %":100*z,"Price":peak*(1-z),"Return from current %":100*(peak*(1-z)/price-1)} for z in (.60,.65,.70,.725,.75,.80,.85)]),hide_index=True)
+        prior=d.loc["2022-11-01":"2023-01-01"]
+        if len(prior):
+            low=float(prior.low.min())
+            st.dataframe(pd.DataFrame([{"Retracement":z,"Price":peak-z*(peak-low)} for z in (.382,.5,.618,.705,.786,.82,.886,1)]),hide_index=True)
+        st.dataframe(report,hide_index=True)
+        st.caption("Valuation evidence is not reversal confirmation. Structure and divergence are explicit proxies.")
+        try:
+            x=network(); last=x.iloc[-1]
+            st.write({"Date":last["time"],"MVRV":last["MVRV"],"Realized price":last["Realized price"],"Hash rate":last["HashRate"],"Difficulty":last["DiffMean"]})
+            st.line_chart(x.set_index("time")[["MVRV"]])
+        except Exception as e: st.warning("Coin Metrics data unavailable: "+str(e))
+    with tabs[2]:
+        st.dataframe(forecast,hide_index=True)
+        st.caption("30/90/180/365-day historical analog quantiles and frequencies. Minimum ten nonoverlapping observations; not calibrated forecasts.")
+        st.download_button("Download horizon research CSV",forecast.to_csv(index=False),"btc_horizons.csv","text/csv")
+    with tabs[3]:
+        horizon=st.selectbox("Evaluation horizon",[30,90,180,365])
+        st.dataframe(tests[tests.Days.eq(horizon)],hide_index=True)
+        st.caption("Final 30% chronological holdout, nonoverlapping signals, gross directional returns only; no fees or funding. Not independently validated.")
+        st.download_button("Download historical reliability CSV",tests.to_csv(index=False),"btc_reliability.csv","text/csv")
+    with tabs[4]:
+        st.write("**Market regime:** "+phase)
+        st.write("**Bottom confirmation:** not established by valuation or halving timing alone.")
+        st.write("**Invalidation:** a new low invalidates a proposed bottom; a sustained recovery requires confirmed higher highs and higher lows.")
+        st.dataframe(report,hide_index=True)
+        pending=["MVRV Z-score","NUPL","SOPR","RHODL","Reserve Risk","LTH MVRV","Puell Multiple","Hash Ribbons","Miner reserves","Mining cost","Funding","Open interest","Liquidation clusters","Futures basis","Options skew","Global M2","DXY","Fed policy","ETF flows","Stablecoin supply","Power-law regression","Elliott Wave","Full SMC","Monte Carlo","Calibrated ensemble"]
+        st.dataframe(pd.DataFrame({"Research strategy":pending,"Status":"Not implemented / verified data required"}),hide_index=True)
+        st.download_button("Download strategy report CSV",report.to_csv(index=False),"btc_strategy_report.csv","text/csv")
