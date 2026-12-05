@@ -123,3 +123,5 @@ def render():
     st.dataframe(pd.DataFrame([{"ATH decline %":100*z,"Hypothetical bottom":peak*(1-z),"3x target":peak*(1-z)*3,"4x target":peak*(1-z)*4,"5x target":peak*(1-z)*5} for z in drops]),hide_index=True)
     st.caption("Multiples are assumptions, not predicted targets. Next halving expected around 2028; exact date depends on block production.")
     st.download_button("Download strategy analysis CSV",report.to_csv(index=False),"btc_strategy_report.csv","text/csv")
+    from btc_super import render_super
+    render_super(d)
