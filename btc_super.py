@@ -117,6 +117,10 @@ def render_super(d,cycle_table=None):
     render_dashboard(d,f,s)
     section=st.radio("Research view",["Cycle outlook","Entry & exit","Strategy lab"],horizontal=True,key="btc_clean_view")
     if section=="Cycle outlook":
+        with st.expander("Cross-market intelligence V4",expanded=False):
+            if st.checkbox("Load cross-market research",key="cross_v4_load"):
+                from btc_cross_v4 import render as render_cross
+                render_cross(d)
         st.subheader("Compare historical cycles")
         mode=st.radio("Align chart by",["Halving","Cycle peak"],horizontal=True)
         fig=go.Figure()
