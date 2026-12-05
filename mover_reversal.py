@@ -1,5 +1,6 @@
 """Closed-candle futures mover research; no order execution."""
 import time
+import threading
 from concurrent.futures import ThreadPoolExecutor
 import pandas as pd
 import requests
@@ -47,7 +48,6 @@ def setup(h):
     status="MOVE COMPLETED" if draw>=45 else "SHORT CANDIDATE" if valid else "WATCH SHORT" if choch else "DISTRIBUTION" if distribution else "PUMP ACTIVE"
     return {"Score":score,"Status":status,"Drawdown %":round(draw,2),"SFP":sweep,"CHoCH proxy":choch,"BOS proxy":bos,"FVG retest":retest,"OB retest":ob,"Exhaustion":exhaustion,"Entry":entry if valid else None,"SL":stop if valid else None,"TP1":entry-risk if valid else None,"TP2":entry-2*risk if valid else None,"TP3":entry-3*risk if valid else None,"Signal candle":int(a.time)}
 
-@st.cache_data(ttl=300,show_spinner=False)
 def scan(pairs):
     from providers import Router, AUTO
     router=Router(AUTO)
@@ -111,13 +111,59 @@ def scan(pairs):
     with ThreadPoolExecutor(max_workers=4) as pool: rows=list(pool.map(detail,movers.groupby("Pair")))
     return pd.DataFrame(rows),movers,pd.DataFrame(errors)
 
+class MoverWorker:
+    def __init__(self):
+        self.lock=threading.Lock()
+        self.running=False
+        self.result=None
+        self.error=None
+        self.finished=0
+        self.started=0
+
+    def refresh(self,pairs):
+        with self.lock:
+            if self.running or time.time()-self.finished<300: return
+            self.running=True
+            self.started=time.time()
+        def run():
+            try:
+                result=scan(pairs)
+                with self.lock:
+                    self.result=result
+                    self.error=None
+            except Exception as e:
+                with self.lock: self.error=str(e)
+            finally:
+                with self.lock:
+                    self.running=False
+                    self.finished=time.time()
+        threading.Thread(target=run,daemon=True).start()
+
+    def snapshot(self):
+        with self.lock:
+            return self.result,self.error,self.running,self.started,self.finished
+
+@st.cache_resource
+def mover_worker(pairs):
+    return MoverWorker()
+
 def render(pairs):
     st.subheader("Mover Reversal Intelligence | Short only")
     st.caption("Multi-exchange spot mover discovery; futures confirmation only when accessible. Closed UTC candles; heuristic structure research. No orders.")
-    @st.fragment(run_every=300)
+    universe=tuple(dict.fromkeys(pairs))
+    worker=mover_worker(universe)
+    @st.fragment(run_every=5)
     def panel():
-        try: rows,hist,errors=scan(tuple(dict.fromkeys(pairs)))
-        except Exception as e: st.error("Market data unavailable: "+str(e)); return
+        worker.refresh(universe)
+        result,error,running,started,finished=worker.snapshot()
+        if running:
+            st.info(f"Scanning {len(universe)} pairs in background ({int(time.time()-started)} seconds). You can use other tabs.")
+        if error: st.warning("Last scan failed: "+error)
+        if result is None:
+            st.caption("Waiting for first scan. This may take several minutes due to exchange rate limits.")
+            return
+        rows,hist,errors=result
+        st.caption("Last completed scan: "+time.strftime("%Y-%m-%d %H:%M:%S UTC",time.gmtime(finished)))
         st.caption(f"Universe: {len(set(pairs))} | Unavailable daily data: {len(errors)} | Refresh: 5 minutes while page is open")
         if not rows.empty:
             statuses=st.multiselect("Stage",sorted(rows.Status.unique()),key="mover_stage")
