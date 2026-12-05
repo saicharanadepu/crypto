@@ -102,10 +102,15 @@ def render_super(d,cycle_table=None):
     hist=pd.DataFrame(history); done=hist[hist.Complete] if len(hist) else hist
     phase="Below 200-day trend; recovery unconfirmed" if a.mayer<1 else "Above 200-day trend; macro reversal not established"
     st.write("**Current assessment:** "+phase)
+    learn=st.checkbox("Learning mode — explain technical terms",value=True,key="btc_learning")
+    if learn:
+        with st.expander("Learn the key terms",expanded=False):
+            glossary={"Halving":"Bitcoin mining reward is cut in half roughly every four years; new supply slows, but price is not guaranteed to rise.","Cycle peak":"Highest observed daily close in a cycle; may be exceeded later.","Drawdown":"Percentage decline from a previous high.","Support / resistance":"Areas where price previously found buying / selling pressure; either can break.","MVRV":"Market value divided by realized value, an on-chain cost-basis proxy. Below 1 suggests aggregate unrealized losses.","MVRV Z-score":"Market cap minus realized cap, scaled by historical market-cap volatility. Extreme values are valuation context.","NUPL":"Estimated net unrealized profit or loss as a share of market value.","CHoCH / BOS":"Change of character / break of structure: potential trend shift / continuation; current engine uses proxies.","FVG / OB":"Fair value gap / order block: price imbalance / candidate origin zone; neither guarantees support.","ATR / RVOL":"Average true range measures volatility; relative volume compares current volume with typical volume.","CAGR / Sharpe":"Annualized compound growth / risk-adjusted return; historical results are not promises.","Historical analog":"A previous period with similar measured conditions; not a prediction."}
+            for term,meaning in glossary.items(): st.markdown(f"**{term}:** {meaning}")
     cols=st.columns(3)
-    cols[0].metric("Days since halving",(now-dates[-1]).days)
-    cols[1].metric("Days since observed peak",age)
-    cols[2].metric("Close-to-close drawdown",f"{draw:.1%}")
+    cols[0].metric("Days since halving",(now-dates[-1]).days,help="Elapsed calendar days from the 2024 mining reward reduction.")
+    cols[1].metric("Days since observed peak",age,help="Days from the highest daily close in this cycle. The peak can change.")
+    cols[2].metric("Close-to-close drawdown",f"{draw:.1%}",help="Loss relative to the highest daily closing price in this cycle.")
     if len(done):
         lo=int(done["Peak to low"].min()); hi=int(done["Peak to low"].max())
         st.info(f"Historical bottom timing reference: {(peak_date+pd.Timedelta(days=lo)).date()} to {(peak_date+pd.Timedelta(days=hi)).date()} ({len(done)} completed cycles). "+("Window has passed; timing does not confirm a bottom." if age>hi else "Timing is context, not a signal."))
@@ -116,11 +121,17 @@ def render_super(d,cycle_table=None):
         mode=st.radio("Align chart by",["Halving","Cycle peak"],horizontal=True)
         fig=go.Figure()
         for name,v in (overlay if mode=="Halving" else peak_overlay).items():
-            fig.add_scatter(x=v.index,y=v.values,name=name)
+            anchor=pd.Timestamp(name+"-01-01")
+            if mode=="Halving": anchor=next(t for t in dates if str(t.year)==name)
+            else: anchor=hist.loc[hist.Cycle.eq(name),"Peak date"].iloc[0]
+            actual_dates=anchor+pd.to_timedelta(v.index,unit="D")
+            actual=d.close.reindex(actual_dates).to_numpy()
+            fig.add_scatter(x=v.index,y=v.values,name=name,customdata=list(zip(actual_dates.strftime("%Y-%m-%d"),actual,100*(v.values-1))),hovertemplate="Cycle "+name+"<br>Date: %{customdata[0]}<br>Days: %{x}<br>BTC: $%{customdata[1]:,.0f}<br>Change from anchor: %{customdata[2]:+.1f}%<extra></extra>")
         fig.update_layout(yaxis_type="log",xaxis_title="Days from anchor",yaxis_title="Price multiple",height=420)
         st.plotly_chart(fig,use_container_width=True)
         st.dataframe(hist,hide_index=True)
         st.caption("Daily closes; incomplete cycle low is provisional. Peak alignment is retrospective.")
+        if learn: st.info("How to read: 1.0x is the starting price; 0.4x means a 60% decline; 2.0x means a 100% gain. In halving mode the starting price is the halving-day close; in peak mode it is the cycle peak close. Hover on any line for actual price and date. Similar paths do not guarantee similar outcomes.")
         st.subheader("What could happen next?")
         levels=[.50,.60,.65,.70,.75,.80,.85]
         st.dataframe(pd.DataFrame([{"ATH drawdown":z,"Scenario price":peak*(1-z),"Change from latest":peak*(1-z)/price-1} for z in levels]),hide_index=True)
