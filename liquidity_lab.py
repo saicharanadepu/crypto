@@ -3,7 +3,7 @@ import time
 import requests
 import pandas as pd
 import streamlit as st
-from liquidity_offline import scan_offline,render_offline
+from liquidity_offline import scan_offline,render_offline,registry
 from liquidity_replay import replay,performance
 
 FRAMES=dict(zip(["1M","5M","15M","30M","1H","4H","6H","12H","1D","1W"],[60,300,900,1800,3600,14400,21600,43200,86400,604800]))
@@ -43,6 +43,11 @@ def candles(exchange,asset,tf):
 
 st.title("Cherry Strategies — Liquidity Intelligence")
 st.caption("Read-only historical market data · isolated replay · no orders")
+configs=registry()
+base_count=sum(x["variant"]=="Baseline" for x in configs)
+st.caption(f"{len(configs)} registered configurations · {base_count} baseline · {len(configs)-base_count} adaptive")
+with st.expander("Unified strategy registry"):
+    st.dataframe(pd.DataFrame(configs),use_container_width=True)
 source=st.radio("Data source",["Coinbase Spot","Binance Spot","Bybit Spot","CSV"],horizontal=True)
 asset=st.selectbox("Asset",["BTC","ETH","SOL","ZEC"])
 tf=st.selectbox("Timeframe",list(FRAMES),index=4)
@@ -50,7 +55,7 @@ step=FRAMES[tf]
 upload=st.file_uploader("Historical OHLCV CSV",type="csv") if source=="CSV" else None
 view=st.radio("Workspace",["Current Market Intelligence","Historical Backtesting"],horizontal=True)
 if view=="Current Market Intelligence":
-    from btc_reversal import structure_bias
+    from btc_reversal import structure_bias,alignment
     st.subheader(f"{asset} Reversal & Entry Intelligence")
     if st.button("Scan current closed candles",disabled=source=="CSV"):
         st.session_state.pop("current_scan",None)
@@ -69,7 +74,9 @@ if view=="Current Market Intelligence":
             daily=contexts.get("1D"); weekly=contexts.get("1W")
             if daily is not None: daily=daily.assign(close_time=daily.timestamp+86400)
             if weekly is not None: weekly=weekly.assign(close_time=weekly.timestamp+604800)
-            rows=scan_offline(d,step=step,signal_close=stamp,daily=daily,weekly=weekly)
+            higher={f:b for f,b in biases.items() if FRAMES[f]>step}
+            aligned={s:alignment(tf,side,higher)=="HTF aligned" for s,side in ((1,"Long"),(-1,"Short"))}
+            rows=scan_offline(d,step=step,signal_close=stamp,daily=daily,weekly=weekly,htf_aligned=aligned)
             st.session_state["current_scan"]=((source,asset,tf),stamp,biases,rows,errors)
         except Exception as e: st.error(f"Current scan failed: {e}")
     if "current_scan" in st.session_state:
@@ -83,8 +90,9 @@ if view=="Current Market Intelligence":
                 with col:
                     accepted=[r for r in rows if r["accepted"] and r["side"]==side]
                     st.subheader(side.upper()+" INTELLIGENCE")
-                    st.metric("Confirmed baseline models",f"{len({r['model'] for r in accepted if r['variant']=='Baseline'})}/18")
-                    st.metric("Confirmed adaptive combinations",len([r for r in accepted if r["variant"]!="Baseline"]))
+                    st.metric("Confirmed configurations",f"{len(accepted)}/{len(configs)}")
+                    st.metric("Confirmed baseline models",f"{len({r['model'] for r in accepted if r['variant']=='Baseline'})}/{base_count}")
+                    st.metric("Confirmed adaptive combinations",f"{sum(r['variant']!='Baseline' for r in accepted)}/{len(configs)-base_count}")
                     if not accepted: st.caption("No accepted setup on selected closed candle")
                     for r in accepted:
                         st.markdown(f"**{r['model']} · {r['variant']}**")
