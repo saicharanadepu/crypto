@@ -49,4 +49,9 @@ def render():
         st.error("BTC history unavailable: "+str(e))
         return
     from btc_super import render_super
-    render_super(d,cycles(d))
+    overview, closure = st.tabs(['BTC Intelligence', 'BTC Closure & Liquidity'])
+    with overview:
+        render_super(d,cycles(d))
+    with closure:
+        from btc_closure_preview import render as render_closure
+        render_closure(d)
