@@ -10,6 +10,9 @@ import streamlit as st
 
 @st.cache_data(ttl=30,show_spinner=False)
 def candles(step, asset='BTC'):
+    if asset.endswith("USDT"):
+        from altcoin_market_data import candles as alt_candles
+        return alt_candles(asset,step)
     if asset not in ('BTC','ETH','SOL','ZEC'): raise ValueError('Unsupported asset')
     now=int(time.time())
     if step in (21600,43200,604800):
@@ -231,6 +234,9 @@ def render_signal_cards(rows, selected, readiness, current_price=None, asset="BT
 
 @st.cache_data(ttl=5,show_spinner=False)
 def spot_quote(asset):
+    if asset.endswith("USDT"):
+        from altcoin_market_data import quote
+        return quote(asset)
     if asset not in ("BTC","ETH","SOL","ZEC"): return None
     try:
         response=requests.get(f"https://www.bitstamp.net/api/v2/ticker/{asset.lower()}usd/",timeout=5)
