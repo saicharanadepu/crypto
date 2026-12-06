@@ -104,9 +104,9 @@ def render_signal_cards(rows, selected, readiness, current_price=None, asset="BT
         n={"WAIT":0,"SWEEP":1,"CHOCH":2,"BOS":3,"RETEST":4}.get(r["Stage"],0)
         plan=readiness.get(direction)
         ready=bool(plan)
-        if n==4 and ready and selected=="15M": n=5
+        if n==4 and ready: n=5
         price=r.get("Sweep price")
-        price_text=format(price,",.2f") if price is not None else "Unavailable"
+        price_text=format(price,",.2f") if price is not None else "Waiting for liquidity sweep"
         steps=[]
         for i,label in enumerate(("Sweep","CHoCH","BOS","Retest","Entry")):
             cls="v8-done" if i<n else "v8-next" if i==n else ""
@@ -117,7 +117,7 @@ def render_signal_cards(rows, selected, readiness, current_price=None, asset="BT
             if key in ("Timeframe","Direction","Stage"): continue
             evidence.append(f'<div><small>{escape(key)}</small><b>{escape(str(value))}</b></div>')
         next_text=("Liquidity sweep","CHoCH proxy","BOS proxy","OB + FVG retest with volume","Multi-timeframe alignment","Research candidate")[n]
-        status="ENTRY CONFIRMED · 15M" if ready and selected=="15M" else "STRUCTURE ONLY" if selected in ("30M","5M","1M") else "WAIT"
+        status=f"PAPER SETUP · {selected}" if ready else "WAIT"
         trade_html=""
         if ready:
             trade_html='<div class="v8-trade">'+ "".join(f'<div><small>{label}</small><b style="color:{accent}">${plan[key]:,.2f}</b></div>' for label,key,accent in (("ENTRY · 15M","Reference entry","#67e8f9"),("STOP LOSS","Stop","#fb7185"),("TP1 · 1R","TP1","#34d399"),("TP2 · 2R","TP2","#34d399"),("TP3 · 3R","TP3","#34d399")))+'</div><small>Research reference levels · not execution quotes</small>'
@@ -209,10 +209,9 @@ def render(daily, current_price=None, asset="BTC"):
             results={name:detect(frame,side) for name,frame in frames.items()}
             for name,r in results.items():
                 rows.append({"Timeframe":name,**{k:v for k,v in r.items() if k not in ("Reference entry","Stop","TP1","TP2","TP3")}})
-            a,b,c=[results[k] for k in ("4H","1H","15M")]
-            bias=(daily.close.iloc[-1]>daily.close.rolling(20).mean().iloc[-1]) if side==1 else (daily.close.iloc[-1]<daily.close.rolling(20).mean().iloc[-1])
-            ready=bias and a["Stage"] in ("BOS","RETEST") and b["Stage"] in ("BOS","RETEST") and c["Stage"]=="RETEST" and "Reference entry" in c
-            readiness[a["Direction"]]=c if ready else None
+            c=results[selected]
+            ready=c["Stage"]=="RETEST" and "Reference entry" in c
+            readiness[c["Direction"]]=c if ready else None
         render_signal_cards(rows,selected,readiness,current_price,asset)
     try:
         import plotly.graph_objects as go
@@ -229,4 +228,4 @@ def render(daily, current_price=None, asset="BTC"):
         st.plotly_chart(fig,use_container_width=True)
     except ImportError:
         st.caption("Interactive chart requires Plotly.")
-    st.caption("30M, 5M and 1M are inspection-only; entry confirmation remains on 15M. Daily trend filter, 4H/1H structural alignment, 15M OB and FVG rejection with relative volume ≥1.2. Targets are gross 1R/2R/3R; fees, slippage and futures eligibility not verified. No orders.")
+    st.caption("Independent timeframe research setups: OB and FVG rejection with relative volume ≥1.2. Higher-timeframe alignment is not required for this experimental setup. Targets are gross 1R/2R/3R; fees, slippage and futures eligibility not verified. No orders.")
