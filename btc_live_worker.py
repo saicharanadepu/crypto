@@ -31,7 +31,7 @@ def technical():
     ticker=get("https://www.bitstamp.net/api/v2/ticker/btcusd/")
     price=float(ticker["last"]); stamp=int(ticker["timestamp"])
     if not math.isfinite(price) or price<=0 or not -60<=now-stamp<=900: raise ValueError("Invalid or stale ticker")
-    return {**f["4H"],"live_price":price,"source_time":stamp,"frames":f,"model":"swing_v52"}
+    return {**f["4H"],"provider":"Bitstamp","live_price":price,"source_time":stamp,"frames":f,"model":"swing_v52"}
 
 def dominance():
     errors=[]
@@ -63,7 +63,7 @@ def dominance():
 def liquidity():
     d=get("https://stablecoins.llama.fi/stablecoincharts/all")
     r=d[-1]
-    return {"stablecoin_supply_usd":float(r["totalCirculating"]["peggedUSD"]),"source_time":int(r["date"])}
+    return {"provider":"DefiLlama","stablecoin_supply_usd":float(r["totalCirculating"]["peggedUSD"]),"source_time":int(r["date"])}
 
 def sentiment():
     rows=get("https://api.alternative.me/fng/?limit=0")["data"]
@@ -74,12 +74,12 @@ def sentiment():
             if run and int(r["timestamp"])-int(run[-1]["timestamp"])!=86400: episodes.append(run);run=[]
             run.append(r)
         elif run: episodes.append(run);run=[]
-    return {"score":int(latest["value"]),"classification":latest["value_classification"],"source_time":int(latest["timestamp"]),"current_fear_days":len(run),"completed_fear_episodes":len(episodes),"median_completed_days":statistics.median(map(len,episodes)) if episodes else None}
+    return {"provider":"Alternative.me","score":int(latest["value"]),"classification":latest["value_classification"],"source_time":int(latest["timestamp"]),"current_fear_days":len(run),"completed_fear_episodes":len(episodes),"median_completed_days":statistics.median(map(len,episodes)) if episodes else None}
 
 def derivatives():
     d=get("https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP")["data"][0]
     o=get("https://www.okx.com/api/v5/public/open-interest?instType=SWAP&instId=BTC-USDT-SWAP")["data"][0]
-    return {"funding_rate":float(d["fundingRate"]),"open_interest_contracts":float(o["oi"]),"source_time":int(o["ts"])//1000}
+    return {"provider":"OKX","funding_rate":float(d["fundingRate"]),"open_interest_contracts":float(o["oi"]),"source_time":int(o["ts"])//1000}
 
 WORKERS={"technical":(technical,900),"dominance":(dominance,1800),"liquidity":(liquidity,172800),"sentiment":(sentiment,172800),"derivatives":(derivatives,900)}
 def collect():
