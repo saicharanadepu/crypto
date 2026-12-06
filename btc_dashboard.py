@@ -80,8 +80,11 @@ def render(d,f,s):
         with left:
             with st.container(border=True):
                 st.markdown("**Market sentiment**")
-                fig=go.Figure(go.Indicator(mode="gauge+number",value=last.value,title={"text":str(last.value_classification)},gauge={"axis":{"range":[0,100]},"bar":{"color":"#e2e8f0","thickness":.22},"steps":[{"range":[0,25],"color":"#ef4444"},{"range":[25,45],"color":"#fb923c"},{"range":[45,55],"color":"#eab308"},{"range":[55,75],"color":"#84cc16"},{"range":[75,100],"color":"#22c55e"}]}))
-                _dark_chart(fig,200,dict(l=24,r=24,t=35,b=10))
+                fig=go.Figure(go.Indicator(mode="gauge",value=last.value,gauge={"axis":{"range":[0,100]},"bar":{"color":"#e2e8f0","thickness":.22},"steps":[{"range":[0,25],"color":"#ef4444"},{"range":[25,45],"color":"#fb923c"},{"range":[45,55],"color":"#eab308"},{"range":[55,75],"color":"#84cc16"},{"range":[75,100],"color":"#22c55e"}]}))
+                score=int(last.value)
+                color="#f87171" if score<45 else "#fbbf24" if score<55 else "#2dd4bf"
+                st.html(f'<div style="text-align:center;font-family:system-ui,sans-serif;line-height:1.25"><strong style="font-size:36px;color:{color}">{score}<span style="font-size:16px;color:#cbd5e1"> / 100</span></strong><div style="font-size:16px;font-weight:600;color:{color}">{escape(str(last.value_classification))}</div></div>')
+                _dark_chart(fig,155,dict(l=28,r=28,t=12,b=18))
                 if delta is not None: st.caption(f"{delta:+d} vs previous reading")
                 st.caption("Extreme readings do not confirm a reversal.")
                 st.caption("Alternative.me · "+str(last.date.date()))
@@ -114,7 +117,7 @@ def render(d,f,s):
 
 
 def _dark_chart(fig,height,margin):
-    fig.update_layout(template="plotly_dark",paper_bgcolor="#172235",plot_bgcolor="#111c2e",font=dict(color="#e2e8f0"),height=height,margin=margin)
-    fig.update_xaxes(gridcolor="#334155")
-    fig.update_yaxes(gridcolor="#334155")
+    fig.update_layout(template="plotly_dark",paper_bgcolor="#172235",plot_bgcolor="#111c2e",font=dict(family="Arial, sans-serif",size=14,color="#e2e8f0"),height=height,margin=margin)
+    fig.update_xaxes(gridcolor="#334155",tickfont=dict(size=12,color="#cbd5e1"))
+    fig.update_yaxes(gridcolor="#334155",tickfont=dict(size=12,color="#cbd5e1"))
     st.plotly_chart(fig,use_container_width=True,theme=None,config={"displaylogo":False})
