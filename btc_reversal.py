@@ -298,39 +298,36 @@ def render(daily, current_price=None, asset="BTC"):
         dates=pd.to_datetime(f.timestamp,unit="s",utc=True)
         fig=go.Figure(go.Candlestick(x=dates,open=f.open,high=f.high,low=f.low,close=f.close,name=f"{asset}USD"))
         import re
-        overlays=[]
-        for direction,candidates in groups.items():
-            overlays.extend((m,c) for m,c in zip(MODELS,candidates) if "Reference entry" in c)
-            if candidates and candidates[0]["Stage"]!="WAIT" and "Reference entry" not in candidates[0]:
-                overlays.append((MODELS[0],candidates[0]))
         seen=set()
-        def level(y,label,color,dash="dot"):
-            y=float(y)
-            if not math.isfinite(y): return
-            key=(round(y,8),label)
-            if key in seen: return
-            seen.add(key)
-            fig.add_hline(y=y,line_color=color,line_dash=dash,line_width=1,annotation_text=f"{label} · {y:,.2f}",annotation_position="top right",annotation_font_color=color,annotation_font_size=10)
-        for model,row in overlays:
-            color="#34d399" if row["Direction"]=="Long" else "#fb7185"
-            sid=strategy_id(model)
-            for key,label in (("Sweep price","Sweep / reference"),("CHoCH level","CHoCH"),("BOS level","BOS")):
-                if key in row: level(row[key],f"{sid} {label}",color)
-            for key in ("OB zone","FVG zone"):
-                if key not in row: continue
-                nums=re.findall(r"[0-9]+(?:\\.[0-9]+)?",str(row[key]).replace(",",""))
-                if len(nums)==2:
+        for direction,candidates in groups.items():
+            color="#34d399" if direction=="Long" else "#fb7185"
+            for row in candidates[:1]:
+                if row["Stage"]=="WAIT": continue
+                for key,label in (("Sweep price","Sweep"),("CHoCH level","CHoCH"),("BOS level","BOS")):
+                    if key not in row: continue
+                    y=float(row[key])
+                    if not math.isfinite(y): continue
+                    k=(label,round(y,8))
+                    if k in seen: continue
+                    seen.add(k)
+                    start=dates.iloc[max(0,len(dates)-35)]
+                    event=row.get("Sweep UTC") if label=="Sweep" else None
+                    if event:
+                        start=max(dates.iloc[0],pd.to_datetime(event,utc=True))
+                    fig.add_shape(type="line",x0=start,x1=dates.iloc[-1],y0=y,y1=y,line=dict(color=color,width=1,dash="dot"))
+                    fig.add_annotation(x=start+(dates.iloc[-1]-start)/2,y=y,text=f"{label} {y:,.2f}",showarrow=False,yshift=8,font=dict(color=color,size=10))
+                for key in ("OB zone","FVG zone"):
+                    if key not in row: continue
+                    nums=re.findall(r"[0-9]+(?:\\.[0-9]+)?",str(row[key]).replace(",",""))
+                    if len(nums)!=2: continue
                     lo,hi=sorted(map(float,nums))
-                    fig.add_hrect(y0=lo,y1=hi,fillcolor=color,opacity=.12,line_width=0,annotation_text=f"{sid} {key}: {lo:,.2f} – {hi:,.2f}",annotation_position="top left")
-            if "Sweep UTC" in row and "Sweep price" in row:
-                fig.add_trace(go.Scatter(x=[pd.to_datetime(row["Sweep UTC"],utc=True)],y=[row["Sweep price"]],mode="markers",marker=dict(color=color,size=9),name=f"{sid} sweep"))
-            if "Reference entry" in row:
-                for key,label,accent in (("Reference entry","ENTRY","#67e8f9"),("Stop","SL","#fb7185"),("TP2","TP 2R","#34d399")):
-                    level(row[key],f"{sid} {row['Direction']} {label}",accent,"dash")
-                if "Signal UTC" in row:
-                    fig.add_trace(go.Scatter(x=[pd.to_datetime(row["Signal UTC"],utc=True)],y=[row["Reference entry"]],mode="markers",marker=dict(symbol="triangle-up" if row["Direction"]=="Long" else "triangle-down",color=color,size=12),name=f"{sid} {model}"))
-        if current_price is not None: level(current_price,"Current spot","#94a3b8")
-        fig.update_layout(template="plotly_dark",height=460,xaxis_rangeslider_visible=False,margin=dict(l=10,r=100,t=20,b=20),yaxis=dict(side="right",tickformat=",.2f",showticklabels=True),legend=dict(orientation="h"),hovermode="closest")
+                    k=(key,lo,hi)
+                    if k in seen: continue
+                    seen.add(k)
+                    start=dates.iloc[max(0,len(dates)-25)]
+                    fig.add_shape(type="rect",x0=start,x1=dates.iloc[-1],y0=lo,y1=hi,fillcolor=color if key=="OB zone" else "#eab308",opacity=.15,line_width=0)
+                    fig.add_annotation(x=start,y=(lo+hi)/2,text=f"{key.split()[0]} {lo:,.2f}–{hi:,.2f}",showarrow=False,xanchor="left",font=dict(size=10,color=color if key=="OB zone" else "#eab308"))
+        fig.update_layout(template="plotly_dark",height=460,xaxis_rangeslider_visible=False,margin=dict(l=10,r=65,t=15,b=20),yaxis=dict(side="right",tickformat=",.2f",showticklabels=True),showlegend=False,hovermode="closest")
         st.plotly_chart(fig,use_container_width=True)
     except ImportError:
         st.caption("Interactive chart requires Plotly.")
