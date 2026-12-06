@@ -1,0 +1,83 @@
+"""Paper research only. JSON outcome store, next-open execution, fixed 2R."""
+import argparse, json, hashlib, os
+from pathlib import Path
+import pandas as pd
+from btc_reversal import MODELS, detect, candles
+from smc_strategy_registry import strategy_id
+
+FRAMES={"1M":60,"5M":300,"15M":900,"30M":1800,"1H":3600,"4H":14400}
+ASSETS=("BTC","ETH","SOL","ZEC")
+def load(asset):
+    p=Path("data")/f"{asset.lower()}_setup_outcomes.json"
+    return p,json.loads(p.read_text()) if p.exists() else []
+def save(p,rows):
+    p.parent.mkdir(exist_ok=True)
+    tmp=p.with_suffix(".tmp"); tmp.write_text(json.dumps(rows,indent=2,allow_nan=False)); os.replace(tmp,p)
+def advance(row,bar,step):
+    t=int(bar.timestamp)
+    if row["status"]!="PENDING" or t<row["signal_close"] or t<=row.get("last_bar",-1): return
+    if t!=row.get("last_bar",row["signal_close"]-step)+step:
+        row["status"]="GAP"; return
+    row["last_bar"]=t
+    sign=1 if row["side"]=="Long" else -1
+    if not row["filled"]:
+        e=float(bar.open)*(1+sign*.0005); s=row["stop"]
+        if sign*(e-s)<=0: row["status"]="EXPIRED"; return
+        row.update(filled=True,entry=e,filled_at=t,risk=abs(e-s))
+        for k in (1,2,3): row[f"tp{k}_price"]=e+sign*k*row["risk"]
+    e,s,r=row["entry"],row["stop"],row["risk"]
+    adverse=float(bar.low if sign==1 else bar.high); favorable=float(bar.high if sign==1 else bar.low)
+    stop=sign*(adverse-s)<=0; target=sign*(favorable-row["tp2_price"])>=0
+    if stop or target:
+        exit_price=(min(s,float(bar.open)) if sign==1 else max(s,float(bar.open))) if stop else row["tp2_price"]
+        exit_price*=1-sign*.0005
+        row.update(sl=bool(stop),tp2=bool(target and not stop),status="SL" if stop else "TP2",resolved_at=t+step,net_r=(sign*(exit_price-e)-.001*(e+exit_price))/r, same_bar_conflict=bool(stop and target))
+        row["sl_at" if stop else "tp2_at"]=t+step
+    elif t>=row["signal_close"]+79*step:
+        x=float(bar.close)*(1-sign*.0005)
+        row.update(status="EXPIRED",resolved_at=t+step,net_r=(sign*(x-e)-.001*(e+x))/r)
+    if not stop:
+        for k in (1,2):
+            if sign*(favorable-row[f"tp{k}_price"])>=0: row[f"tp{k}"]=True
+def scan(d,asset,tf,rows,mode,replay=False):
+    step=FRAMES[tf]; seen={r["setup_id"] for r in rows}
+    active=[r for r in rows if r["timeframe"]==tf and r["mode"]==mode and r["status"]=="PENDING"]
+    indices=range(99,len(d)) if replay else [len(d)-1]
+    for i in indices:
+        bar=d.iloc[i]
+        for row in active:
+            if replay: advance(row,bar,step)
+            else:
+                for b in d.itertuples(index=False):
+                    if b.timestamp>=row["signal_close"]: advance(row,b,step)
+        active=[r for r in active if r["status"]=="PENDING"]
+        window=d.iloc[max(0,i-499):i+1].reset_index(drop=True)
+        for model in MODELS:
+            for side in (1,-1):
+                out=detect(window,side,model)
+                if "Reference entry" not in out or out.get("Age (candles)")!=0: continue
+                stamp=int(bar.timestamp)+step
+                sid=strategy_id(model); direction=out["Direction"]
+                key=hashlib.sha256(f"{asset}:{tf}:{sid}:2.0:{direction}:{stamp}:{mode}".encode()).hexdigest()
+                if key in seen: continue
+                row=dict(setup_id=key,pair=asset+"USD",timeframe=tf,strategy=sid+" "+model,version="2.0",side=direction,mode=mode,signal_close=stamp,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
+                rows.append(row); active.append(row); seen.add(key)
+def main():
+    p=argparse.ArgumentParser(); p.add_argument("--asset",choices=ASSETS); p.add_argument("--tf",choices=FRAMES); p.add_argument("--csv"); args=p.parse_args()
+    if args.csv:
+        if not args.asset or not args.tf: p.error("CSV requires asset and tf")
+        d=pd.read_csv(args.csv).sort_values("timestamp").reset_index(drop=True)
+        if len(d)<100 or not d.timestamp.diff().dropna().eq(FRAMES[args.tf]).all(): raise ValueError("Insufficient or gapped history")
+        path,rows=load(args.asset)
+        rows=[r for r in rows if not (r["mode"]=="Historical replay" and r["timeframe"]==args.tf)]
+        scan(d,args.asset,args.tf,rows,"Historical replay",True); save(path,rows)
+    else:
+        errors=[]
+        for asset in ([args.asset] if args.asset else ASSETS):
+            path,rows=load(asset)
+            for tf in ([args.tf] if args.tf else FRAMES):
+                try: scan(candles(FRAMES[tf],asset),asset,tf,rows,"Forward paper")
+                except Exception as e: errors.append(f"{asset} {tf}: {e}")
+            save(path,rows)
+        if errors: print("\n".join(errors)); raise SystemExit(1)
+if __name__=="__main__": main()
