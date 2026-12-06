@@ -3,12 +3,39 @@ from pathlib import Path
 from datetime import datetime
 import streamlit as st
 
+@st.cache_data(ttl=300, show_spinner=False)
+def live_snapshot():
+    from btc_live_worker import collect, scenario
+    from datetime import timezone
+    workers=collect()
+    return {"generated_at":datetime.now(timezone.utc).isoformat(),
+            "workers":workers,"scenario":scenario(workers),"new_alert":False}
+
+@st.fragment(run_every="60s")
 def render():
     st.subheader("BTC Live Intelligence V6 — Institutional Swing Intelligence")
     p=Path("data/btc_live.json")
-    if not p.exists(): st.info("Awaiting first background scan.");return
+    force=st.button("Refresh BTC sources now",key="v6_btc_refresh")
+    if force: live_snapshot.clear()
     try:
-        d=json.loads(p.read_text()); age=time.time()-datetime.fromisoformat(d["generated_at"]).timestamp()
+        d={}
+        try:
+            import requests
+            response=requests.get("https://raw.githubusercontent.com/saicharanadepu/crypto/main/data/btc_live.json",timeout=5,headers={"Cache-Control":"no-cache"})
+            response.raise_for_status()
+            d=response.json()
+        except Exception:
+            try: d=json.loads(p.read_text())
+            except (OSError,ValueError): pass
+        try:
+            age=time.time()-datetime.fromisoformat(d["generated_at"]).timestamp()
+        except (KeyError,ValueError,TypeError,OverflowError): age=float("inf")
+        if force or not 0<=age<=900 or d.get("workers",{}).get("technical",{}).get("status")!="ok":
+            d=live_snapshot()
+            st.caption("Source: direct public-data refresh (five-minute cache)")
+        else:
+            st.caption("Source: background snapshot")
+        age=time.time()-datetime.fromisoformat(d["generated_at"]).timestamp()
         st.caption("Last scan: "+d["generated_at"])
         if not 0<=age<=900: st.warning("Snapshot stale; scenarios suppressed.");return
         w=d["workers"]
