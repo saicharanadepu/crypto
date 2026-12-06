@@ -139,7 +139,7 @@ def analyze(d):
 def render():
     from html import escape
     st.markdown("**Multi-Timeframe Swing & Strategy Intelligence**")
-    steps={"1W":604800,"1D":86400,"4H":14400,"1H":3600,"15M":900,"5M":300,"1M":60}
+    steps={"1W":604800,"1D":86400,"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"1M":60}
     tf=st.session_state.setdefault("strategy_active_tf","1H")
     for col,t in zip(st.columns(7),steps):
         with col:
@@ -248,7 +248,7 @@ def render():
     lo=float(visible.low.min()); hi=float(visible.high.max()); pad=max((hi-lo)*.12,hi*.001)
     left=dates.iloc[max(0,len(d)-150)]; right=dates.iloc[-1]
     fig=go.Figure(go.Candlestick(x=dates.tail(250),open=d.open.tail(250),high=d.high.tail(250),low=d.low.tail(250),close=d.close.tail(250),name="BTCUSD",increasing_line_color="#089981",decreasing_line_color="#f23645"))
-    colors={"1W":"#9333ea","1D":"#2563eb","4H":"#b45309","1H":"#059669","15M":"#0891b2","5M":"#db2777","1M":"#64748b"}
+    colors={"1W":"#9333ea","1D":"#2563eb","4H":"#b45309","1H":"#059669","30M":"#ea580c","15M":"#0891b2","5M":"#db2777","1M":"#64748b"}
     topdown=st.checkbox("Show higher-timeframe drawings",value=True,key="strategy_topdown")
     show_broken=st.checkbox("Show broken historical trendlines",value=False,key="strategy_broken") if "Trendline" in selected else False
     enabled=[t for t in steps if steps[t]>=steps[tf] and t in frames] if topdown else [tf]
