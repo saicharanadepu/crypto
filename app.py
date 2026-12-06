@@ -410,8 +410,8 @@ if section=="BTC Intelligence":
     [data-testid="stSidebar"] hr{border-color:#334155!important}
     [data-testid="stSidebar"] [data-testid="stVerticalBlock"]{gap:.65rem}
     [data-testid="stSidebar"] [class*="brand"]{color:#e2e8f0!important}
-    [data-testid="stMainBlockContainer"]{padding-top:4rem!important;max-width:1500px}
-    [data-testid="stMain"] [data-testid="stVerticalBlock"]{gap:.65rem}
+    [data-testid="stMainBlockContainer"]{padding:3rem clamp(12px,1.5vw,24px) 2rem!important;max-width:none!important;width:100%!important}
+    [data-testid="stMain"] [data-testid="stVerticalBlock"]{gap:12px}
     [data-testid="stMain"] [data-testid="stAlert"]{background:#302719!important;border:1px solid #a16207;border-radius:10px}
     [data-testid="stMain"] [data-testid="stAlert"] p{color:#fde68a!important}
     [data-testid="stMain"] h1,[data-testid="stMain"] h2,[data-testid="stMain"] h3,[data-testid="stMain"] p,[data-testid="stMain"] label,[data-testid="stMain"] summary{color:#e2e8f0!important}
