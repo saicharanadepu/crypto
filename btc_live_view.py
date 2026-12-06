@@ -125,21 +125,33 @@ def render():
         visual_widgets(w)
         t=w.get("technical",{})
         if t.get("status")=="ok" and t["data"].get("model")=="swing_v52":
-            v=t["data"]; b,c=st.columns(2)
-            b.metric("Support",f"${v['support']:,.2f}",help="Lowest low of prior 20 completed four-hour candles.")
-            c.metric("Resistance",f"${v['resistance']:,.2f}",help="Highest high of prior 20 completed four-hour candles.")
+            v=t["data"]
             from institutional_v6 import assess
+            import streamlit.components.v1 as components
             decision=assess(w)
-            st.markdown("### :"+("green" if decision["state"]=="WATCH" else "red" if decision["state"]=="EXIT REVIEW" else "orange")+"["+decision["state"]+"]")
-            st.caption(decision["reason"])
+            state=decision["state"]
+            color={"WATCH":"#4ade80","EXIT REVIEW":"#f87171","WAIT":"#facc15"}.get(state,"#94a3b8")
+            rows=[]
+            for key in ("Daily","4H","1H"):
+                f=v["frames"][key]
+                trend=f["trend"]
+                tc={"bullish":"#4ade80","bearish":"#f87171","mixed":"#facc15"}.get(trend,"#94a3b8")
+                lo,hi,price=float(f["support"]),float(f["resistance"]),float(v["live_price"])
+                pos=max(0,min(100,100*(price-lo)/(hi-lo))) if hi>lo else 50
+                rows.append(f'<section><div class="line"><b>{key}</b><b style="color:{tc}">{escape(trend.title())}</b></div><div class="line labels"><span>Support · ${lo:,.2f}</span><span>Resistance · ${hi:,.2f}</span></div><div class="track"><i style="left:{pos:.2f}%"></i></div><small>Live price: ${price:,.2f} · {"Below support" if price<lo else "Above resistance" if price>hi else "Within range"}</small></section>')
+            components.html("""<style>
+            *{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e2e8f0;font:14px system-ui}
+            main{padding:18px}.head{border:1px solid var(--c);border-radius:15px;padding:18px;background:#172235}.head strong{font-size:25px;color:var(--c)}.head small{display:block;margin-top:8px}
+            .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}section{padding:15px;border:1px solid #334155;border-radius:14px;background:#172235}
+            .line{display:flex;justify-content:space-between;gap:8px}.labels{font-size:11px;margin-top:20px;flex-wrap:wrap;color:#cbd5e1}.track{height:8px;background:linear-gradient(90deg,#2dd4bf,#64748b,#f87171);border-radius:8px;position:relative;margin:14px 5px}.track i{position:absolute;top:-4px;width:15px;height:15px;border:2px solid white;background:#38bdf8;border-radius:50%;transform:translateX(-50%);animation:pulse 2s infinite}small{color:#cbd5e1;font-size:11px}.note{margin-top:14px;color:#94a3b8;font-size:12px}@keyframes pulse{50%{box-shadow:0 0 10px #38bdf8}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}@media(max-width:600px){.grid{grid-template-columns:1fr}}
+            </style><main><div class="head" style="--c:"""+color+'"><div>INSTITUTIONAL DECISION CENTER</div><strong>'+escape(state)+'</strong><small>'+escape(decision["reason"])+'</small></div><div class="grid">'+''.join(rows)+'</div><div class="note">Trend alignment uses completed candles and 20/50-period averages. Range markers show live price relative to historical levels, not an entry signal.</div></main>',height=350,scrolling=True)
             if decision.get("missing"): st.warning("Missing evidence: "+", ".join(decision["missing"]))
-            st.table([{"Timeframe":k,"Trend":f["trend"],"Support":f["support"],"Resistance":f["resistance"]} for k,f in v["frames"].items()])
-            st.write("Swing watch requires daily, 4H and 1H trend alignment using 20/50-period averages. Not a confirmed entry; retest and cross-market confirmation remain separate.")
             if d.get("new_alert"): st.info("New swing alignment state in latest scan.")
         else: st.warning("Technical scenario unavailable.")
-        st.caption("BTC dominance falling alone does not confirm altcoin rotation. Historical dominance and altcoin breadth are required.")
-        for name,r in w.items():
-            with st.expander(name.title()+" — "+r["status"]):
+        with st.expander("Detailed source evidence and methodology"):
+            st.caption("BTC dominance falling alone does not confirm altcoin rotation. Historical dominance and altcoin breadth are required.")
+            for name,r in w.items():
+                st.markdown("**"+name.title()+" — "+r["status"]+"**")
                 st.json(r.get("data",r.get("error","Source stale")))
         st.caption("News not configured. No calibrated probabilities or trade execution.")
     except (ValueError,KeyError,TypeError) as e: st.warning("Invalid research snapshot: "+str(e))
