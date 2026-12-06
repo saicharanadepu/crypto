@@ -259,7 +259,7 @@ def paper_history_stats(records, sid, direction, timeframe):
             f'<span>Fail <b style="color:#fb7185">{failed}</b></span><span>Open <b>{opened}</b></span>'
             f'<span>Win rate <b>{rate}</b></span>' + (f'<span>Other <b>{other}</b></span>' if other else '') + '</div>')
 
-def paper_pnl_meter(trade, quote, direction, asset="BTC"):
+def paper_pnl_meter(trade, quote, direction, asset="BTC", label="Gross P&amp;L"):
     """Gross mark-to-market P&L using the same fixed unit sizing as Performance."""
     try:
         entry, stop, target, price = (float(v) for v in (trade["entry"], trade["stop"], trade["tp2_price"], quote))
@@ -277,7 +277,7 @@ def paper_pnl_meter(trade, quote, direction, asset="BTC"):
         color = "#34d399" if delta > 0 else "#fb7185" if delta < 0 else "#a6bacc"
         quantity = {"BTC":0.1,"ETH":10,"SOL":10,"ZEC":10}.get(asset)
         usd = f'{chr(36)}{delta*quantity:+,.2f}' if quantity is not None else "USD n/a"
-        return f'<div style="--pnl:{color};--pnl-heat:{heat:.2f};--pnl-glow:{glow:.1f}px"><div class="pnl-row"><span>Gross P&amp;L · {usd}</span><b style="color:{color}">{100*delta/entry:+.2f}%</b><span>{delta/risk:+.2f}R</span></div><div class="pnl-track"><i class="pnl-fill" style="left:{min(50,pos):.2f}%;width:{abs(pos-50):.2f}%"></i><i class="pnl-dot" style="left:{pos:.2f}%"></i></div><div class="pnl-labels"><span>SL</span><span>ENTRY</span><span>TP</span></div></div>'
+        return f'<div style="--pnl:{color};--pnl-heat:{heat:.2f};--pnl-glow:{glow:.1f}px"><div class="pnl-row"><span>{label} · {usd}</span><b style="color:{color}">{100*delta/entry:+.2f}%</b><span>{delta/risk:+.2f}R</span></div><div class="pnl-track"><i class="pnl-fill" style="left:{min(50,pos):.2f}%;width:{abs(pos-50):.2f}%"></i><i class="pnl-dot" style="left:{pos:.2f}%"></i></div><div class="pnl-labels"><span>SL</span><span>ENTRY</span><span>TP</span></div></div>'
     except (TypeError, ValueError, KeyError, OverflowError):
         return '<small>Live P&amp;L unavailable</small>'
 
@@ -370,7 +370,8 @@ def render(daily, current_price=None, asset="BTC"):
                 for m,c in ready:
                     c=dict(c)
                     c["TP2"]=cost_target(float(c["Reference entry"]),float(c["Stop"]),1 if direction=="Long" else -1) or float("nan")
-                    tiles.append(f'<div class="auto-trade"><div class="auto-trade-head"><b>{escape(m)}</b>{paper_history_stats(records, strategy_id(m), direction, selected)}</div><small>{escape(str(c.get("Strategy ID",strategy_id(m))))} · Reference signal</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(c[key]):,.2f}</b></span>' for label,key in (("ENTRY","Reference entry"),("SL","Stop"),("TP · net 2R est.","TP2")))+'</div></div>')
+                    ref_trade={"entry":c["Reference entry"],"stop":c["Stop"],"tp2_price":c["TP2"]}
+                    tiles.append(f'<div class="auto-trade"><div class="auto-trade-head"><b>{escape(m)}</b>{paper_history_stats(records, strategy_id(m), direction, selected)}</div><small>{escape(str(c.get("Strategy ID",strategy_id(m))))} · Reference signal · mark-to-market only, not a filled trade</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(c[key]):,.2f}</b></span>' for label,key in (("ENTRY","Reference entry"),("SL","Stop"),("TP · net 2R est.","TP2")))+'</div>'+paper_pnl_meter(ref_trade, quote, direction, asset, "Reference P&amp;L")+'</div>')
                 details=''.join(f'<div class="auto-detail"><span>{escape(m)}</span><b>{escape(str(c["Stage"]))}</b></div>' for m,c in zip(MODELS,candidates))
                 panels.append(f'<section class="auto-panel" style="--accent:{accent}"><header><b>{direction.upper()} INTELLIGENCE</b><span class="auto-pulse"></span></header><div class="auto-summary"><strong>{len(confirmed_ids)}/{len(registered)}</strong><span>Confirmed strategies</span></div><div class="auto-track"><i style="width:{100*len(confirmed_ids)/max(1,len(registered)):.1f}%"></i></div>'+(''.join(tiles) if tiles else '<p>Monitoring · no confirmed reference entry</p>')+'</section>')
             st.html("""<style>
