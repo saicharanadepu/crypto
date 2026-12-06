@@ -134,14 +134,13 @@ def render(d,f,s):
     fig.update_layout(height=480,xaxis_rangeslider_visible=False,title="BTC price and trend")
     _dark_chart(fig,fig.layout.height or 300,dict(l=40,r=20,t=45,b=40))
     latest=s.iloc[-1]
-    counts=[int(latest.eq(1).sum()),int(latest.eq(-1).sum()),int(latest.eq(0).sum()),int(latest.isna().sum())]
-    fig=go.Figure(go.Pie(labels=["Bullish","Bearish","Neutral","Unavailable"],values=counts,hole=.65,marker_colors=["#16a34a","#dc2626","#94a3b8","#475569"]))
-    fig.update_layout(height=280,title="Technical evidence distribution")
-    _dark_chart(fig,fig.layout.height or 300,dict(l=40,r=20,t=45,b=40))
-    st.caption("Counts are not probabilities; indicators may be correlated.")
-    with st.expander("Detailed technical evidence"):
-        st.dataframe(pd.DataFrame({"Strategy":latest.index,"Signal":["Unavailable" if pd.isna(v) else "Bullish" if v>0 else "Bearish" if v<0 else "Neutral" for v in latest]}),hide_index=True)
-
+    signals=[(str(n),"Unavailable" if pd.isna(v) else "Bullish" if v>0 else "Bearish" if v<0 else "Neutral") for n,v in latest.items()]
+    palette={"Bullish":("#2dd4bf","▲"),"Bearish":("#f87171","▼"),"Neutral":("#fbbf24","●"),"Unavailable":("#94a3b8","—")}
+    counts={k:sum(signal==k for _,signal in signals) for k in palette}
+    labels="".join(f'<span style="color:{color}">{symbol} {kind} · {counts[kind]}</span>' for kind,(color,symbol) in palette.items() if counts[kind] or kind!="Unavailable")
+    bars="".join(f'<span style="flex:{counts[kind]};background:{color}"></span>' for kind,(color,_) in palette.items() if counts[kind])
+    cells="".join(f'<div class="ct-cell"><span>{escape(name)}</span><strong style="color:{palette[signal][0]}">{palette[signal][1]} {signal}</strong></div>' for name,signal in signals)
+    st.html("""<style>.ct-panel{background:#172235;border:1px solid #334155;border-radius:12px;padding:12px;color:#e2e8f0;font:14px/1.45 system-ui,sans-serif}.ct-title{font-size:15px;font-weight:700;margin-bottom:8px}.ct-labels{display:flex;gap:16px;flex-wrap:wrap;font-weight:600}.ct-bar{display:flex;height:7px;gap:2px;border-radius:5px;overflow:hidden;margin:8px 0 10px}.ct-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px}.ct-cell{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#111c2e;border-radius:6px;padding:7px 10px}.ct-cell strong{white-space:nowrap;font-size:13px}.ct-note{color:#b6c5d8;font-size:12px;margin-top:8px}@media(max-width:650px){.ct-grid{grid-template-columns:1fr}}</style>"""+f'<section class="ct-panel"><div class="ct-title">Technical intelligence</div><div class="ct-labels">{labels}</div><div class="ct-bar">{bars}</div><div class="ct-grid">{cells}</div><div class="ct-note">Counts are not probabilities; indicators may be correlated. Not a confirmed entry signal.</div></section>')
 
 def _dark_chart(fig,height,margin):
     fig.update_layout(template="plotly_dark",paper_bgcolor="#172235",plot_bgcolor="#111c2e",font=dict(family="Arial, sans-serif",size=14,color="#e2e8f0"),height=height,margin=margin)
