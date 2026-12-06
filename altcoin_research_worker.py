@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import requests
 import pandas as pd
 from btc_strategy_lab import analyze
+from altcoin_paper import advance
 from altcoin_asset_intelligence import universe
 
 ROOT=Path(__file__).resolve().parent
@@ -31,8 +32,11 @@ def run():
         for tf,step in (("1h",3600),("4h",14400),("1d",86400)):
             try:
                 d,source=candles(symbol,tf,step)
+                current=[]
                 for name,r in analyze(d).items():
-                    rows.append({"strategy":name,"timeframe":tf,"side":int(r["side"]),"reason":r["reason"],"entry":r.get("entry"),"stop":r.get("stop"),"target":r.get("target"),"source":source,"candle":int(d.timestamp.iloc[-1])})
+                    current.append({"strategy":name,"timeframe":tf,"side":int(r["side"]),"reason":r["reason"],"entry":r.get("entry"),"stop":r.get("stop"),"target":r.get("target"),"source":source,"candle":int(d.timestamp.iloc[-1])})
+                advance(item,d,tf,current,source)
+                rows.extend(current)
             except Exception as e:
                 errors.append(tf+": "+type(e).__name__)
         item.update(strategies=rows,updated_at=now(),error="; ".join(errors))
