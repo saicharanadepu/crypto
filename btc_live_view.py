@@ -45,7 +45,7 @@ def visual_widgets(w):
     scanner=st.session_state.get("background_health",{"label":"Market scanner unavailable","color":"#f87171"})
     health.append(f'<span style="--c:{escape(scanner["color"])}"><i></i>{escape(scanner["label"])}</span>')
     safeguards="BTC dominance alone does not establish altcoin rotation. News is not configured in this engine. No calibrated probabilities or automatic trade execution."
-    components.html("""<style>
+    _flow_panel("""<style>
     *{box-sizing:border-box}body{margin:0;font:15px Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#f1f5f9;background:#0b1220}
     .terminal{padding:0;border-radius:16px;background:#0b1220}.split{display:grid;grid-template-columns:3fr 2fr;gap:14px;align-items:start}.split h4{margin:0 0 10px}
     header,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -62,7 +62,7 @@ def visual_widgets(w):
     @keyframes flow{to{background-position:200% 0}}@keyframes sweep{0%{transform:translateX(-100%)}70%,100%{transform:translateX(100%)}}@keyframes pulse{50%{opacity:.35}}@keyframes reveal{from{stroke-dasharray:0 100}}
     @media(max-width:900px){.split{grid-template-columns:1fr}.trends{grid-template-columns:repeat(3,minmax(0,1fr))}} @media(max-width:480px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trends{grid-template-columns:1fr}.terminal{padding:0}.tile,.trend{padding:10px}.ring{width:42px;height:42px}.tile strong{font-size:18px}.trend div{font-size:12px}}
     @media(prefers-reduced-motion:reduce){*{animation:none!important}}
-    </style><div class="terminal"><div class="split"><section><h4>MARKET INTELLIGENCE</h4><div class="grid">"""+ "".join(cards)+ '</div></section><section><h4>TREND INTELLIGENCE</h4><div class="trends">'+ "".join(trends)+'</div></section></div><div class="healthbar"><b>Data health · '+str(operational)+'/5 operational</b><div class="health">'+ "".join(health)+'</div><details><summary aria-label="Research safeguards" title="Research safeguards">ⓘ</summary><p>'+escape(safeguards)+'</p></details></div></div>',height=340,scrolling=True)
+    </style><div class="terminal"><div class="split"><section><h4>MARKET INTELLIGENCE</h4><div class="grid">"""+ "".join(cards)+ '</div></section><section><h4>TREND INTELLIGENCE</h4><div class="trends">'+ "".join(trends)+'</div></section></div><div class="healthbar"><b>Data health · '+str(operational)+'/5 operational</b><div class="health">'+ "".join(health)+'</div><details><summary aria-label="Research safeguards" title="Research safeguards">ⓘ</summary><p>'+escape(safeguards)+'</p></details></div></div>')
 
 @st.cache_data(ttl=300, show_spinner=False)
 def live_snapshot():
@@ -143,12 +143,12 @@ def render():
                 lo,hi,price=float(f["support"]),float(f["resistance"]),float(v["live_price"])
                 pos=max(0,min(100,100*(price-lo)/(hi-lo))) if hi>lo else 50
                 rows.append(f'<section><div class="line"><b>{key}</b><b style="color:{tc}">{escape(trend.title())}</b></div><div class="line labels"><span>Support · ${lo:,.2f}</span><span>Resistance · ${hi:,.2f}</span></div><div class="track"><i style="left:{pos:.2f}%"></i></div><small>Live price: ${price:,.2f} · {"Below support" if price<lo else "Above resistance" if price>hi else "Within range"}</small></section>')
-            components.html("""<style>
+            _flow_panel("""<style>
             *{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e2e8f0;font:14px system-ui}
             main{padding:12px;border:1px solid var(--c);border-radius:14px;background:#172235;margin:0}.head{padding:0 0 10px;border-bottom:1px solid #334155}.head strong{font-size:14px;color:var(--c)}.head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.signal{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--c);border-radius:20px;padding:5px 10px}.head details{flex-basis:100%;font-size:13px;color:#cbd5e1}.head small{display:block;margin-top:5px;font-size:14px}
             .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}section{padding:10px;border:1px solid #334155;border-radius:10px;background:#111c2e}
             .line{display:flex;justify-content:space-between;gap:8px}.labels{font-size:14px;margin-top:12px;flex-wrap:wrap;color:#cbd5e1}.track{height:8px;background:linear-gradient(90deg,#2dd4bf,#64748b,#f87171);border-radius:8px;position:relative;margin:10px 5px}.track i{position:absolute;top:-4px;width:15px;height:15px;border:2px solid white;background:#38bdf8;border-radius:50%;transform:translateX(-50%);animation:pulse 2s infinite}small{color:#e2e8f0;font-size:13px}.note{margin-top:10px;color:#cbd5e1;font-size:13px}@keyframes pulse{50%{box-shadow:0 0 10px #38bdf8}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}@media(max-width:600px){.grid{grid-template-columns:1fr}}
-            </style><main style="--c:"""+color+'"><div class="head"><b>INSTITUTIONAL DECISION CENTER</b><strong class="signal">'+escape({"WATCH":"↑ Entry watch","EXIT REVIEW":"↓ Exit review","WAIT":"◷ Wait"}.get(state,state))+'</strong><details><summary>Signal methodology</summary><small>'+escape(decision["reason"])+'</small></details></div><div class="grid">'+''.join(rows)+'</div><div class="note">Trend alignment uses completed candles and 20/50-period averages. Range markers show live price relative to historical levels, not an entry signal.</div></main>',height=285,scrolling=True)
+            </style><main style="--c:"""+color+'"><div class="head"><b>INSTITUTIONAL DECISION CENTER</b><strong class="signal">'+escape({"WATCH":"↑ Entry watch","EXIT REVIEW":"↓ Exit review","WAIT":"◷ Wait"}.get(state,state))+'</strong><details><summary>Signal methodology</summary><small>'+escape(decision["reason"])+'</small></details></div><div class="grid">'+''.join(rows)+'</div><div class="note">Trend alignment uses completed candles and 20/50-period averages. Range markers show live price relative to historical levels, not an entry signal.</div></main>')
             if decision.get("missing"): st.warning("Missing evidence: "+", ".join(decision["missing"]))
             if d.get("new_alert"): st.info("New swing alignment state in latest scan.")
         else: st.warning("Technical scenario unavailable.")
@@ -170,3 +170,11 @@ def render():
             st.markdown("""<style>.btc-evidence-wrap{overflow-x:auto}.btc-evidence{width:100%;border-collapse:collapse;color:#e2e8f0;background:#111c2e;font-size:14px}.btc-evidence th,.btc-evidence td{padding:10px 12px;text-align:left;border-bottom:1px solid #334155;color:#e2e8f0}.btc-evidence th{background:#243247;color:#f8fafc}.btc-evidence tr:nth-child(even){background:#172235}</style><div class="btc-evidence-wrap"><table class="btc-evidence"><thead><tr><th>Source</th><th>Status</th><th>Provider</th><th>Updated</th></tr></thead><tbody>"""+cells+"</tbody></table></div>",unsafe_allow_html=True)
             st.download_button("Download raw source evidence",json.dumps(w,indent=2,default=str),file_name="btc_source_evidence.json",mime="application/json",key="btc_evidence_download")
     except (ValueError,KeyError,TypeError) as e: st.warning("Invalid research snapshot: "+str(e))
+
+
+def _flow_panel(markup):
+    """Render static dashboard HTML in normal page flow, with isolated CSS."""
+    import streamlit as st
+    css, body = markup.split("</style>", 1)
+    css = css.split("<style>", 1)[1].replace("body{", ":scope{")
+    st.html('<style>@scope (.cherry-flow-panel) {' + css + '}</style><div class="cherry-flow-panel">' + body + '</div>')
