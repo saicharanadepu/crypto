@@ -130,6 +130,35 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None):
         print(f"{cursor_key}: scanned {len(indices)} candles; recovered={recovering}; stored={sum(x['timeframe']==tf and x['mode']==mode for x in rows)}")
         cursor_path.parent.mkdir(exist_ok=True)
         cursor_path.write_text(json.dumps(cursors,indent=2))
+def reconcile_filled(rows, asset, minute_data):
+    # Reconcile only already-filled forward trades using the same exchange.
+    # Do not invent fills or infer ordering inside a candle.
+    for row in rows:
+        if row.get("mode")!="Forward paper" or row.get("status")!="PENDING" or not row.get("filled"):
+            continue
+        step=FRAMES[row["timeframe"]]
+        start=max(int(row["filled_at"]), int(row.get("last_bar",row["filled_at"]-step))+step, int(row.get("minute_checked_until",0)))
+        bars=minute_data[minute_data.timestamp>=start]
+        expected=start
+        for bar in bars.itertuples():
+            t=int(bar.timestamp)
+            if t!=expected: break
+            sign=1 if row["side"]=="Long" else -1
+            e,s,r=row["entry"],row["stop"],row["risk"]
+            adverse=bar.low if sign==1 else bar.high
+            favorable=bar.high if sign==1 else bar.low
+            stop=sign*(adverse-s)<=0
+            target=sign*(favorable-row["tp2_price"])>=0
+            row["minute_checked_until"]=t+60
+            if stop or target:
+                x=(min(s,bar.open) if sign==1 else max(s,bar.open)) if stop else row["tp2_price"]
+                x*=1-sign*.0005
+                status="SL" if stop else "TP2"
+                row.update(status=status,exit_reason=status,exit_price=x,sl=bool(stop),tp2=bool(target and not stop),resolved_at=t+60,net_r=(sign*(x-e)-.001*(e+x))/r,same_bar_conflict=bool(stop and target),execution_source="Bitstamp closed 1m reconciliation")
+                row["sl_at" if stop else "tp2_at"]=t+60
+                break
+            expected=t+60
+
 def main():
     p=argparse.ArgumentParser(); p.add_argument("--asset",choices=ASSETS); p.add_argument("--tf",choices=FRAMES); p.add_argument("--csv"); args=p.parse_args()
     if args.csv:
@@ -150,6 +179,8 @@ def main():
             for tf in ([args.tf] if args.tf else FRAMES):
                 try: scan(contexts[tf],asset,tf,rows,"Forward paper",contexts=contexts)
                 except Exception as e: errors.append(f"{asset} {tf}: {e}")
+            if "1M" in contexts:
+                reconcile_filled(rows,asset,contexts["1M"])
             save(path,rows)
         if errors: print("\n".join(errors)); raise SystemExit(1)
 if __name__=="__main__": main()
