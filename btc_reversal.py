@@ -289,7 +289,7 @@ def paper_pnl_meter(trade, quote, direction, asset="BTC", label="Gross P&amp;L")
         glow = 4.0 + 10.0*proximity
         color = "#39ef85" if delta > 0 else "#ff6474" if delta < 0 else "#d5e2ed"
         meter_color = "#00ff66" if delta > 0 else "#ff2020" if delta < 0 else "#a6bacc"
-        quantity = {"BTC":0.1,"ETH":10,"SOL":10,"ZEC":10}.get(asset)
+        quantity = 10.0/entry if asset.endswith("USDT") else {"BTC":0.1,"ETH":10,"SOL":10,"ZEC":10}.get(asset)
         usd = f'{chr(36)}{delta*quantity:+,.2f}' if quantity is not None else "USD n/a"
         reaction = "😎" if delta > 0 else "😭" if delta < 0 else "•"
         energy = f'<div class="reaction-track"><i class="reaction-fill" style="left:{min(50,pos):.2f}%;width:{abs(pos-50):.2f}%"></i><span class="reaction-marker" style="left:{pos:.2f}%"><span>{reaction}</span></span></div>'
