@@ -1,7 +1,7 @@
 name: V7 Evidence Regression
 on:
   push:
-    branches: [v7-evidence-conflict-fix, main]
+    branches: [v7-evidence-conflict-fix, v7-official-macro-phase1, main]
   pull_request:
     branches: [main]
   workflow_dispatch:
