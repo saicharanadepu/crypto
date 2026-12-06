@@ -144,6 +144,12 @@ def render(horizon,scope,search):
 
     historical_report(history,scope,search)
 
+@st.cache_data(ttl=300,show_spinner=False)
+def historical_archive():
+    r=requests.get("https://raw.githubusercontent.com/saicharanadepu/crypto/main/data/unlock_history.json",timeout=15)
+    r.raise_for_status()
+    return r.json()
+
 def historical_report(history,scope,search):
     st.markdown("### Historical Unlock Event Analyzer")
     st.caption("UTC dates. Provider schedules are not proof of executed unlocks. Date-only records use midnight UTC as an analysis proxy.")
@@ -151,6 +157,18 @@ def historical_report(history,scope,search):
     # Earlier research leads, not verified schedule records.
     leads={"2026-11-15":["STRK","SEI","SIGN","CYBER"],"2026-11-16":["CRO","ARB"],"2026-11-20":["ZRO"],"2026-11-23":["SOON"],"2026-11-24":["MON"],"2026-11-25":["XPL"],"2026-11-29":["FF"],"2026-11-30":["EIGEN","SUI"],"2026-12-01":["SUI"],"2026-12-02":["M","BTW","ENA"],"2026-12-03":["EVAA"],"2026-12-06":["HYPE","GRAM"]}
     records=history[history["Unlock UTC"].dt.date==day].copy()
+    try:
+        archive=historical_archive()
+        saved=[]
+        for e in archive.get("records",[]):
+            t=pd.to_datetime(e.get("date"),utc=True,errors="coerce")
+            if pd.isna(t) or t.date()!=day: continue
+            saved.append({"Symbol":e["sym"],"Coin":e.get("name") or e["sym"],"Unlock UTC":t,"Date status":e["verification_status"],"Source":e["source_url"],"Execution status":e["execution_status"],"Token identity":e["slug"]})
+        if saved:
+            records=pd.concat([pd.DataFrame(saved),records],ignore_index=True).drop_duplicates(["Symbol","Unlock UTC"])
+        st.caption("Archive refreshed: "+str(archive.get("timestamp"))+" | Stored schedule records: "+str(len(archive.get("records",[]))))
+    except Exception:
+        st.warning("Persistent archive unavailable; historical coverage is incomplete.")
     candidates=pd.DataFrame([{"Symbol":x,"Coin":x,"Unlock UTC":pd.Timestamp(day,tz="UTC"),"Date status":"Unverified research lead","Source":None} for x in leads.get(str(day),[])])
     if not candidates.empty:
         candidates=candidates[~candidates.Symbol.isin(records.Symbol)]
