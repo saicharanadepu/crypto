@@ -25,43 +25,12 @@ def render():
         st.warning(item["error"])
     if not item.get("strategies"):
         st.info("No verified research for this asset yet.")
-    tf=st.segmented_control("Timeframe",["1h","4h","1d"],default="1h",key="alt_asset_tf") or "1h"
-    strategies=[r for r in item.get("strategies",[]) if r.get("timeframe")==tf]
-    active=[r for r in item.get("active",[]) if r.get("timeframe")==tf and r.get("entry") is not None]
-    closed=[r for r in item.get("completed",[]) if r.get("timeframe")==tf]
-    st.markdown("### "+symbol+" Reversal & Entry Intelligence")
-    left,right=st.columns(2)
-    with left:
-        with st.container(border=True):
-            st.markdown(":green[**LONG INTELLIGENCE**]")
-            st.metric("Open filled strategies",str(len(active))+" / "+str(len(strategies)) if strategies else "Unavailable")
-            for p in active:
-                with st.container(border=True):
-                    st.markdown("**"+p["strategy"]+"**")
-                    history=[r for r in closed if r["strategy"]==p["strategy"]]
-                    wins=sum(r.get("outcome")=="target" for r in history)
-                    st.caption(f"OPEN PAPER TRADE · Executed {len(history)+1} · Pass {wins} · Fail {len(history)-wins} · Win rate "+(f"{wins/len(history):.1%}" if history else "—"))
-                    a,b,c=st.columns(3)
-                    for col,label,key in [(a,"ENTRY","entry"),(b,"SL","stop"),(c,"TARGET","target")]:
-                        col.metric(label,f"{p[key]:.8g}")
-                    pnl=p.get("unrealized_pnl")
-                    if pnl is not None:
-                        st.metric("Last closed-candle net P&L",f"{pnl:+.2f} USDT")
-                    st.caption("SL — ENTRY — TP · spot paper trade")
-            if not active: st.caption("No confirmed filled long trades.")
-    with right:
-        with st.container(border=True):
-            st.markdown(":red[**SHORT INTELLIGENCE**]")
-            st.metric("Bearish research signals",sum(r.get("side")==-1 for r in strategies) if strategies else "Unavailable")
-            st.caption("Research only · spot paper engine does not execute shorts.")
-            for r in strategies:
-                if r.get("side")==-1:
-                    with st.container(border=True):
-                        st.markdown("**"+r["strategy"]+"**")
-                        st.caption(r.get("reason",""))
-    for title,key in [("Strategy intelligence","strategies"),("Historical performance","backtests"),("Completed paper trades","completed")]:
-        with st.expander(title):
-            rows=[r for r in item.get(key,[]) if r.get("timeframe")==tf]
+    from btc_reversal import render as render_reversal
+    render_reversal(None,asset=symbol)
+    with st.expander("Legacy spot research and historical performance"):
+        for title,key in [("Strategy intelligence","strategies"),("Historical performance","backtests"),("Completed spot paper trades","completed")]:
+            st.markdown("**"+title+"**")
+            rows=item.get(key,[])
             if rows: st.dataframe(pd.DataFrame(rows),use_container_width=True,hide_index=True)
             else: st.caption("No recorded results")
     st.markdown("**15-day evaluation**")
