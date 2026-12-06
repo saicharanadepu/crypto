@@ -6,9 +6,10 @@ import streamlit as st
 
 FRAMES=("5M","15M","30M","1H","4H")
 def render(asset="BTC"):
-    if asset not in ("BTC","ETH"): raise ValueError("Unsupported asset")
+    if asset not in ("BTC","ETH","SOL","ZEC","XAU"): raise ValueError("Unsupported asset")
     origin=asset
-    asset=st.segmented_control("Coin",["BTC","ETH"],default=origin,key=origin.lower()+"_report_coin") or origin
+    assets=["BTC","ETH","SOL","ZEC","XAU"]
+    asset=st.selectbox("Asset",assets,index=assets.index(origin),format_func=lambda x: {"BTC":"BTC — Bitcoin","ETH":"ETH — Ethereum","SOL":"SOL — Solana","ZEC":"ZEC — Zcash","XAU":"XAU — Gold"}[x],key=origin.lower()+"_report_coin_list")
     prefix=asset.lower()+"_perf"
     st.subheader(f"{asset} Setup Performance & Confidence")
     st.caption(f"{asset} only • Historical replay and forward paper results are kept separate.")
