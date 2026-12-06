@@ -138,7 +138,6 @@ def analyze(d):
 
 def render():
     from html import escape
-    from concurrent.futures import ThreadPoolExecutor
     st.markdown("**Multi-Timeframe Swing & Strategy Intelligence**")
     steps={"1W":604800,"1D":86400,"4H":14400,"1H":3600,"15M":900,"5M":300,"1M":60}
     tf=st.segmented_control("Research timeframe",list(steps),default="1H",key="multi_strategy_tf") or "1H"
@@ -167,16 +166,35 @@ def render():
     cache=st.session_state.setdefault("strategy_frame_snapshot",{})
     def snapshot(t):
         hit=cache.get(t)
-        if hit and now-hit[0]<30: return hit[1]
+        # Closed candles cannot change before the next interval boundary.
+        wall=time.time()
+        step=steps[t]
+        offset=345600 if t=="1W" else 0
+        boundary=int((wall-offset)//step)*step+offset
+        if hit and len(hit)==3 and hit[2]==boundary and now-hit[0]<(30 if hit[1][0] is None else step):
+            return hit[1]
         result=load(t)
-        if result[0] is not None: cache[t]=(now,result)
+        cache[t]=(now,result,boundary)
         return result
-    for t in dict.fromkeys([tf,"1D","4H","1H","1W"]):
-        frames[t]=snapshot(t)
+    frames[tf]=snapshot(tf)
+    for t in ("1W","1D","4H","1H"):
+        if t==tf: continue
+        hit=cache.get(t)
+        if hit and len(hit)==3:
+            step=steps[t]; offset=345600 if t=="1W" else 0
+            boundary=int((time.time()-offset)//step)*step+offset
+            if hit[2]==boundary and hit[1][0] is not None:
+                frames[t]=hit[1]
+    if st.button("Refresh swing context",key="strategy_context_refresh"):
+        for t in ("1W","1D","4H","1H"):
+            if t not in frames: frames[t]=snapshot(t)
     d,results,error=frames[tf]
     st.caption("Closed-candle BTCUSD research · agreement counts are not probabilities")
     rows=[]
-    for t,(frame,rs,err) in frames.items():
+    for t in dict.fromkeys(["1W","1D","4H","1H",tf]):
+        if t not in frames:
+            rows.append(f"<div><b>{t}</b><small>Refresh context to load</small></div>"); continue
+        frame,rs,err=frames[t]
         if rs is None:
             rows.append(f"<div><b>{t}</b><small>Data unavailable</small></div>")
             continue
@@ -255,7 +273,7 @@ def render():
         for col,t in zip(st.columns(7),steps):
             with col:
                 with st.container(key="overlay_"+tf+"_"+t):
-                    active=st.toggle(t,value=steps[t]>=steps[tf],key="overlay_toggle_"+tf+"_"+t)
+                    active=st.toggle(t,value=t==tf or t in frames,key="overlay_toggle_"+tf+"_"+t)
                     if active: enabled.append(t)
                     color=colors[t]
                     st.html(f'<style>.st-key-overlay_{tf}_{t} {{border:1px solid {color if active else "#394657"};border-radius:7px;padding:4px 8px;background:{color+"22" if active else "#151e2a"}}} .st-key-overlay_{tf}_{t} label p {{color:{color if active else "#94a3b8"}!important;font-weight:700}}</style>')
