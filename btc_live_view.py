@@ -13,26 +13,26 @@ def visual_widgets(w):
     def fmt(v,pattern,prefix="",suffix=""):
         return prefix+format(v,pattern)+suffix if isinstance(v,(int,float)) and math.isfinite(v) else "Unavailable"
     def tile(label,value,color,detail,percent=None,center=""):
-        if value=="Unavailable": color="#94a3b8"
+        if value=="Unavailable": color="#a8c9ce"
         ring=""
         if isinstance(percent,(int,float)) and math.isfinite(percent) and 0<=percent<=100:
-            ring=f'<svg viewBox="0 0 80 80" class="ring"><circle cx="40" cy="40" r="34" fill="none" stroke="#334155" stroke-width="8"/><circle class="arc" cx="40" cy="40" r="34" fill="none" stroke="{color}" stroke-width="8" pathLength="100" stroke-dasharray="{percent} 100" transform="rotate(-90 40 40)"/><text x="40" y="45" text-anchor="middle" fill="{color}" font-size="19" font-weight="750">{escape(center)}</text></svg>'
+            ring=f'<svg viewBox="0 0 80 80" class="ring"><circle cx="40" cy="40" r="34" fill="none" stroke="#28505c" stroke-width="8"/><circle class="arc" cx="40" cy="40" r="34" fill="none" stroke="{color}" stroke-width="8" pathLength="100" stroke-dasharray="{percent} 100" transform="rotate(-90 40 40)"/><text x="40" y="45" text-anchor="middle" fill="{color}" font-size="19" font-weight="750">{escape(center)}</text></svg>'
         return f'<div class="tile" style="--c:{color}"><small>{escape(label)}</small><div class="row"><strong>{escape(value)}</strong>{ring}</div><span>{escape(detail)}</span></div>'
     t,d,s,l,x=(data(k) for k in ("technical","dominance","sentiment","liquidity","derivatives"))
     score=s.get("score")
-    sentiment_color="#f87171" if isinstance(score,(int,float)) and score<45 else "#4ade80" if isinstance(score,(int,float)) and score>=55 else "#facc15"
+    sentiment_color="#fb7185" if isinstance(score,(int,float)) and score<45 else "#4ade80" if isinstance(score,(int,float)) and score>=55 else "#facc15"
     supply=l.get("stablecoin_supply_usd")
     cards=[
-        tile("₿ BITCOIN",fmt(t.get("live_price"),",.2f","$"),"#38bdf8","Market price"),
-        tile("BTC DOMINANCE",fmt(d.get("btc_d"),".2f",suffix="%"),"#a78bfa",str(d.get("provider","Market share")),d.get("btc_d"),"BTC"),
+        tile("₿ BITCOIN",fmt(t.get("live_price"),",.2f","$"),"#67e8f9","Market price"),
+        tile("BTC DOMINANCE",fmt(d.get("btc_d"),".2f",suffix="%"),"#b5bdf9",str(d.get("provider","Market share")),d.get("btc_d"),"BTC"),
         tile("FEAR & GREED",fmt(score,".0f"),sentiment_color,str(s.get("classification","Unavailable")),score,fmt(score,".0f")),
-        tile("STABLECOIN SUPPLY",fmt(supply/1e9 if isinstance(supply,(int,float)) else None,",.2f","$","B"),"#2dd4bf","USD-pegged circulating supply"),
+        tile("STABLECOIN SUPPLY",fmt(supply/1e9 if isinstance(supply,(int,float)) else None,",.2f","$","B"),"#34d399","USD-pegged circulating supply"),
         tile("FUNDING RATE",fmt(x.get("funding_rate"),".4%"),"#f59e0b","Perpetual funding"),
-        tile("OPEN INTEREST",fmt(x.get("open_interest_contracts"),",.0f"),"#a78bfa","Contracts")]
+        tile("OPEN INTEREST",fmt(x.get("open_interest_contracts"),",.0f"),"#b5bdf9","Contracts")]
     trends=[]
     for key in ("Daily","4H","1H"):
         trend=t.get("frames",{}).get(key,{}).get("trend","unavailable")
-        color={"bullish":"#4ade80","bearish":"#f87171","mixed":"#facc15"}.get(trend,"#94a3b8")
+        color={"bullish":"#4ade80","bearish":"#fb7185","mixed":"#facc15"}.get(trend,"#a8c9ce")
         symbol={"bullish":"▲","bearish":"▼","mixed":"◆"}.get(trend,"–")
         trends.append(f'<div class="trend" style="--c:{color}"><small>{key.upper()}</small><div>{symbol} {escape(trend.title())}</div></div>')
     health=[]
@@ -40,25 +40,25 @@ def visual_widgets(w):
     for k in ("technical","dominance","liquidity","sentiment","derivatives"):
         status=w.get(k,{}).get("status","unavailable")
         operational+=int(status=="ok")
-        color="#4ade80" if status=="ok" else "#fbbf24" if status=="stale" else "#f87171"
+        color="#4ade80" if status=="ok" else "#fbbf24" if status=="stale" else "#fb7185"
         health.append(f'<span style="--c:{color}"><i></i>{k.title()} · {escape(status.upper())}</span>')
-    scanner=st.session_state.get("background_health",{"label":"Market scanner unavailable","color":"#f87171"})
+    scanner=st.session_state.get("background_health",{"label":"Market scanner unavailable","color":"#fb7185"})
     health.append(f'<span style="--c:{escape(scanner["color"])}"><i></i>{escape(scanner["label"])}</span>')
     safeguards="BTC dominance alone does not establish altcoin rotation. News is not configured in this engine. No calibrated probabilities or automatic trade execution."
     _flow_panel("""<style>
-    *{box-sizing:border-box}body{margin:0;font:15px "Segoe UI",Arial,sans-serif;color:#f1f5f9;background:#0b1220}
-    .terminal{padding:0;border-radius:16px;background:#0b1220}.split{display:grid;grid-template-columns:3fr 2fr;gap:14px;align-items:start}.split h4{margin:0 0 10px}
+    *{box-sizing:border-box}body{margin:0;font:15px "Segoe UI",Arial,sans-serif;color:#effafa;background:#071e26}
+    .terminal{padding:0;border-radius:16px;background:#071e26}.split{display:grid;grid-template-columns:3fr 2fr;gap:14px;align-items:start}.split h4{margin:0 0 10px}
     header,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
-    header{margin-bottom:16px}header b{font-size:20px}header span{color:#2dd4bf;font-size:13px}
-    .flow{height:6px;border-radius:8px;background:linear-gradient(90deg,#38bdf8,#a78bfa,#2dd4bf,#38bdf8);background-size:200% 100%;animation:flow 3s linear infinite;margin-bottom:18px}
+    header{margin-bottom:16px}header b{font-size:20px}header span{color:#34d399;font-size:13px}
+    .flow{height:6px;border-radius:8px;background:linear-gradient(90deg,#67e8f9,#b5bdf9,#34d399,#67e8f9);background-size:200% 100%;animation:flow 3s linear infinite;margin-bottom:18px}
     .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-    .tile,.trend{position:relative;overflow:hidden;border:1px solid var(--c);border-radius:16px;background:linear-gradient(130deg,#111b2c,#19263b);padding:12px}
+    .tile,.trend{position:relative;overflow:hidden;border:1px solid var(--c);border-radius:16px;background:linear-gradient(130deg,#0b2730,#153b46);padding:12px}
     .tile{height:116px;display:flex;flex-direction:column;justify-content:space-between}
     .tile:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#ffffff07 50%,transparent 70%);animation:sweep 4s infinite;pointer-events:none}
-    small{color:#f1f5f9;font-size:15px;font-weight:650;letter-spacing:.025em}.tile strong{color:var(--c);font-size:clamp(22px,2vw,30px);font-weight:750;letter-spacing:0;font-variant-numeric:tabular-nums;line-height:1.2;overflow-wrap:anywhere}.tile span{color:#dbe5f1;font-size:15px;font-weight:500;line-height:1.3}
+    small{color:#effafa;font-size:15px;font-weight:650;letter-spacing:.025em}.tile strong{color:var(--c);font-size:clamp(22px,2vw,30px);font-weight:750;letter-spacing:0;font-variant-numeric:tabular-nums;line-height:1.2;overflow-wrap:anywhere}.tile span{color:#dbe5f1;font-size:15px;font-weight:500;line-height:1.3}
     .ring{width:52px;height:52px;flex-shrink:0}.arc{animation:reveal 1.4s ease-out}
     h4{font-size:15px;font-weight:700;margin:20px 0 10px}.trends{display:grid;grid-template-columns:1fr;gap:10px}.trend{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:8px}.trend div{color:var(--c);margin:0;font-size:16px;font-weight:650}
-    .healthbar{margin-top:10px;padding:9px 12px;border:1px solid #334155;border-radius:10px;background:#172235;display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;font-size:15px}.health{display:flex;flex:1;flex-wrap:wrap;gap:6px 16px;font-size:15px;color:#e2e8f0}.healthbar details{margin-left:auto}.healthbar summary{cursor:pointer;color:#7dd3fc;font-size:18px;list-style:none}.healthbar details[open]{flex-basis:100%}.healthbar details p{margin:4px 0;line-height:1.5;color:#d5e0ef}.health i,header i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c,#2dd4bf);margin-right:5px;animation:pulse 2s infinite}
+    .healthbar{margin-top:10px;padding:9px 12px;border:1px solid #28505c;border-radius:10px;background:#102e38;display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;font-size:15px}.health{display:flex;flex:1;flex-wrap:wrap;gap:6px 16px;font-size:15px;color:#effafa}.healthbar details{margin-left:auto}.healthbar summary{cursor:pointer;color:#a5f3fc;font-size:18px;list-style:none}.healthbar details[open]{flex-basis:100%}.healthbar details p{margin:4px 0;line-height:1.5;color:#c5e0e4}.health i,header i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c,#34d399);margin-right:5px;animation:pulse 2s infinite}
     @keyframes flow{to{background-position:200% 0}}@keyframes sweep{0%{transform:translateX(-100%)}70%,100%{transform:translateX(100%)}}@keyframes pulse{50%{opacity:.35}}@keyframes reveal{from{stroke-dasharray:0 100}}
     @media(max-width:900px){.split{grid-template-columns:1fr}.trends{grid-template-columns:repeat(3,minmax(0,1fr))}} @media(max-width:480px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trends{grid-template-columns:1fr}.terminal{padding:0}.tile,.trend{padding:10px}.ring{width:42px;height:42px}.tile strong{font-size:18px}.trend div{font-size:13px}}
     @media(prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -84,7 +84,7 @@ def live_dominance():
 def render():
     st.markdown("""<style>
     @keyframes cherry-flow {from{background-position:0% 50%}to{background-position:200% 50%}}
-    .cherry-flow{height:4px;border-radius:8px;background:linear-gradient(90deg,#38bdf8,#a78bfa,#2dd4bf,#38bdf8);background-size:200% 100%;animation:cherry-flow 3s linear infinite}
+    .cherry-flow{height:4px;border-radius:8px;background:linear-gradient(90deg,#67e8f9,#b5bdf9,#34d399,#67e8f9);background-size:200% 100%;animation:cherry-flow 3s linear infinite}
     @media(prefers-reduced-motion:reduce){.cherry-flow{animation:none}}
     </style>""",unsafe_allow_html=True)
     p=Path("data/btc_live.json")
@@ -115,7 +115,7 @@ def render():
         import streamlit.components.v1 as components
         stamp=escape(str(d["generated_at"]))
         fresh=0<=age<=900
-        color="#2dd4bf" if fresh else "#fbbf24"
+        color="#34d399" if fresh else "#fbbf24"
         status="Snapshot within freshness limit" if fresh else "Snapshot stale"
         if not 0<=age<=900: st.warning("Snapshot stale; scenarios suppressed.");return
         w=d["workers"]
@@ -134,25 +134,25 @@ def render():
             import streamlit.components.v1 as components
             decision=assess(w)
             state=decision["state"]
-            color={"WATCH":"#4ade80","EXIT REVIEW":"#f87171","WAIT":"#facc15"}.get(state,"#94a3b8")
+            color={"WATCH":"#4ade80","EXIT REVIEW":"#fb7185","WAIT":"#facc15"}.get(state,"#a8c9ce")
             rows=[]
             for key in ("Daily","4H","1H"):
                 f=v["frames"][key]
                 trend=f["trend"]
-                tc={"bullish":"#4ade80","bearish":"#f87171","mixed":"#facc15"}.get(trend,"#94a3b8")
+                tc={"bullish":"#4ade80","bearish":"#fb7185","mixed":"#facc15"}.get(trend,"#a8c9ce")
                 lo,hi,price=float(f["support"]),float(f["resistance"]),float(v["live_price"])
                 pos=max(0,min(100,100*(price-lo)/(hi-lo))) if hi>lo else 50
                 rows.append(f'<section><div class="line"><b>{key}</b><b style="color:{tc}">{escape(trend.title())}</b></div><div class="line labels"><span>Support · ${lo:,.2f}</span><span>Resistance · ${hi:,.2f}</span></div><div class="track"><i style="left:{pos:.2f}%"></i></div><small>Live price: ${price:,.2f} · {"Below support" if price<lo else "Above resistance" if price>hi else "Within range"}</small></section>')
             _flow_panel("""<style>
-            *{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e2e8f0;font:15px Segoe UI,Arial,sans-serif}
-            main{padding:12px;border:1px solid var(--c);border-radius:14px;background:#172235;margin:0}.head{padding:0 0 10px;border-bottom:1px solid #334155}.head strong{font-size:15px;color:var(--c)}.head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.signal{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--c);border-radius:20px;padding:5px 10px}.head details{flex-basis:100%;font-size:15px;color:#d5e0ef}.head small{display:block;margin-top:5px;font-size:15px}
-            .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}section{padding:10px;border:1px solid #334155;border-radius:10px;background:#111c2e}
-            .line{display:flex;justify-content:space-between;gap:8px}.labels{font-size:15px;margin-top:12px;flex-wrap:wrap;color:#d5e0ef}.track{height:8px;background:linear-gradient(90deg,#2dd4bf,#64748b,#f87171);border-radius:8px;position:relative;margin:10px 5px}.track i{position:absolute;top:-4px;width:15px;height:15px;border:2px solid white;background:#38bdf8;border-radius:50%;transform:translateX(-50%);animation:pulse 2s infinite}small{color:#e2e8f0;font-size:15px}.note{margin-top:10px;color:#d5e0ef;font-size:15px}@keyframes pulse{50%{box-shadow:0 0 10px #38bdf8}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}@media(max-width:600px){.grid{grid-template-columns:1fr}}
+            *{box-sizing:border-box}body{margin:0;background:#071e26;color:#effafa;font:15px Segoe UI,Arial,sans-serif}
+            main{padding:12px;border:1px solid var(--c);border-radius:14px;background:#102e38;margin:0}.head{padding:0 0 10px;border-bottom:1px solid #28505c}.head strong{font-size:15px;color:var(--c)}.head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.signal{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--c);border-radius:20px;padding:5px 10px}.head details{flex-basis:100%;font-size:15px;color:#c5e0e4}.head small{display:block;margin-top:5px;font-size:15px}
+            .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}section{padding:10px;border:1px solid #28505c;border-radius:10px;background:#0b2730}
+            .line{display:flex;justify-content:space-between;gap:8px}.labels{font-size:15px;margin-top:12px;flex-wrap:wrap;color:#c5e0e4}.track{height:8px;background:linear-gradient(90deg,#34d399,#a8c9ce,#fb7185);border-radius:8px;position:relative;margin:10px 5px}.track i{position:absolute;top:-4px;width:15px;height:15px;border:2px solid white;background:#67e8f9;border-radius:50%;transform:translateX(-50%);animation:pulse 2s infinite}small{color:#effafa;font-size:15px}.note{margin-top:10px;color:#c5e0e4;font-size:15px}@keyframes pulse{50%{box-shadow:0 0 10px #67e8f9}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}@media(max-width:600px){.grid{grid-template-columns:1fr}}
             </style><main style="--c:"""+color+'"><div class="head"><b>INSTITUTIONAL DECISION CENTER</b><strong class="signal">'+escape({"WATCH":"↑ Entry watch","EXIT REVIEW":"↓ Exit review","WAIT":"◷ Wait"}.get(state,state))+'</strong><details><summary>Signal methodology</summary><small>'+escape(decision["reason"])+'</small></details></div><div class="grid">'+''.join(rows)+'</div><div class="note">Trend alignment uses completed candles and 20/50-period averages. Range markers show live price relative to historical levels, not an entry signal.</div></main>')
             if decision.get("missing"): st.warning("Missing evidence: "+", ".join(decision["missing"]))
             if d.get("new_alert"): st.info("New swing alignment state in latest scan.")
         else: st.warning("Technical scenario unavailable.")
-        st.markdown("""<style>[data-testid="stExpander"] details > summary{background:#172235!important;color:#f1f5f9!important}[data-testid="stExpander"] details > summary p{color:#f1f5f9!important;font-weight:600}</style>""",unsafe_allow_html=True)
+        st.markdown("""<style>[data-testid="stExpander"] details > summary{background:#102e38!important;color:#effafa!important}[data-testid="stExpander"] details > summary p{color:#effafa!important;font-weight:600}</style>""",unsafe_allow_html=True)
         with st.expander("Detailed source evidence"):
             rows=[]
             for name, evidence in w.items():
@@ -167,7 +167,7 @@ def render():
                 status=str(evidence.get("status","unavailable"))
                 rows.append({"Source":name.title(),"Status":("🟢 " if status=="ok" else "🟡 " if status=="stale" else "🔴 ")+status.upper(),"Provider":data.get("provider") or evidence.get("provider") or ({"liquidity":"DefiLlama","derivatives":"OKX","sentiment":"Alternative.me","technical":"Bitstamp"}.get(name,"Not reported") if status=="ok" else "Not reported"),"Updated":updated})
             cells="".join("<tr>"+"".join("<td>"+escape(str(row[key]))+"</td>" for key in ("Source","Status","Provider","Updated"))+"</tr>" for row in rows)
-            st.markdown("""<style>.btc-evidence-wrap{overflow-x:auto}.btc-evidence{width:100%;border-collapse:collapse;color:#e2e8f0;background:#111c2e;font-size:15px}.btc-evidence th,.btc-evidence td{padding:10px 12px;text-align:left;border-bottom:1px solid #334155;color:#e2e8f0}.btc-evidence th{background:#243247;color:#f8fafc}.btc-evidence tr:nth-child(even){background:#172235}</style><div class="btc-evidence-wrap"><table class="btc-evidence"><thead><tr><th>Source</th><th>Status</th><th>Provider</th><th>Updated</th></tr></thead><tbody>"""+cells+"</tbody></table></div>",unsafe_allow_html=True)
+            st.markdown("""<style>.btc-evidence-wrap{overflow-x:auto}.btc-evidence{width:100%;border-collapse:collapse;color:#effafa;background:#0b2730;font-size:15px}.btc-evidence th,.btc-evidence td{padding:10px 12px;text-align:left;border-bottom:1px solid #28505c;color:#effafa}.btc-evidence th{background:#1b414c;color:#effafa}.btc-evidence tr:nth-child(even){background:#102e38}</style><div class="btc-evidence-wrap"><table class="btc-evidence"><thead><tr><th>Source</th><th>Status</th><th>Provider</th><th>Updated</th></tr></thead><tbody>"""+cells+"</tbody></table></div>",unsafe_allow_html=True)
             st.download_button("Download raw source evidence",json.dumps(w,indent=2,default=str),file_name="btc_source_evidence.json",mime="application/json",key="btc_evidence_download")
     except (ValueError,KeyError,TypeError) as e: st.warning("Invalid research snapshot: "+str(e))
 
