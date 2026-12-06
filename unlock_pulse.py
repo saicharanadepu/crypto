@@ -17,11 +17,26 @@ def event_prices(symbol,event):
     start=int((t-pd.Timedelta(days=8)).timestamp()*1000)
     end=int(min(t+pd.Timedelta(days=8),pd.Timestamp.now(tz="UTC")).timestamp()*1000)
     if end<=start: return pd.DataFrame()
-    r=requests.get("https://api.binance.com/api/v3/klines",params={"symbol":symbol,"interval":"1h","startTime":start,"endTime":end,"limit":1000},timeout=15)
-    r.raise_for_status()
-    raw=r.json()
-    if not isinstance(raw,list): raise ValueError("Invalid candle response")
-    if not raw: return pd.DataFrame()
+    errors=[]
+    raw=None
+    for host in ("https://api.binance.com","https://data-api.binance.vision"):
+        try:
+            r=requests.get(host+"/api/v3/klines",params={"symbol":symbol,"interval":"1h","startTime":start,"endTime":end,"limit":1000},timeout=15)
+            if r.status_code!=200:
+                try: detail=r.json().get("msg","")
+                except Exception: detail=""
+                errors.append(f"{host}: HTTP {r.status_code} {detail}")
+                continue
+            candidate=r.json()
+            if not isinstance(candidate,list): raise ValueError("Invalid candle response")
+            if candidate:
+                raw=candidate
+                break
+            errors.append(f"{host}: no candles in requested window")
+        except (requests.RequestException,ValueError) as exc:
+            errors.append(f"{host}: {type(exc).__name__}")
+    if raw is None:
+        raise ValueError(f"No historical candles for {symbol}. "+"; ".join(errors)+". Check exact token identity and exchange listing; no substitute prices used.")
     d=pd.DataFrame(raw)
     return pd.DataFrame({"Time":pd.to_datetime(d[6],unit="ms",utc=True),"Close":pd.to_numeric(d[4]),"Volume":pd.to_numeric(d[7])})
 def event_study(symbol,event):
@@ -204,4 +219,4 @@ def historical_report(history,scope,search,selected_date=None):
             st.download_button("Export hourly event records",p.to_csv(index=False),"unlock_event_hourly.csv",key="unlock_history_export")
         st.download_button("Export event impact report",study.to_csv(index=False),"unlock_event_report.csv",key="unlock_impact_export")
         st.caption("Incomplete future windows remain blank. Single-event simulations are exploratory, not strategy validation.")
-    except Exception as e: st.warning("Historical candle data unavailable: "+type(e).__name__)
+    except Exception as e: st.warning("Historical candle data unavailable: "+str(e))
