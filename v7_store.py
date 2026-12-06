@@ -39,16 +39,21 @@ class EvidenceStore:
         db = sqlite3.connect(self.path, timeout=15)
         db.row_factory = sqlite3.Row
         return db
-    def record(self, series, source, observed, value, unit, received=None):
+    def record(self, series, source, observed, value, unit, received=None, *, structured=False):
         received = int(time.time()) if received is None else int(received)
         observed = int(observed)
         if observed < 0 or observed > received or not all((series, source, unit)):
             raise ValueError("Invalid provenance or timestamp")
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-            raise ValueError("Expected finite numeric observation")
+        if structured:
+            from v7_structured import encode
+            payload = encode(value)
+        else:
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                raise ValueError("Expected finite numeric observation")
+            payload = json.dumps(value)
         with closing(self.connect()) as db, db:
             db.execute("INSERT OR IGNORE INTO evidence VALUES (?,?,?,?,?,?)",
-                       (series, source, observed, received, json.dumps(value), unit))
+                       (series, source, observed, received, payload, unit))
             db.execute("INSERT INTO attempts(series,source,received,status,detail) VALUES (?,?,?,?,?)",
                        (series, source, received, "ok", ""))
     def failure(self, series, source, detail, received=None):
