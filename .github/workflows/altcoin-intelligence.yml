@@ -24,7 +24,10 @@ jobs:
           python-version: '3.11'
       - run: pip install -r requirements.txt numpy
       - run: python -m py_compile altcoin_asset_intelligence.py altcoin_paper.py altcoin_research_worker.py
-      - run: python altcoin_research_worker.py
+      - run: |
+          git config user.name 'altcoin-research'
+          git config user.email 'altcoin-research@users.noreply.github.com'
+          python altcoin_research_worker.py
       - name: Persist research snapshot
         run: |
           git config user.name 'altcoin-research'
