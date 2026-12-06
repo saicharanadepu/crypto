@@ -55,14 +55,28 @@ def extreme_history(x,d):
     latest_cards=pd.concat([view[view.Sentiment.eq(k)].head(1) for k in ("Extreme Fear","Extreme Greed")])
     st.html("""<style>.cherry-episodes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-family:system-ui,sans-serif}.cherry-episodes article{background:#172235;border:1px solid var(--accent);border-radius:12px;padding:12px;min-width:0;color:#e2e8f0}.cherry-episodes header,.episode-main,.episode-prices{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.cherry-episodes header b{color:var(--accent);font-size:15px}.cherry-episodes small{font-size:12px;color:#cbd5e1}.episode-main strong{font-size:28px;color:var(--accent)}.episode-main span,.episode-prices{font-size:13px}.episode-prices{margin:8px 0}.episode-returns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border-top:1px solid #334155;padding-top:8px}.episode-returns strong,.episode-returns small{display:block;overflow-wrap:anywhere}.episode-returns strong{font-size:14px}@media(max-width:800px){.cherry-episodes{grid-template-columns:1fr}.episode-returns{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><div class="cherry-episodes">"""+ "".join(episode_card(row) for _,row in latest_cards.iterrows())+"</div>")
     with st.expander("All historical episodes"):
-        st.dataframe(view,hide_index=True,column_config={k:st.column_config.NumberColumn(k,format="%.2f") for k in ["BTC at start","BTC at extreme","7D return %","30D return %","90D return %","180D return %"]})
+        pages=max(1,(len(view)+5)//6)
+        page=st.number_input("Page",min_value=1,max_value=pages,value=1,step=1,key="btc_episode_page_"+choice)
+        st.caption(f"{len(view)} episodes · Page {page} of {pages}")
+        st.html('<div class="cherry-episodes">'+ "".join(episode_card(row) for _,row in view.iloc[(page-1)*6:page*6].iterrows())+"</div>")
     summary=[]
     for kind,g in table.groupby("Sentiment"):
         for h in (7,30,90,180):
             v=g[f"{h}D return %"].dropna()
             summary.append({"Sentiment":kind,"Horizon days":h,"Completed observations":len(v),"Median return %":v.median() if len(v) else None,"Positive returns %":100*(v>0).mean() if len(v) else None})
     with st.expander("Compare historical reactions"):
-        st.dataframe(pd.DataFrame(summary),hide_index=True)
+        cards=[]
+        for h in (7,30,90,180):
+            parts=[]
+            for row in summary:
+                if row["Horizon days"]!=h: continue
+                med=row["Median return %"]; pos=row["Positive returns %"]
+                color="#94a3b8" if pd.isna(med) else "#2dd4bf" if med>=0 else "#f87171"
+                m="Unavailable" if pd.isna(med) else f"{med:+.2f}%"
+                q="Unavailable" if pd.isna(pos) else f"{pos:.1f}%"
+                parts.append(f'<div style="padding:8px 0;border-top:1px solid #334155"><b>{escape(row["Sentiment"])}</b><div style="font-size:22px;font-weight:700;color:{color}">{m}</div><small>Median return · {q} positive · {row["Completed observations"]} observations</small></div>')
+            cards.append(f'<article style="--accent:#64748b"><header><b>{h}D reaction</b></header>{"".join(parts)}</article>')
+        st.html('<div class="cherry-episodes">'+ "".join(cards)+"</div>")
         st.caption("Descriptive frequencies only; event return windows can overlap. Small samples and market regimes limit inference.")
     st.download_button("Download sentiment events",table.to_csv(index=False),"btc_sentiment_events.csv","text/csv",key="btc_extreme_csv")
 
