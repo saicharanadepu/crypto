@@ -13,7 +13,22 @@ COLS=["timestamp","open","high","low","close","volume"]
 def candles(exchange,asset,tf):
     step=FRAMES[tf]
     interval=tf.lower()
-    if exchange=="Binance Spot":
+    if exchange=="Coinbase Spot":
+        base=max(x for x in (60,300,900,3600,21600,86400) if x<=step and step%x==0)
+        end=int(time.time())//step*step
+        rows=[]
+        for j in range(min(12,(500*step//base+299)//300)):
+            hi=end-j*300*base
+            lo=hi-300*base
+            response=requests.get(f"https://api.exchange.coinbase.com/products/{asset}-USD/candles",params={"granularity":base,"start":pd.Timestamp(lo,unit="s",tz="UTC").isoformat(),"end":pd.Timestamp(hi,unit="s",tz="UTC").isoformat()},timeout=20)
+            response.raise_for_status()
+            rows.extend([[int(x[0]),float(x[3]),float(x[2]),float(x[1]),float(x[4]),float(x[5])] for x in response.json() if lo<=x[0]<hi])
+        raw=pd.DataFrame(rows,columns=COLS).drop_duplicates("timestamp").sort_values("timestamp")
+        raw["bucket"]=(raw.timestamp//step)*step if tf!="1W" else ((raw.timestamp+259200)//step)*step-259200
+        grouped=raw.groupby("bucket")
+        d=grouped.agg(open=("open","first"),high=("high","max"),low=("low","min"),close=("close","last"),volume=("volume","sum"),count=("timestamp","size")).reset_index().rename(columns={"bucket":"timestamp"})
+        return d[(d["count"]==step//base)&(d.timestamp+step<=int(time.time()))][COLS].tail(500).reset_index(drop=True)
+    elif exchange=="Binance Spot":
         response=requests.get("https://api.binance.com/api/v3/klines",params={"symbol":asset+"USDT","interval":interval,"limit":500},timeout=20)
         response.raise_for_status()
         rows=[[int(x[0])//1000,*map(float,x[1:6])] for x in response.json()]
@@ -28,7 +43,7 @@ def candles(exchange,asset,tf):
 
 st.title("Cherry Strategies — Liquidity Intelligence")
 st.caption("Read-only historical market data · isolated replay · no orders")
-source=st.radio("Data source",["Binance Spot","Bybit Spot","CSV"],horizontal=True)
+source=st.radio("Data source",["Coinbase Spot","Binance Spot","Bybit Spot","CSV"],horizontal=True)
 asset=st.selectbox("Asset",["BTC","ETH","SOL","ZEC"])
 tf=st.selectbox("Timeframe",list(FRAMES),index=4)
 step=FRAMES[tf]
@@ -52,6 +67,8 @@ if st.button("Load candles and run historical replay",disabled=source=="CSV" and
             st.session_state["lab_result"]=(source,asset,tf,d,rows,replay(d,rows,step))
     except Exception as e:
         st.error(f"Research run failed: {e}")
+        if isinstance(e,requests.HTTPError) and e.response is not None and e.response.status_code in (403,451):
+            st.info("This provider restricts access from the hosting region. Select another available exchange or CSV.")
 if "lab_result" in st.session_state:
     src,a,t,d,rows,trades=st.session_state["lab_result"]
     if (src,a,t)==(source,asset,tf):
