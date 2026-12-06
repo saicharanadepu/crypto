@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-FRAMES=("1M","5M","15M","30M","1H","4H")
+FRAMES=("1M","5M","15M","30M","1H","4H","6H","12H","1D","1W")
 def render(asset="BTC"):
     if asset not in ("BTC","ETH","SOL","ZEC","XAU"): raise ValueError("Unsupported asset")
     origin=asset
