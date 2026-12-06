@@ -297,13 +297,40 @@ def render(daily, current_price=None, asset="BTC"):
         f=frames[selected].tail(160)
         dates=pd.to_datetime(f.timestamp,unit="s",utc=True)
         fig=go.Figure(go.Candlestick(x=dates,open=f.open,high=f.high,low=f.low,close=f.close,name=f"{asset}USD"))
-        for row in rows:
-            if row["Timeframe"]!=selected or row["Stage"]=="WAIT": continue
+        import re
+        overlays=[]
+        for direction,candidates in groups.items():
+            overlays.extend((m,c) for m,c in zip(MODELS,candidates) if "Reference entry" in c)
+            if candidates and candidates[0]["Stage"]!="WAIT" and "Reference entry" not in candidates[0]:
+                overlays.append((MODELS[0],candidates[0]))
+        seen=set()
+        def level(y,label,color,dash="dot"):
+            y=float(y)
+            if not math.isfinite(y): return
+            key=(round(y,8),label)
+            if key in seen: return
+            seen.add(key)
+            fig.add_hline(y=y,line_color=color,line_dash=dash,line_width=1,annotation_text=f"{label} · {y:,.2f}",annotation_position="top right",annotation_font_color=color,annotation_font_size=10)
+        for model,row in overlays:
             color="#34d399" if row["Direction"]=="Long" else "#fb7185"
-            for key in ("Sweep price","CHoCH level","BOS level"):
-                if key in row: fig.add_hline(y=row[key],line_dash="dot",line_color=color,annotation_text=row["Direction"]+" "+key)
-            fig.add_trace(go.Scatter(x=[row["Sweep UTC"]],y=[row["Sweep price"]],mode="markers",marker=dict(color=color,size=10),name=row["Direction"]+" sweep"))
-        fig.update_layout(template="plotly_dark",height=280,xaxis_rangeslider_visible=False,margin=dict(l=10,r=10,t=15,b=10))
+            sid=strategy_id(model)
+            for key,label in (("Sweep price","Sweep / reference"),("CHoCH level","CHoCH"),("BOS level","BOS")):
+                if key in row: level(row[key],f"{sid} {label}",color)
+            for key in ("OB zone","FVG zone"):
+                if key not in row: continue
+                nums=re.findall(r"[0-9]+(?:\\.[0-9]+)?",str(row[key]).replace(",",""))
+                if len(nums)==2:
+                    lo,hi=sorted(map(float,nums))
+                    fig.add_hrect(y0=lo,y1=hi,fillcolor=color,opacity=.12,line_width=0,annotation_text=f"{sid} {key}: {lo:,.2f} – {hi:,.2f}",annotation_position="top left")
+            if "Sweep UTC" in row and "Sweep price" in row:
+                fig.add_trace(go.Scatter(x=[pd.to_datetime(row["Sweep UTC"],utc=True)],y=[row["Sweep price"]],mode="markers",marker=dict(color=color,size=9),name=f"{sid} sweep"))
+            if "Reference entry" in row:
+                for key,label,accent in (("Reference entry","ENTRY","#67e8f9"),("Stop","SL","#fb7185"),("TP2","TP 2R","#34d399")):
+                    level(row[key],f"{sid} {row['Direction']} {label}",accent,"dash")
+                if "Signal UTC" in row:
+                    fig.add_trace(go.Scatter(x=[pd.to_datetime(row["Signal UTC"],utc=True)],y=[row["Reference entry"]],mode="markers",marker=dict(symbol="triangle-up" if row["Direction"]=="Long" else "triangle-down",color=color,size=12),name=f"{sid} {model}"))
+        if current_price is not None: level(current_price,"Current spot","#94a3b8")
+        fig.update_layout(template="plotly_dark",height=460,xaxis_rangeslider_visible=False,margin=dict(l=10,r=100,t=20,b=20),yaxis=dict(side="right",tickformat=",.2f",showticklabels=True),legend=dict(orientation="h"),hovermode="closest")
         st.plotly_chart(fig,use_container_width=True)
     except ImportError:
         st.caption("Interactive chart requires Plotly.")
