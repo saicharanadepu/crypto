@@ -55,7 +55,22 @@ def dominance():
                 raise ValueError("Invalid USDT dominance")
             if not -60<=time.time()-stamp<=1800:
                 raise ValueError("Source timestamp outside 30-minute freshness window")
-            return {"btc_d":btc,"usdt_d":usdt,"total_usd":total,"source_time":stamp,"provider":source}
+            result={"btc_d":btc,"usdt_d":usdt,"total_usd":total,"source_time":stamp,"provider":source}
+            if source=="CoinGecko":
+                try:
+                    coin=get("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin")[0]
+                    change=float(coin["price_change_percentage_24h"])
+                    cap_change=float(coin["market_cap_change_percentage_24h"])
+                    total_change=float(d["market_cap_change_percentage_24h_usd"])
+                    from datetime import datetime
+                    coin_stamp=datetime.fromisoformat(coin["last_updated"].replace("Z","+00:00")).timestamp()
+                    if abs(coin_stamp-stamp)<=900 and all(math.isfinite(v) and v>-100 for v in (change,cap_change,total_change)):
+                        previous=btc*(1+total_change/100)/(1+cap_change/100)
+                        if 0<previous<=100:
+                            result.update(price_change_24h=change,dominance_change_24h_pp=btc-previous)
+                except Exception:
+                    pass
+            return result
         except Exception as exc:
             errors.append(f"{source}: {exc}")
     raise ValueError("; ".join(errors))
