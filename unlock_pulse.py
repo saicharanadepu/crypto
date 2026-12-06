@@ -73,7 +73,7 @@ def entry_models(prices,event):
         rows.append({"Model":model,"Direction":side,"Entry offset h":start,"Exit offset h":end,"Entry":p,"Exit":q,"Net return %":net})
     return rows
 
-def render(horizon,scope,search):
+def render(horizon,scope,search,selected_date=None):
     st.markdown('#### Unlock Pulse — public calendar')
     st.caption('Source: [Unlock Pulse](https://billibo6.github.io/unlockpulse/) · third-party schedules, not independently verified · maximum 60-day coverage.')
     if st.button('Refresh Unlock Pulse'): fetch.clear()
@@ -84,7 +84,7 @@ def render(horizon,scope,search):
         data=st.session_state.get('pulse_last_good')
         if data is None:
             st.warning('Unlock Pulse unavailable; showing unverified historical research leads only.')
-            historical_report(pd.DataFrame({'Symbol':pd.Series(dtype=str),'Coin':pd.Series(dtype=str),'Unlock UTC':pd.Series(dtype='datetime64[ns, UTC]'),'Date status':pd.Series(dtype=str),'Source':pd.Series(dtype=str)}),scope,search)
+            historical_report(pd.DataFrame({'Symbol':pd.Series(dtype=str),'Coin':pd.Series(dtype=str),'Unlock UTC':pd.Series(dtype='datetime64[ns, UTC]'),'Date status':pd.Series(dtype=str),'Source':pd.Series(dtype=str)}),scope,search,selected_date)
             return
         st.warning('Showing last retrieved session data; may be stale.')
     rows=[]
@@ -95,12 +95,15 @@ def render(horizon,scope,search):
         rows.append({'Coin':e.get('name'),'Symbol':e['sym'],'Unlock UTC':e['date'],'Unlock USD':e.get('usd'),'Float impact %':b*100 if pd.notna(b) else None,'Strength':e.get('strength'),'Type':e.get('type'),'Recipients':str(e.get('alloc') or ''),'Date status':'Unconfirmed' if e.get('date_unconfirmed') else 'Disputed' if docs.get('match') in ('date_differs','amount_differs') else 'Provider reported','Document date':docs.get('doc_date'),'Document share of total %':docs.get('doc_pct_total'),'Source':'https://billibo6.github.io/unlockpulse/unlock/'+str(e.get('slug',''))+'.html'})
     if not rows:
         st.warning('Feed contains no usable events; coverage unknown.')
-        historical_report(pd.DataFrame({'Symbol':pd.Series(dtype=str),'Coin':pd.Series(dtype=str),'Unlock UTC':pd.Series(dtype='datetime64[ns, UTC]'),'Date status':pd.Series(dtype=str),'Source':pd.Series(dtype=str)}),scope,search)
+        historical_report(pd.DataFrame({'Symbol':pd.Series(dtype=str),'Coin':pd.Series(dtype=str),'Unlock UTC':pd.Series(dtype='datetime64[ns, UTC]'),'Date status':pd.Series(dtype=str),'Source':pd.Series(dtype=str)}),scope,search,selected_date)
         return
     d=pd.DataFrame(rows)
     d['Unlock UTC']=pd.to_datetime(d['Unlock UTC'],utc=True,errors='coerce')
     d['Days remaining']=(d['Unlock UTC']-pd.Timestamp.now(tz='UTC')).dt.total_seconds()/86400
     history=d[d['Unlock UTC']<pd.Timestamp.now(tz='UTC')].copy()
+    if selected_date is not None:
+        historical_report(d,scope,search,selected_date)
+        return
     d=d[d['Days remaining'].between(0,min(horizon,60))]
     if scope=='Tracked coins':
         pairs=set(Path(__file__).with_name('pairs.txt').read_text().upper().split())|{'BTCUSDT','ETHUSDT','SOLUSDT','LINKUSDT','AAVEUSDT'}
@@ -150,10 +153,10 @@ def historical_archive():
     r.raise_for_status()
     return r.json()
 
-def historical_report(history,scope,search):
+def historical_report(history,scope,search,selected_date=None):
     st.markdown("### Historical Unlock Event Analyzer")
     st.caption("UTC dates. Provider schedules are not proof of executed unlocks. Date-only records use midnight UTC as an analysis proxy.")
-    day=st.date_input("Unlock event date (UTC)",value=pd.Timestamp("2026-11-15").date(),max_value=pd.Timestamp.now(tz="UTC").date(),key="unlock_history_date")
+    day=selected_date if selected_date is not None else st.date_input("Unlock event date (UTC)",value=pd.Timestamp("2026-11-15").date(),max_value=pd.Timestamp.now(tz="UTC").date(),key="unlock_history_date")
     # Earlier research leads, not verified schedule records.
     leads={"2026-11-15":["STRK","SEI","SIGN","CYBER"],"2026-11-16":["CRO","ARB"],"2026-11-20":["ZRO"],"2026-11-23":["SOON"],"2026-11-24":["MON"],"2026-11-25":["XPL"],"2026-11-29":["FF"],"2026-11-30":["EIGEN","SUI"],"2026-12-01":["SUI"],"2026-12-02":["M","BTW","ENA"],"2026-12-03":["EVAA"],"2026-12-06":["HYPE","GRAM"]}
     records=history[history["Unlock UTC"].dt.date==day].copy()
