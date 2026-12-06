@@ -110,17 +110,16 @@ def render_signal_cards(rows, selected, readiness):
         title="BULLISH SETUP" if direction=="Long" else "BEARISH SETUP"
         cards.append(f'<article class="v8-card" style="--c:{color}"><div class="v8-head"><span>{title}</span><span class="v8-status">{status}</span></div><div class="v8-center"><div><small>LIQUIDITY SWEEP · {selected}</small><div class="v8-price">{price_text}</div><small>Closed-candle structure</small></div><div class="v8-radar"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" fill="none" stroke="{color}" stroke-width="4" stroke-dasharray="{n*54} 270" transform="rotate(-90 50 50)"/></svg><b>{n}/5</b></div></div><div class="v8-steps">{"".join(steps)}</div><div class="v8-bar"><div class="v8-fill" style="width:{n*20}%"></div></div><p>{next_text}</p><details><summary>Inspect signal evidence</summary><div class="v8-evidence">{"".join(evidence) or "No active setup"}</div></details></article>')
     st.html(css+'<div class="v8-signals">'+''.join(cards)+'</div>')
-    st.caption("Animation is decorative; progress reflects detected stages, not probability or live tick activity.")
+    with st.expander("Signal methodology and data source"):
+        st.caption("Bitstamp BTCUSD spot reference. Causal closed-candle structure proxies, not validated SMC or executable futures quotes.")
+        st.caption("Animation is decorative; progress reflects detected stages, not probability or live tick activity.")
 
 def render(daily):
     st.subheader("BTC Reversal & Entry Intelligence")
-    st.caption("Bitstamp BTCUSD spot reference. Causal closed-candle structure proxies, not validated SMC or executable futures quotes.")
     try:
         frames={name:candles(step) for name,step in [("4H",14400),("1H",3600),("15M",900)]}
     except Exception as e:
         st.warning("Intraday data unavailable: "+str(e)); return
-    latest_price = float(frames["15M"].close.iloc[-1])
-    st.metric("Latest closed 15M BTCUSD", f"${latest_price:,.2f}")
     rows=[]
     readiness={}
     for side in (1,-1):
