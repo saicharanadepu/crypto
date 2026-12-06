@@ -52,23 +52,6 @@ def pattern(study):
     if a>2 and b>2: return "Persistent strength"
     return "Mixed / limited impact"
 
-@st.cache_data(ttl=300,show_spinner=False)
-def technical(symbol):
-    from btc_reversal import detect
-    from smc_strategy_registry import STRATEGIES
-    r=requests.get("https://api.binance.com/api/v3/klines",params={"symbol":symbol,"interval":"15m","limit":500},timeout=15)
-    r.raise_for_status()
-    raw=pd.DataFrame(r.json())
-    d=pd.DataFrame({"timestamp":pd.to_numeric(raw[0])//1000,"open":pd.to_numeric(raw[1]),"high":pd.to_numeric(raw[2]),"low":pd.to_numeric(raw[3]),"close":pd.to_numeric(raw[4]),"volume":pd.to_numeric(raw[5])})
-    d=d[pd.to_numeric(raw[6])<pd.Timestamp.now(tz="UTC").timestamp()*1000].reset_index(drop=True)
-    results=[]
-    for model in (STRATEGIES['SMC01'][0],):
-        for side in (1,-1):
-            out=detect(d,side,model)
-            if "Reference entry" in out:
-                results.append({"Strategy":"SMC01 · Strict",**out})
-    return results
-
 def render(horizon,scope,search):
     st.markdown('#### Unlock Pulse — public calendar')
     st.caption('Source: [Unlock Pulse](https://billibo6.github.io/unlockpulse/) · third-party schedules, not independently verified · maximum 60-day coverage.')
@@ -106,9 +89,9 @@ def render(horizon,scope,search):
         chosen=d.iloc[selection.selection.rows[0]]
         st.markdown("#### Selected coin research")
         st.write(chosen["Symbol"],chosen["Unlock UTC"],chosen["Date status"])
-        st.caption("Confirm exact token identity before running ticker-based research. Signals are technical observations, not unlock predictions.")
+        st.caption("Confirm exact token identity before running ticker-based research. Historical patterns are descriptive, not unlock predictions.")
         if st.checkbox("I verified the token identity",key="unlock_identity_"+str(chosen.Symbol)):
-            if st.button("Analyze historical patterns and strict SMC01"):
+            if st.button("Analyze historical unlock patterns"):
                 past=history[(history.Symbol==chosen.Symbol)&(history["Date status"]=="Provider reported")].drop_duplicates("Unlock UTC").sort_values("Unlock UTC",ascending=False).head(10)
                 studies=[]
                 for event in past.itertuples(index=False,name=None):
@@ -119,12 +102,7 @@ def render(horizon,scope,search):
                     except Exception: studies.append({"Event":row["Unlock UTC"],"Pattern":"Data unavailable"})
                 if studies: st.dataframe(pd.DataFrame(studies),hide_index=True)
                 else: st.info("No historical events available for this token.")
-                try:
-                    signals=technical(str(chosen.Symbol).upper()+"USDT")
-                    if signals: st.dataframe(pd.DataFrame(signals),hide_index=True)
-                    else: st.info("No confirmed 15-minute strict SMC01 reference signals.")
-                except Exception as e: st.warning("Technical data unavailable: "+type(e).__name__)
-                st.caption("Research only. No paper execution or validated unlock strategy ranking yet.")
+                st.caption("Pattern discovery only. Entry models require independent historical validation; SMC is disabled for this engine.")
 
     with st.expander("Historical unlock impact research",expanded=True):
         st.caption("Provider-reported historical events only. Ticker identity and event date must be confirmed before interpreting results.")
