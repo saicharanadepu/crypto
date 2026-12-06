@@ -142,6 +142,7 @@ def render():
     st.markdown("**Multi-Timeframe Swing & Strategy Intelligence**")
     steps={"1W":604800,"1D":86400,"4H":14400,"1H":3600,"15M":900,"5M":300,"1M":60}
     tf=st.segmented_control("Research timeframe",list(steps),default="1H",key="multi_strategy_tf") or "1H"
+    st.html('<style>.st-key-multi_strategy_tf button[aria-pressed="true"],.st-key-multi_strategy_tf [data-selected="true"]{background:#12384b!important;color:#67e8f9!important;border:1px solid #67e8f9!important;box-shadow:0 0 8px #67e8f955}</style>')
     def load(t):
         try:
             if t=="1W":
@@ -180,7 +181,7 @@ def render():
             rows.append(f"<div><b>{t}</b><small>Data unavailable</small></div>")
             continue
         long=sum(v["side"]==1 for v in rs.values()); short=sum(v["side"]==-1 for v in rs.values())
-        rows.append(f'<div><b>{t}</b><small style="color:#34d399">LONG {long}</small><small style="color:#fb7185">SHORT {short}</small></div>')
+        rows.append(f'<div style="{"border-color:#67e8f9;background:#12384b" if t==tf else ""}"><b>{t}</b><small style="color:#34d399">LONG {long}</small><small style="color:#fb7185">SHORT {short}</small></div>')
     st.html("""<style>.swing-v10{display:flex;gap:6px;flex-wrap:wrap}.swing-v10>div{flex:1;background:#0b2030;border:1px solid #31516a;border-radius:8px;padding:8px}.swing-v10 small{display:block;margin-top:3px}.strategy-v10{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.strategy-v10 article{border:1px solid var(--accent);border-radius:8px;background:#0b2030;padding:8px;min-height:65px}.strategy-v10 i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:5px}.strategy-v10 .candidate i{animation:strategyPulse 1.8s infinite}@keyframes strategyPulse{50%{box-shadow:0 0 10px var(--accent)}}.strategy-v10 small{display:block;color:#b4c8da;margin-top:5px}@media(max-width:800px){.strategy-v10{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(prefers-reduced-motion:reduce){.strategy-v10 i{animation:none!important}}</style><div class="swing-v10">"""+''.join(rows)+'</div>')
     if results is None:
         st.warning("Selected timeframe unavailable: "+error)
@@ -189,18 +190,38 @@ def render():
     long=sum(v["side"]==1 for v in results.values());short=sum(v["side"]==-1 for v in results.values())
     available=sum(not v["reason"].startswith("Not implemented") for v in results.values())
     st.caption(f"{tf}: {long} bullish / {short} bearish candidates · {available}/10 engines available (includes context-only engines)")
+    combine=st.toggle("Combine strategies",key="strategy_combine")
     if st.session_state.get("multi_strategy_name") not in NAMES:
         st.session_state["multi_strategy_name"]=NAMES[0]
+    if "strategy_enabled" not in st.session_state:
+        st.session_state["strategy_enabled"]=[st.session_state["multi_strategy_name"]]
+    def choose(engine):
+        st.session_state["multi_strategy_name"]=engine
+        if combine:
+            selected=list(st.session_state["strategy_enabled"])
+            if engine in selected: selected.remove(engine)
+            else: selected.append(engine)
+            st.session_state["strategy_enabled"]=selected
+        else: st.session_state["strategy_enabled"]=[engine]
     for start in range(0,len(NAMES),5):
         for col,engine in zip(st.columns(5),NAMES[start:start+5]):
             v=results[engine]
             status="BUY candidate" if v["side"]==1 else "SELL candidate" if v["side"]==-1 else "WAIT"
-            selected=st.session_state["multi_strategy_name"]==engine
+            selected=engine in st.session_state["strategy_enabled"] if combine else st.session_state["multi_strategy_name"]==engine
             with col:
-                st.button(engine+" · "+status,key="strategy_card_"+str(NAMES.index(engine)),type="primary" if selected else "secondary",use_container_width=True,on_click=lambda e=engine: st.session_state.update({"multi_strategy_name":e}))
+                st.button(engine+" · "+status,key="strategy_card_"+str(NAMES.index(engine)),type="primary" if selected else "secondary",use_container_width=True,on_click=choose,args=(engine,))
+    selected=[e for e in NAMES if e in st.session_state["strategy_enabled"]] if combine else [st.session_state["multi_strategy_name"]]
+    if not selected:
+        st.info("Select at least one strategy."); return
     name=st.session_state["multi_strategy_name"]
+    if name not in selected: name=selected[0]
+    if combine:
+        buys=sum(results[e]["side"]==1 for e in selected)
+        sells=sum(results[e]["side"]==-1 for e in selected)
+        st.caption(f"Selected strategies: {len(selected)} · BUY {buys} · SELL {sells} · WAIT {len(selected)-buys-sells}. Agreement is not independent confirmation.")
     r=results[name]
-    st.write(r["reason"])
+    st.write(name+" · "+r["reason"])
+    if combine: st.caption("Trade levels below belong to the focused strategy only; combined entries are not yet validated.")
     side=r["side"]
     valid=bool(side and all(np.isfinite(r.get(k,np.nan)) for k in ("entry","stop","target")))
     if valid:
@@ -268,9 +289,19 @@ def render():
         fig.update_xaxes(range=[dates.iloc[max(0,len(d)-150)],dates.iloc[-1]])
     else:
         for line in r["lines"]: fig.add_trace(go.Scatter(x=[dates.iloc[i] for i,v in line],y=[v for i,v in line],mode="lines"))
+    if combine:
+        palette=["#2563eb","#b45309","#7c3aed","#089981","#be185d"]
+        for j,e in enumerate(selected):
+            if e==name: continue
+            other=results[e]; color=palette[j%len(palette)]
+            for label,value in other["levels"].items():
+                if np.isfinite(value) and lo-pad<=value<=hi+pad:
+                    fig.add_hline(y=value,line_color=color,line_dash="dot",annotation_text=e+" "+str(label),annotation_font_color=color,annotation_font_size=9)
+            for line in other["lines"]:
+                fig.add_trace(go.Scatter(x=[dates.iloc[i] for i,v in line],y=[v for i,v in line],mode="lines",name=e,line=dict(color=color,width=1.5)))
     if valid:
         for key,color in (("entry","#2563eb"),("stop","#dc2626"),("target","#059669")): fig.add_hline(y=r[key],annotation_text=key.upper(),annotation_font_color=color,line_color=color,line_dash="dot")
-    fig.update_layout(template="plotly_white",paper_bgcolor="#ffffff",plot_bgcolor="#ffffff",font=dict(color="#263238"),margin=dict(l=12,r=65,t=20,b=35),height=480,xaxis_rangeslider_visible=False,showlegend=name in ("Trendline","Triangle compression"),legend=dict(orientation="h",font=dict(color="#263238"),bgcolor="#ffffff"))
+    fig.update_layout(template="plotly_white",paper_bgcolor="#ffffff",plot_bgcolor="#ffffff",font=dict(color="#263238"),margin=dict(l=12,r=65,t=20,b=35),height=480,xaxis_rangeslider_visible=False,showlegend=combine or name in ("Trendline","Triangle compression"),legend=dict(orientation="h",font=dict(color="#263238"),bgcolor="#ffffff"))
     fig.update_xaxes(range=[left,right],gridcolor="#e8edf2",tickfont=dict(color="#263238"),linecolor="#94a3b8",showticklabels=True)
     fig.update_yaxes(range=[lo-pad,hi+pad],side="right",gridcolor="#e8edf2",fixedrange=False,tickfont=dict(color="#263238"),linecolor="#94a3b8",showticklabels=True)
     fig.update_layout(uirevision=tf+name,dragmode="pan",hovermode="closest")
