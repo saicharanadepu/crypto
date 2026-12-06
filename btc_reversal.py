@@ -417,7 +417,8 @@ def render(daily, current_price=None, asset="BTC"):
                     fig.add_annotation(x=start,y=(lo+hi)/2,text=f"{key.split()[0]} {lo:,.2f}–{hi:,.2f}",showarrow=False,xanchor="left",font=dict(size=10,color=color if key=="OB zone" else "#eab308"))
         from liquidity_dashboard import pools, render_liquidity
         st.markdown("**Price action & liquidity · "+selected+"**")
-        overlay=st.checkbox("Show liquidity levels",value=True,key=f"liq_overlay_{asset}_{selected}")
+        chart_options=st.columns(2)
+        overlay=chart_options[0].checkbox("Show liquidity levels",value=True,key=f"liq_overlay_{asset}_{selected}")
         if overlay:
             price=float(f.close.iloc[-1])
             low=float(f.low.min()); high=float(f.high.max()); span=high-low
@@ -433,7 +434,7 @@ def render(daily, current_price=None, asset="BTC"):
                     fig.add_annotation(xref="paper",x=.99,y=y,text=f"{side} {y:,.2f}",showarrow=False,xanchor="right",yshift=9,font=dict(color=color,size=13,family="Arial"),bgcolor="#ffffff",borderpad=3)
                     if len(chosen)>=3: break
         fig.update_layout(template="plotly_white",paper_bgcolor="#ffffff",plot_bgcolor="#ffffff",font=dict(color="#334155",size=12),height=540,xaxis_rangeslider_visible=False,margin=dict(l=16,r=105,t=42,b=48),title=dict(text=f"{asset}USD · {selected}",x=.015,font=dict(size=15,color="#131722")),xaxis=dict(tickfont=dict(color="#334155",size=12),showticklabels=True,tickformat="%b %d\n%H:%M",showline=True,linecolor="#cbd5e1",ticks="outside",tickcolor="#94a3b8",showgrid=True,gridcolor="#eef0f3",showspikes=True,spikemode="across",spikesnap="cursor",spikecolor="#87909e",spikedash="dot"),yaxis=dict(side="right",tickformat=",.2f",tickfont=dict(color="#334155",size=12),showline=True,linecolor="#cbd5e1",ticks="outside",tickcolor="#94a3b8",showticklabels=True,gridcolor="#eef0f3",showspikes=True,spikemode="across",spikesnap="cursor",spikecolor="#87909e",spikedash="dot"),showlegend=False,hovermode="closest",dragmode="pan",modebar=dict(bgcolor="#ffffff",color="#475569",activecolor="#089981"),hoverlabel=dict(bgcolor="#ffffff",font=dict(color="#131722",size=12)))
-        native=st.checkbox("TradingView chart",value=True,key=f"native_chart_{asset}_{selected}")
+        native=chart_options[1].checkbox("TradingView chart",value=True,key=f"native_chart_{asset}_{selected}")
         last_price=float(f.close.iloc[-1])
         fig.add_hline(y=last_price,line_color="#089981",line_dash="dot",line_width=1)
         fig.add_annotation(xref="paper",x=1.005,y=last_price,text=f"{last_price:,.2f}",showarrow=False,xanchor="left",bgcolor="#089981",font=dict(color="white",size=11),borderpad=3)
