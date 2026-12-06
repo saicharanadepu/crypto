@@ -60,39 +60,37 @@ def extreme_history(x,d):
     st.download_button("Download sentiment events",table.to_csv(index=False),"btc_sentiment_events.csv","text/csv",key="btc_extreme_csv")
 
 def render(d,f,s):
-    st.subheader("Bitcoin Market Intelligence Dashboard")
+    from html import escape
     price=float(d.close.iloc[-1]); a=f.iloc[-1]
-    cols=st.columns(4)
-    cols[0].metric("BTC daily close",f"${price:,.0f}",f"{d.close.pct_change().iloc[-1]:+.2%}",help="Last completed daily candle, not a live quote. The change compares two daily closes.")
-    cols[1].metric("ATH drawdown",f"{a.draw:.1%}",help="Percentage lost from the highest observed price. A larger drawdown means a deeper decline, not a guaranteed bottom.")
-    cols[2].metric("Daily RSI",f"{a.rsi:.1f}",help="Relative Strength Index measures momentum from 0 to 100. Below 30 suggests oversold conditions; above 70 suggests overbought conditions. Neither guarantees reversal.")
-    cols[3].metric("Mayer multiple",f"{a.mayer:.2f}x",help="Price divided by its 200-day moving average. Below 1 means below long-term trend; above 1 means above it.")
+    change=d.close.pct_change().iloc[-1]
+    metrics=[("BTC daily close",f"${price:,.0f}",f"{change:+.2%} daily change","#38bdf8"),("ATH drawdown",f"{a.draw:.1%}","From observed high","#f87171"),("Daily RSI",f"{a.rsi:.1f}","Oversold" if a.rsi<30 else "Overbought" if a.rsi>70 else "Neutral range","#fbbf24"),("Mayer multiple",f"{a.mayer:.2f}x","Relative to 200-day MA","#a78bfa")]
+    cards="".join(f'<article style="--accent:{c}"><b>{escape(n)}</b><strong>{escape(v)}</strong><small>{escape(note)}</small></article>' for n,v,note,c in metrics)
+    st.html("""<style>.cherry-research-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.cherry-research-metrics article{position:relative;overflow:hidden;background:#172235;border:1px solid var(--accent);border-radius:12px;padding:12px;min-width:0}.cherry-research-metrics b,.cherry-research-metrics small{display:block;color:#cbd5e1;font-size:13px}.cherry-research-metrics strong{display:block;color:var(--accent);font-size:26px;margin:5px 0}.cherry-research-metrics article:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,#ffffff0b 50%,transparent 65%);animation:researchSweep 5s infinite}@keyframes researchSweep{0%{transform:translateX(-100%)}70%,100%{transform:translateX(100%)}}@media(max-width:700px){.cherry-research-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(prefers-reduced-motion:reduce){.cherry-research-metrics article:after{animation:none}}</style><div class="cherry-research-metrics">"""+cards+"</div>")
     st.caption(f"Closed daily candle: {d.index[-1].date()} | Bitstamp")
-    left,right=st.columns([1,2])
-    with left:
-        try:
-            x=sentiment(); last=x.iloc[-1]; age=(pd.Timestamp.now(tz="UTC")-last.date).total_seconds()/3600
-            if age>48: st.warning("Sentiment feed stale")
-            delta=int(last.value-x.value.iloc[-2]) if len(x)>1 else None
-            st.metric("Latest Fear & Greed",int(last.value),delta,help="Daily sentiment from 0 (extreme fear) to 100 (extreme greed). Rising values mean improving sentiment, not necessarily rising future prices.")
-            st.write("**What this means:** "+("Strong pessimism; selling may continue despite potential value." if last.value<25 else "Cautious sentiment; watch for stabilization." if last.value<45 else "Mixed sentiment; no clear emotional extreme." if last.value<55 else "Optimism; watch whether price confirms demand." if last.value<75 else "Strong optimism; watch for overheating, not an automatic sell."))
-            if delta is not None: st.caption("Sentiment improved since the previous reading." if delta>0 else "Sentiment weakened since the previous reading." if delta<0 else "Sentiment unchanged since the previous reading.")
-            fig=go.Figure(go.Indicator(mode="gauge+number",value=last.value,title={"text":str(last.value_classification)},gauge={"axis":{"range":[0,100]},"bar":{"color":"#334155"},"steps":[{"range":[0,25],"color":"#ef4444"},{"range":[25,45],"color":"#fb923c"},{"range":[45,55],"color":"#eab308"},{"range":[55,75],"color":"#84cc16"},{"range":[75,100],"color":"#22c55e"}]}))
-            fig.update_layout(height=250,margin=dict(l=25,r=25,t=45,b=15))
-            st.plotly_chart(fig,use_container_width=True)
-            st.caption("Alternative.me | "+str(last.date)+" | daily sentiment, not intraday")
-            for days in (7,30):
-                subset=x[x.date<=last.date-pd.Timedelta(days=days)]
-                if len(subset): st.write(f"{days} days ago: {int(subset.value.iloc[-1])}")
-        except Exception as e:
-            x=None; st.warning("Fear & Greed unavailable: "+str(e))
-    with right:
-        if x is not None:
-            days=st.selectbox("Sentiment history",[30,90,180,365],index=1,key="btc_sentiment_days")
-            fig=go.Figure(go.Scatter(x=x.date.tail(days),y=x.value.tail(days),name="Fear & Greed",fill="tozeroy"))
-            fig.update_yaxes(range=[0,100]); fig.add_hline(y=25,line_dash="dot"); fig.add_hline(y=75,line_dash="dot")
-            fig.update_layout(height=320,title="Historical Fear & Greed")
-            st.plotly_chart(fig,use_container_width=True)
+    try:
+        x=sentiment()
+    except Exception:
+        x=None
+        st.warning("Fear & Greed unavailable")
+    if x is not None:
+        last=x.iloc[-1]; age=(pd.Timestamp.now(tz="UTC")-last.date).total_seconds()/3600
+        if age>48: st.warning("Sentiment feed stale")
+        delta=int(last.value-x.value.iloc[-2]) if len(x)>1 else None
+        left,right=st.columns([1,2])
+        with left:
+            with st.container(border=True):
+                st.markdown("**Market sentiment**")
+                fig=go.Figure(go.Indicator(mode="gauge+number",value=last.value,title={"text":str(last.value_classification)},gauge={"axis":{"range":[0,100]},"bar":{"color":"#e2e8f0","thickness":.22},"steps":[{"range":[0,25],"color":"#ef4444"},{"range":[25,45],"color":"#fb923c"},{"range":[45,55],"color":"#eab308"},{"range":[55,75],"color":"#84cc16"},{"range":[75,100],"color":"#22c55e"}]}))
+                _dark_chart(fig,200,dict(l=24,r=24,t=35,b=10))
+                if delta is not None: st.caption(f"{delta:+d} vs previous reading")
+                st.caption("Extreme readings do not confirm a reversal.")
+                st.caption("Alternative.me · "+str(last.date.date()))
+        with right:
+            with st.container(border=True):
+                days=st.segmented_control("Sentiment history",[30,90,180,365],default=90,format_func=lambda n:f"{n}D",key="btc_sentiment_period") or 90
+                fig=go.Figure(go.Scatter(x=x.date.tail(days),y=x.value.tail(days),name="Fear & Greed",fill="tozeroy",line=dict(color="#38bdf8",width=2),fillcolor="rgba(56,189,248,.18)"))
+                fig.update_yaxes(range=[0,100]); fig.add_hline(y=25,line_dash="dot",line_color="#f87171"); fig.add_hline(y=75,line_dash="dot",line_color="#2dd4bf")
+                _dark_chart(fig,245,dict(l=35,r=12,t=12,b=35))
     if x is not None:
         extreme_history(x,d)
     with st.expander("Learn: how to interpret Fear & Greed"):
@@ -104,12 +102,19 @@ def render(d,f,s):
     for n in (50,200):
         fig.add_scatter(x=w.index,y=d.close.rolling(n).mean().reindex(w.index),name=f"{n}D MA")
     fig.update_layout(height=480,xaxis_rangeslider_visible=False,title="BTC price and trend")
-    st.plotly_chart(fig,use_container_width=True)
+    _dark_chart(fig,fig.layout.height or 300,dict(l=40,r=20,t=45,b=40))
     latest=s.iloc[-1]
     counts=[int(latest.eq(1).sum()),int(latest.eq(-1).sum()),int(latest.eq(0).sum()),int(latest.isna().sum())]
     fig=go.Figure(go.Pie(labels=["Bullish","Bearish","Neutral","Unavailable"],values=counts,hole=.65,marker_colors=["#16a34a","#dc2626","#94a3b8","#475569"]))
     fig.update_layout(height=280,title="Technical evidence distribution")
-    st.plotly_chart(fig,use_container_width=True)
+    _dark_chart(fig,fig.layout.height or 300,dict(l=40,r=20,t=45,b=40))
     st.caption("Counts are not probabilities; indicators may be correlated.")
     with st.expander("Detailed technical evidence"):
         st.dataframe(pd.DataFrame({"Strategy":latest.index,"Signal":["Unavailable" if pd.isna(v) else "Bullish" if v>0 else "Bearish" if v<0 else "Neutral" for v in latest]}),hide_index=True)
+
+
+def _dark_chart(fig,height,margin):
+    fig.update_layout(template="plotly_dark",paper_bgcolor="#172235",plot_bgcolor="#111c2e",font=dict(color="#e2e8f0"),height=height,margin=margin)
+    fig.update_xaxes(gridcolor="#334155")
+    fig.update_yaxes(gridcolor="#334155")
+    st.plotly_chart(fig,use_container_width=True,theme=None,config={"displaylogo":False})
