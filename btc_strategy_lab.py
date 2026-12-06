@@ -177,7 +177,7 @@ def render():
         cache[t]=(now,result,boundary)
         return result
     frames[tf]=snapshot(tf)
-    for t in ("1W","1D","4H","1H"):
+    for t in (t for t in steps if steps[t]>steps[tf]):
         if t==tf: continue
         hit=cache.get(t)
         if hit and len(hit)==3:
@@ -266,60 +266,47 @@ def render():
         fig.add_shape(type="rect",x0=dates.iloc[b[0]],x1=right,y0=z[0],y1=z[1],fillcolor="#f59e0b",opacity=.15,line_width=0,layer="below")
     else:
         for label,value in r["levels"].items(): fig.add_hline(y=value,annotation_text=label)
-    if name in ("Trendline","Triangle compression"):
-        colors={"1W":"#c084fc","1D":"#60a5fa","4H":"#fbbf24","1H":"#34d399","15M":"#22d3ee","5M":"#f472b6","1M":"#94a3b8"}
-        st.caption("Top-down trendline overlays")
-        enabled=[]
-        for col,t in zip(st.columns(7),steps):
-            with col:
-                with st.container(key="overlay_"+tf+"_"+t):
-                    active=st.toggle(t,value=t==tf or t in frames,key="overlay_toggle_"+tf+"_"+t)
-                    if active: enabled.append(t)
-                    color=colors[t]
-                    st.html(f'<style>.st-key-overlay_{tf}_{t} {{border:1px solid {color if active else "#394657"};border-radius:7px;padding:4px 8px;background:{color+"22" if active else "#151e2a"}}} .st-key-overlay_{tf}_{t} label p {{color:{color if active else "#94a3b8"}!important;font-weight:700}}</style>')
-        for t in enabled:
-            if t not in frames: frames[t]=snapshot(t)
-        show_broken=st.checkbox("Show broken historical trendlines",value=True,key="strategy_broken_"+tf)
-        for t in enabled:
-            source,rs,err=frames[t]
-            if source is None: continue
-            source=source.reset_index(drop=True)
-            times=pd.to_datetime(source.timestamp,unit="s",utc=True)
-            for field,kind in (("high","Resistance"),("low","Support")):
-                values=source[field].to_numpy()
-                piv=[i for i in range(3,len(values)-3) if (values[i]>max(values[i-3:i]) and values[i]>max(values[i+1:i+4])) if field=="high"] if field=="high" else [i for i in range(3,len(values)-3) if values[i]<min(values[i-3:i]) and values[i]<min(values[i+1:i+4])]
-                for a,b in list(zip(piv[:-1],piv[1:]))[-2:]:
-                    slope=(values[b]-values[a])/(b-a)
-                    end=len(values)-1
-                    projected=values[b]+slope*(end-b)
-                    closes=source.close.to_numpy()
-                    broken=any((closes[j]>values[b]+slope*(j-b) if field=="high" else closes[j]<values[b]+slope*(j-b)) for j in range(b+4,end+1))
-                    if broken and not show_broken: continue
-                    start=times.iloc[a]
-                    finish=right
-                    if finish<=start: continue
-                    start=max(start,left)
-                    if start>=finish: continue
-                    y0=values[a]+slope*((start-times.iloc[a]).total_seconds()/steps[t])
-                    y1=values[a]+slope*((finish-times.iloc[a]).total_seconds()/steps[t])
-                    if min(y0,y1)>hi+pad or max(y0,y1)<lo-pad: continue
-                    fig.add_trace(go.Scatter(x=[start,finish],y=[y0,y1],mode="lines",name=f"{t} {kind}"+(" · broken" if broken else ""),line=dict(color=colors[t],dash="dot" if broken else "solid",width=2),opacity=.4 if broken else .9))
-        fig.update_xaxes(range=[dates.iloc[max(0,len(d)-150)],dates.iloc[-1]])
-    else:
-        for line in r["lines"]: fig.add_trace(go.Scatter(x=[dates.iloc[i] for i,v in line],y=[v for i,v in line],mode="lines"))
-    if combine:
-        palette=["#2563eb","#b45309","#7c3aed","#089981","#be185d"]
-        for j,e in enumerate(selected):
-            if e==name: continue
-            other=results[e]; color=palette[j%len(palette)]
-            for label,value in other["levels"].items():
-                if np.isfinite(value) and lo-pad<=value<=hi+pad:
-                    fig.add_hline(y=value,line_color=color,line_dash="dot",annotation_text=e+" "+str(label),annotation_font_color=color,annotation_font_size=9)
-            for line in other["lines"]:
-                fig.add_trace(go.Scatter(x=[dates.iloc[i] for i,v in line],y=[v for i,v in line],mode="lines",name=e,line=dict(color=color,width=1.5)))
+    colors={"1W":"#9333ea","1D":"#2563eb","4H":"#b45309","1H":"#059669","15M":"#0891b2","5M":"#db2777","1M":"#64748b"}
+    topdown=st.checkbox("Show higher-timeframe drawings",value=True,key="strategy_topdown")
+    show_broken=st.checkbox("Show broken historical trendlines",value=False,key="strategy_broken") if "Trendline" in selected else False
+    enabled=[t for t in steps if steps[t]>=steps[tf] and t in frames] if topdown else [tf]
+    missing=[t for t in steps if steps[t]>steps[tf] and t not in frames]
+    if topdown and missing: st.caption("Context not loaded: "+", ".join(missing)+" · use Refresh swing context")
+    for t in enabled:
+        source,rs,err=frames[t]
+        if source is None or rs is None: continue
+        times=pd.to_datetime(source.timestamp,unit="s",utc=True).reset_index(drop=True)
+        color=colors[t]
+        for e in selected:
+            other=rs[e]
+            if t!=tf or e!=name:
+                for label,value in other["levels"].items():
+                    if np.isfinite(value) and lo-pad<=value<=hi+pad:
+                        fig.add_hline(y=value,line_color=color,line_dash="dot",annotation_text=f"{t} {e} {label}",annotation_font_color=color,annotation_font_size=9)
+            lines=other["lines"]
+            if e=="Trendline":
+                lines=[]
+                for field,kind in (("high","Resistance"),("low","Support")):
+                    values=source[field].to_numpy()
+                    piv=[i for i in range(3,len(values)-3) if (values[i]>max(values[i-3:i]) and values[i]>max(values[i+1:i+4]))] if field=="high" else [i for i in range(3,len(values)-3) if values[i]<min(values[i-3:i]) and values[i]<min(values[i+1:i+4])]
+                    for i,j in list(zip(piv[:-1],piv[1:]))[-2:]:
+                        slope=(values[j]-values[i])/(j-i)
+                        broken=any((source.close.iloc[k]>values[j]+slope*(k-j) if field=="high" else source.close.iloc[k]<values[j]+slope*(k-j)) for k in range(j+4,len(values)))
+                        if broken and not show_broken: continue
+                        start=max(left,times.iloc[i])
+                        if start>=right: continue
+                        y0=values[i]+slope*(start-times.iloc[i]).total_seconds()/steps[t]
+                        y1=values[i]+slope*(right-times.iloc[i]).total_seconds()/steps[t]
+                        if min(y0,y1)>hi+pad or max(y0,y1)<lo-pad: continue
+                        fig.add_trace(go.Scatter(x=[start,right],y=[y0,y1],mode="lines",name=f"{t} {kind}"+(" · broken" if broken else ""),line=dict(color=color,dash="dot" if broken else "solid",width=1.5)))
+            for line in lines:
+                if len(line)<2 or any(i<0 or i>=len(times) for i,v in line): continue
+                xs=[times.iloc[i] for i,v in line]; ys=[v for i,v in line]
+                if max(xs)<left or min(xs)>right or min(ys)>hi+pad or max(ys)<lo-pad: continue
+                fig.add_trace(go.Scatter(x=xs,y=ys,mode="lines",name=f"{t} {e}",line=dict(color=color,width=1.5)))
     if valid:
         for key,color in (("entry","#2563eb"),("stop","#dc2626"),("target","#059669")): fig.add_hline(y=r[key],annotation_text=key.upper(),annotation_font_color=color,line_color=color,line_dash="dot")
-    fig.update_layout(template="plotly_white",paper_bgcolor="#ffffff",plot_bgcolor="#ffffff",font=dict(color="#263238"),margin=dict(l=12,r=65,t=20,b=35),height=480,xaxis_rangeslider_visible=False,showlegend=combine or name in ("Trendline","Triangle compression"),legend=dict(orientation="h",font=dict(color="#263238"),bgcolor="#ffffff"))
+    fig.update_layout(template="plotly_white",paper_bgcolor="#ffffff",plot_bgcolor="#ffffff",font=dict(color="#263238"),margin=dict(l=12,r=65,t=20,b=35),height=480,xaxis_rangeslider_visible=False,showlegend=True,legend=dict(orientation="h",font=dict(color="#263238"),bgcolor="#ffffff"))
     fig.update_xaxes(range=[left,right],gridcolor="#e8edf2",tickfont=dict(color="#263238"),linecolor="#94a3b8",showticklabels=True)
     fig.update_yaxes(range=[lo-pad,hi+pad],side="right",gridcolor="#e8edf2",fixedrange=False,tickfont=dict(color="#263238"),linecolor="#94a3b8",showticklabels=True)
     fig.update_layout(uirevision=tf+name,dragmode="pan",hovermode="closest")
