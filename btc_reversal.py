@@ -305,7 +305,7 @@ def render(daily, current_price=None, asset="BTC"):
         for mask,levels,wicks,label,color in (
             ((f.high>prior_high)&(f.close<prior_high),prior_high,f.high,"BSL Sweep","#fb7185"),
             ((f.low<prior_low)&(f.close>prior_low),prior_low,f.low,"SSL Sweep","#34d399")):
-            positions=[i for i,hit in enumerate(mask) if hit][-3:]
+            positions=[i for i,hit in enumerate(mask) if hit][-1:]
             for i in positions:
                 y=float(levels.iloc[i])
                 x=dates.iloc[i]
