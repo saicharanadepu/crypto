@@ -60,6 +60,12 @@ class EvidenceStore:
         as_of = int(time.time()) if as_of is None else int(as_of)
         with closing(self.connect()) as db:
             return [dict(row) for row in db.execute("SELECT * FROM attempts WHERE series=? AND source=? AND received<=? ORDER BY received,attempt_id", (series,source,as_of))]
+    def assessed_latest(self, series, source, max_age, as_of=None, *, source_policy=None, observation_confidence=None):
+        from v7_quality import assess
+        as_of = int(time.time()) if as_of is None else int(as_of)
+        result = self.latest(series, source, max_age, as_of)
+        result['quality'] = assess(result, as_of=as_of, max_age=max_age, source_policy=source_policy, observation_confidence=observation_confidence)
+        return result
     def latest(self, series, source, max_age, as_of=None):
         as_of = int(time.time()) if as_of is None else int(as_of)
         if max_age < 0:
