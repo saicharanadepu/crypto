@@ -257,12 +257,12 @@ h2,h3 {font-weight:700;letter-spacing:-.025em;line-height:1.35}
 import streamlit.components.v1 as cherry_components
 btc_page_header=st.session_state.get('main_navigation','Overview')=='BTC Intelligence'
 header_title="Bitcoin Intelligence" if btc_page_header else "Crypto Wealth Intelligence"
-st.markdown("""<style>.cherry-page-hero{box-sizing:border-box;padding:18px 24px;margin:0 0 8px;background:linear-gradient(120deg,#101a2d,#19263b);border:1px solid #475569;border-radius:16px;color:#e2e8f0}.cherry-page-hero .brandline{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#2dd4bf;font-size:12px;letter-spacing:1px}.cherry-page-hero h1{font-size:clamp(24px,3vw,36px);margin:8px 0;color:#e2e8f0!important}.cherry-page-hero .flow{height:4px;border-radius:8px;background:linear-gradient(90deg,#38bdf8,#a78bfa,#2dd4bf,#38bdf8);background-size:200% 100%;animation:cherryHeaderFlow 3s linear infinite;margin-top:12px}@keyframes cherryHeaderFlow{to{background-position:200% 0}}@media(prefers-reduced-motion:reduce){.cherry-page-hero .flow{animation:none}}</style>""",unsafe_allow_html=True)
+st.markdown("""<style>.cherry-page-hero{box-sizing:border-box;padding:12px 16px;margin:0;background:linear-gradient(120deg,#101a2d,#19263b);border:1px solid #475569;border-radius:16px;color:#e2e8f0}.cherry-page-hero .brandline{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#2dd4bf;font-size:12px;letter-spacing:1px}.cherry-page-hero h1{font-size:clamp(24px,3vw,30px);padding:0;margin:6px 0;color:#e2e8f0!important}.cherry-page-hero .flow{height:4px;border-radius:8px;background:linear-gradient(90deg,#38bdf8,#a78bfa,#2dd4bf,#38bdf8);background-size:200% 100%;animation:cherryHeaderFlow 3s linear infinite;margin-top:6px}@keyframes cherryHeaderFlow{to{background-position:200% 0}}@media(prefers-reduced-motion:reduce){.cherry-page-hero .flow{animation:none}}</style>""",unsafe_allow_html=True)
 st.markdown(f'<div class="cherry-page-hero"><div class="brandline"><b>CHERRY CRYPTO / 2029</b><span>RESEARCH TERMINAL</span></div><h1>{header_title}</h1><div class="flow"></div></div>',unsafe_allow_html=True)
 from market_alerts import render_alerts
 if st.session_state.get('main_navigation','Overview')=='BTC Intelligence':
     with st.container(border=True):
-        title_col, refresh_col, alerts_col=st.columns([2,1,1])
+        title_col, refresh_col, alerts_col=st.columns([5,2,2],vertical_alignment="center")
         title_col.caption("Auto-check: 60s · Spot research only")
         if refresh_col.button("↻ Refresh BTC",key="btc_top_refresh"):
             st.session_state["btc_toolbar_refresh"]=True
