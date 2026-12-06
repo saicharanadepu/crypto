@@ -266,8 +266,11 @@ def render(daily, current_price=None, asset="BTC"):
             key=f"tf_pick_{asset}_{tf}"
             with col, st.container(key=key):
                 st.button(f"{arrow} {tf}",key=key+"_button",help=f"{tf}: {bias} (closed candles)",use_container_width=True,on_click=lambda t=tf: st.session_state.update({selection_key:t}))
-            outline="2px solid #f8fafc" if st.session_state[selection_key]==tf else f"1px solid {fg}66"
-            styles.append(f".st-key-{key} button {{background:{bg}!important;color:{fg}!important;border:{outline}!important;min-height:42px;font-weight:600}} .st-key-{key} button p {{color:{fg}!important}}")
+            active=st.session_state[selection_key]==tf
+            outline="3px solid #67e8f9" if active else f"1px solid {fg}99"
+            glow="0 0 12px #22d3ee99, inset 0 0 0 1px #67e8f9" if active else "none"
+            if active: bg="#164e63"
+            styles.append(f".st-key-{key} button, .st-key-{key} [data-testid='stBaseButton-secondary'] {{background:{bg}!important;color:{fg}!important;border:{outline}!important;box-shadow:{glow}!important;min-height:42px;font-weight:700}} .st-key-{key} button p {{color:{fg}!important}}")
         st.html("<style>"+"".join(styles)+"</style>")
         selected=st.session_state[selection_key]
         st.caption("Closed candles · ↑ Bullish · ↓ Bearish · ↔ Mixed · – Unavailable")
