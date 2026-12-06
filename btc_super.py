@@ -81,6 +81,13 @@ def network():
 def render_super(d,cycle_table=None):
     st.markdown("""<style>.st-key-btc_workspace_view button{transition:background .2s,border-color .2s,box-shadow .2s;border-radius:7px!important}.st-key-btc_workspace_view button:hover{border-color:#67e8f9!important;color:#67e8f9!important}.st-key-btc_workspace_view button[aria-pressed="true"],.st-key-btc_workspace_view button[aria-checked="true"]{background:#12384b!important;color:#67e8f9!important;box-shadow:inset 0 -2px #67e8f9}</style>""",unsafe_allow_html=True)
     view=st.session_state.get('btc_workspace_view') or 'Overview'
+    if view=='Strategy lab':
+        from btc_strategy_lab import render as render_strategies
+        render_strategies()
+        with st.expander('Existing backtesting and cycle research'):
+            from btc_cycle_v3 import render as render_cycle_v3
+            render_cycle_v3(d,cycle_table)
+        return
     if view=='Overview':
         from btc_live_view import render as render_live
         render_live(d)
