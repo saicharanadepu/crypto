@@ -46,6 +46,8 @@ def scan(d,asset,tf,rows,mode,replay=False):
     cursor_path=Path("data/smc_scan_cursors.json")
     cursors=json.loads(cursor_path.read_text()) if cursor_path.exists() else {}
     last=cursors.get(cursor_key)
+    experiment_start=int(pd.Timestamp("2026-12-06T04:26:00Z").timestamp())
+    if not replay and last is None: last=experiment_start-step-1
     indices=range(99,len(d)) if replay else [i for i in range(99,len(d)) if int(d.timestamp.iloc[i])>(last if last is not None else int(d.timestamp.iloc[-1])-step)]
     if not replay and last is not None and int(d.timestamp.iloc[99])>last+step:
         print(f"Coverage gap: {cursor_key}; missing warmup or candles")
@@ -58,12 +60,14 @@ def scan(d,asset,tf,rows,mode,replay=False):
         for model in MODELS:
             for side in (1,-1):
                 out=detect(window,side,model)
-                if "Reference entry" not in out or out.get("Age (candles)")!=0: continue
+                if "Reference entry" not in out: continue
+                signal=pd.to_datetime(out.get("Signal UTC"),utc=True,errors="coerce")
+                if pd.isna(signal) or int(signal.timestamp())!=int(bar.timestamp): continue
                 stamp=int(bar.timestamp)+step
                 sid=strategy_id(model); direction=out["Direction"]
                 key=hashlib.sha256(f"{asset}:{tf}:{sid}:2.0:{direction}:{stamp}:{mode}".encode()).hexdigest()
                 if key in seen: continue
-                row=dict(setup_id=key,pair=asset+"USD",timeframe=tf,strategy=sid+" "+model,version="2.0",side=direction,mode=mode,signal_close=stamp,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
+                row=dict(setup_id=key,pair=asset+"USD",timeframe=tf,strategy=sid+" "+model,version="2.0",side=direction,mode=mode,signal_close=stamp,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
                 rows.append(row); active.append(row); seen.add(key)
     if not replay and len(indices):
         cursors[cursor_key]=int(d.timestamp.iloc[-1])
