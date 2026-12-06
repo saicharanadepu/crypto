@@ -7,6 +7,7 @@ from btc_reversal import candles, detect
 
 NAMES=["Trendline","Fibonacci","Volume profile proxy","Pitchfork","Gann Box & Fan","Classical patterns","Triangle compression","Elliott Wave","Daily range","SMC liquidity"]
 
+@st.cache_data(ttl=60, max_entries=64, show_spinner=False)
 def analyze(d):
     d=d.reset_index(drop=True)
     c=float(d.close.iloc[-1]); prev=float(d.close.iloc[-2])
@@ -53,12 +54,14 @@ def analyze(d):
             break
     return out
 
+@st.fragment
 def render():
     from html import escape
     from concurrent.futures import ThreadPoolExecutor
     st.markdown("**Multi-Timeframe Swing & Strategy Intelligence**")
     steps={"1W":604800,"1D":86400,"4H":14400,"1H":3600,"15M":900,"5M":300,"1M":60}
     tf=st.segmented_control("Research timeframe",list(steps),default="1H",key="multi_strategy_tf") or "1H"
+    @st.cache_data(ttl=30,max_entries=16,show_spinner=False)
     def load(t):
         try:
             if t=="1W":
@@ -108,15 +111,22 @@ def render():
     name=st.selectbox("Inspect strategy and drawings",NAMES,key="multi_strategy_name")
     r=results[name]
     st.write(r["reason"])
-    if r["side"]:
-        for col,key in zip(st.columns(3),["entry","stop","target"]):
-            col.metric(key.title(),f"${r[key]:,.2f}")
-        st.caption("Illustrative research levels at signal close; generic ATR stop and 2R target except SMC. No execution.")
+    side=r["side"]
+    valid=bool(side and all(np.isfinite(r.get(k,np.nan)) for k in ("entry","stop","target")))
+    if valid:
+        valid=side*(r["entry"]-r["stop"])>0 and side*(r["target"]-r["entry"])>0
+    with st.container(border=True):
+        cols=st.columns(5)
+        cols[0].metric("Research signal",("BUY" if side==1 else "SELL") if valid else "WAIT")
+        for col,key,label in zip(cols[1:4],["entry","stop","target"],["Entry","Stop loss","Take profit"]):
+            col.metric(label,f"${r[key]:,.2f}" if valid else "—")
+        cols[4].metric("Reward / risk",f'{abs(r["target"]-r["entry"])/abs(r["entry"]-r["stop"]):.2f}R' if valid else "—")
+        st.caption("Unvalidated closed-candle research candidate; generic ATR risk levels except SMC. No execution.")
     dates=pd.to_datetime(d.timestamp,unit="s",utc=True)
     visible=d.tail(150)
     lo=float(visible.low.min()); hi=float(visible.high.max()); pad=max((hi-lo)*.12,hi*.001)
     left=dates.iloc[max(0,len(d)-150)]; right=dates.iloc[-1]
-    fig=go.Figure(go.Candlestick(x=dates,open=d.open,high=d.high,low=d.low,close=d.close,name="BTCUSD",increasing_line_color="#089981",decreasing_line_color="#f23645"))
+    fig=go.Figure(go.Candlestick(x=dates.tail(250),open=d.open.tail(250),high=d.high.tail(250),low=d.low.tail(250),close=d.close.tail(250),name="BTCUSD",increasing_line_color="#089981",decreasing_line_color="#f23645"))
     for label,value in r["levels"].items(): fig.add_hline(y=value,annotation_text=label)
     if name in ("Trendline","Triangle compression"):
         colors={"1W":"#c084fc","1D":"#60a5fa","4H":"#fbbf24","1H":"#34d399","15M":"#22d3ee","5M":"#f472b6","1M":"#94a3b8"}
@@ -159,10 +169,11 @@ def render():
         fig.update_xaxes(range=[dates.iloc[max(0,len(d)-150)],dates.iloc[-1]])
     else:
         for line in r["lines"]: fig.add_trace(go.Scatter(x=[dates.iloc[i] for i,v in line],y=[v for i,v in line],mode="lines"))
-    if r["side"]:
-        for key in ("entry","stop","target"): fig.add_hline(y=r[key],annotation_text=key,line_dash="dot")
+    if valid:
+        for key,color in (("entry","#2563eb"),("stop","#dc2626"),("target","#059669")): fig.add_hline(y=r[key],annotation_text=key.upper(),annotation_font_color=color,line_color=color,line_dash="dot")
     fig.update_layout(template="plotly_white",paper_bgcolor="#ffffff",plot_bgcolor="#ffffff",font=dict(color="#263238"),margin=dict(l=12,r=65,t=20,b=35),height=480,xaxis_rangeslider_visible=False,showlegend=name in ("Trendline","Triangle compression"),legend=dict(orientation="h",font=dict(color="#263238"),bgcolor="#ffffff"))
     fig.update_xaxes(range=[left,right],gridcolor="#e8edf2",tickfont=dict(color="#263238"),linecolor="#94a3b8",showticklabels=True)
     fig.update_yaxes(range=[lo-pad,hi+pad],side="right",gridcolor="#e8edf2",fixedrange=False,tickfont=dict(color="#263238"),linecolor="#94a3b8",showticklabels=True)
-    st.plotly_chart(fig,use_container_width=True,theme=None)
+    fig.update_layout(uirevision=tf+name,dragmode="pan",hovermode="closest")
+    st.plotly_chart(fig,use_container_width=True,theme=None,config={"scrollZoom":True,"displaylogo":False},on_select="ignore")
     st.caption("Backtesting, walk-forward validation and remaining engines pending.")
