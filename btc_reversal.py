@@ -259,8 +259,8 @@ def paper_history_stats(records, sid, direction, timeframe):
             f'<span>Fail <b style="color:#fb7185">{failed}</b></span><span>Open <b>{opened}</b></span>'
             f'<span>Win rate <b>{rate}</b></span>' + (f'<span>Other <b>{other}</b></span>' if other else '') + '</div>')
 
-def paper_pnl_meter(trade, quote, direction):
-    """Gross mark-to-market return; no simulated quotes or execution changes."""
+def paper_pnl_meter(trade, quote, direction, asset="BTC"):
+    """Gross mark-to-market P&L using the same fixed unit sizing as Performance."""
     try:
         entry, stop, target, price = (float(v) for v in (trade["entry"], trade["stop"], trade["tp2_price"], quote))
         sign = 1 if direction == "Long" else -1
@@ -271,7 +271,9 @@ def paper_pnl_meter(trade, quote, direction):
         ratio = delta/(reward if delta >= 0 else risk)
         pos = 50+50*max(-1,min(1,ratio))
         color = "#34d399" if delta > 0 else "#fb7185" if delta < 0 else "#a6bacc"
-        return f'<div style="--pnl:{color}"><div class="pnl-row"><span>Gross P&amp;L</span><b style="color:{color}">{100*delta/entry:+.2f}%</b><span>{delta/risk:+.2f}R</span></div><div class="pnl-track"><i class="pnl-fill" style="left:{min(50,pos):.2f}%;width:{abs(pos-50):.2f}%"></i><i class="pnl-dot" style="left:{pos:.2f}%"></i></div><div class="pnl-labels"><span>SL</span><span>ENTRY</span><span>TP</span></div></div>'
+        quantity = {"BTC":0.1,"ETH":10,"SOL":10,"ZEC":10}.get(asset)
+        usd = f'{chr(36)}{delta*quantity:+,.2f}' if quantity is not None else "USD n/a"
+        return f'<div style="--pnl:{color}"><div class="pnl-row"><span>Gross P&amp;L · {usd}</span><b style="color:{color}">{100*delta/entry:+.2f}%</b><span>{delta/risk:+.2f}R</span></div><div class="pnl-track"><i class="pnl-fill" style="left:{min(50,pos):.2f}%;width:{abs(pos-50):.2f}%"></i><i class="pnl-dot" style="left:{pos:.2f}%"></i></div><div class="pnl-labels"><span>SL</span><span>ENTRY</span><span>TP</span></div></div>'
     except (TypeError, ValueError, KeyError, OverflowError):
         return '<small>Live P&amp;L unavailable</small>'
 
@@ -360,7 +362,7 @@ def render(daily, current_price=None, asset="BTC"):
                     stamp=pd.to_datetime(x.get("filled_at"),unit="s",utc=True).tz_convert("America/Chicago")
                     meta=f'OPEN PAPER TRADE · {stamp:%m/%d %H:%M %Z} · {x.get("htf_alignment","Not classified")} · v{x.get("version","Unknown")}'
                     if extra: meta+=f" · {extra} additional legacy open trade(s) in Performance"
-                    tiles.append(f'<div class="auto-trade"><div class="auto-trade-head"><b>{escape(str(x["strategy"]))}</b>{paper_history_stats(records, sid, direction, selected)}</div><small>{escape(meta)}</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(x[key]):,.2f}</b></span>' for label,key in (("ENTRY","entry"),("SL","stop"),("TARGET","tp2_price")))+'</div>'+paper_pnl_meter(x, quote, direction)+'</div>')
+                    tiles.append(f'<div class="auto-trade"><div class="auto-trade-head"><b>{escape(str(x["strategy"]))}</b>{paper_history_stats(records, sid, direction, selected)}</div><small>{escape(meta)}</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(x[key]):,.2f}</b></span>' for label,key in (("ENTRY","entry"),("SL","stop"),("TARGET","tp2_price")))+'</div>'+paper_pnl_meter(x, quote, direction, asset)+'</div>')
                 for m,c in ready:
                     c=dict(c)
                     c["TP2"]=cost_target(float(c["Reference entry"]),float(c["Stop"]),1 if direction=="Long" else -1) or float("nan")
