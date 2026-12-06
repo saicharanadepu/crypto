@@ -39,16 +39,23 @@ def extreme_history(x,d):
     if not rows:
         st.info("No extreme events in available history."); return
     table=pd.DataFrame(rows).sort_values("Start",ascending=False)
-    cols=st.columns(2)
-    for col,kind in zip(cols,("Extreme Fear","Extreme Greed")):
-        subset=table[table.Sentiment.eq(kind)]
-        if len(subset):
-            a=subset.iloc[0]
-            col.metric("Last "+kind,str(a["Last reading"]),help="Most recent observed day with this provider classification.")
-            col.caption(f"Episode extreme: {a['Extreme score']} | {a['Days']} observed days")
-    choice=st.selectbox("Historical events",["Both","Extreme Fear","Extreme Greed"],key="btc_extreme_filter")
+    from html import escape
+    choice=st.segmented_control("Historical events",["Both","Extreme Fear","Extreme Greed"],default="Both",key="btc_extreme_widgets_filter") or "Both"
     view=table if choice=="Both" else table[table.Sentiment.eq(choice)]
-    st.dataframe(view,hide_index=True,column_config={k:st.column_config.NumberColumn(k,format="%.2f") for k in ["BTC at start","BTC at extreme","7D return %","30D return %","90D return %","180D return %"]})
+    def episode_card(row):
+        fear=row["Sentiment"]=="Extreme Fear"
+        accent="#f87171" if fear else "#2dd4bf"
+        def ret(h):
+            v=row[f"{h}D return %"]
+            color="#94a3b8" if pd.isna(v) else "#2dd4bf" if v>=0 else "#f87171"
+            label="Pending / unavailable" if pd.isna(v) else f"{v:+.2f}%"
+            return f'<div><small>{h}D return</small><strong style="color:{color}">{label}</strong></div>'
+        def usd(v): return "Unavailable" if pd.isna(v) else f"${v:,.2f}"
+        return f'<article style="--accent:{accent}"><header><b>{escape(row["Sentiment"])}</b><small>{escape(row["Status"])}</small></header><div class="episode-main"><strong>{row["Extreme score"]}/100</strong><span>{row["Days"]} observed days</span></div><small>{row["Start"]} — {row["Last reading"]} · Extreme: {row["Extreme date"]}</small><div class="episode-prices"><span>BTC at start: {usd(row["BTC at start"])}</span><span>BTC at extreme: {usd(row["BTC at extreme"])}</span></div><div class="episode-returns">{"".join(ret(h) for h in (7,30,90,180))}</div></article>'
+    latest_cards=pd.concat([view[view.Sentiment.eq(k)].head(1) for k in ("Extreme Fear","Extreme Greed")])
+    st.html("""<style>.cherry-episodes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-family:system-ui,sans-serif}.cherry-episodes article{background:#172235;border:1px solid var(--accent);border-radius:12px;padding:12px;min-width:0;color:#e2e8f0}.cherry-episodes header,.episode-main,.episode-prices{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.cherry-episodes header b{color:var(--accent);font-size:15px}.cherry-episodes small{font-size:12px;color:#cbd5e1}.episode-main strong{font-size:28px;color:var(--accent)}.episode-main span,.episode-prices{font-size:13px}.episode-prices{margin:8px 0}.episode-returns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border-top:1px solid #334155;padding-top:8px}.episode-returns strong,.episode-returns small{display:block;overflow-wrap:anywhere}.episode-returns strong{font-size:14px}@media(max-width:800px){.cherry-episodes{grid-template-columns:1fr}.episode-returns{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><div class="cherry-episodes">"""+ "".join(episode_card(row) for _,row in latest_cards.iterrows())+"</div>")
+    with st.expander("All historical episodes"):
+        st.dataframe(view,hide_index=True,column_config={k:st.column_config.NumberColumn(k,format="%.2f") for k in ["BTC at start","BTC at extreme","7D return %","30D return %","90D return %","180D return %"]})
     summary=[]
     for kind,g in table.groupby("Sentiment"):
         for h in (7,30,90,180):
