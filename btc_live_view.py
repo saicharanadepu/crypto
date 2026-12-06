@@ -151,6 +151,7 @@ def render():
             if decision.get("missing"): st.warning("Missing evidence: "+", ".join(decision["missing"]))
             if d.get("new_alert"): st.info("New swing alignment state in latest scan.")
         else: st.warning("Technical scenario unavailable.")
+        st.markdown("""<style>[data-testid="stExpander"] details > summary{background:#172235!important;color:#f1f5f9!important}[data-testid="stExpander"] details > summary p{color:#f1f5f9!important;font-weight:600}</style>""",unsafe_allow_html=True)
         with st.expander("Detailed source evidence"):
             rows=[]
             for name, evidence in w.items():
@@ -164,6 +165,7 @@ def render():
                     updated="Not reported"
                 status=str(evidence.get("status","unavailable"))
                 rows.append({"Source":name.title(),"Status":("🟢 " if status=="ok" else "🟡 " if status=="stale" else "🔴 ")+status.upper(),"Provider":data.get("provider") or evidence.get("provider") or "Not reported","Updated":updated})
-            st.dataframe(rows,hide_index=True,use_container_width=True)
+            cells="".join("<tr>"+"".join("<td>"+escape(str(row[key]))+"</td>" for key in ("Source","Status","Provider","Updated"))+"</tr>" for row in rows)
+            st.markdown("""<style>.btc-evidence-wrap{overflow-x:auto}.btc-evidence{width:100%;border-collapse:collapse;color:#e2e8f0;background:#111c2e;font-size:14px}.btc-evidence th,.btc-evidence td{padding:10px 12px;text-align:left;border-bottom:1px solid #334155;color:#e2e8f0}.btc-evidence th{background:#243247;color:#f8fafc}.btc-evidence tr:nth-child(even){background:#172235}</style><div class="btc-evidence-wrap"><table class="btc-evidence"><thead><tr><th>Source</th><th>Status</th><th>Provider</th><th>Updated</th></tr></thead><tbody>"""+cells+"</tbody></table></div>",unsafe_allow_html=True)
             st.download_button("Download raw source evidence",json.dumps(w,indent=2,default=str),file_name="btc_source_evidence.json",mime="application/json",key="btc_evidence_download")
     except (ValueError,KeyError,TypeError) as e: st.warning("Invalid research snapshot: "+str(e))
