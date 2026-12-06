@@ -31,11 +31,11 @@ def advance(row,bar,step):
     if stop or target:
         exit_price=(min(s,float(bar.open)) if sign==1 else max(s,float(bar.open))) if stop else row["tp2_price"]
         exit_price*=1-sign*.0005
-        row.update(sl=bool(stop),tp2=bool(target and not stop),status="SL" if stop else "TP2",resolved_at=t+step,net_r=(sign*(exit_price-e)-.001*(e+exit_price))/r, same_bar_conflict=bool(stop and target))
+        row.update(exit_price=exit_price,exit_reason="SL" if stop else "TP2",sl=bool(stop),tp2=bool(target and not stop),status="SL" if stop else "TP2",resolved_at=t+step,net_r=(sign*(exit_price-e)-.001*(e+exit_price))/r, same_bar_conflict=bool(stop and target))
         row["sl_at" if stop else "tp2_at"]=t+step
     elif t>=row["signal_close"]+79*step:
         x=float(bar.close)*(1-sign*.0005)
-        row.update(status="EXPIRED",resolved_at=t+step,net_r=(sign*(x-e)-.001*(e+x))/r)
+        row.update(exit_price=x,exit_reason="TIME_EXPIRY",status="EXPIRED",resolved_at=t+step,net_r=(sign*(x-e)-.001*(e+x))/r)
     if not stop:
         for k in (1,2):
             if sign*(favorable-row[f"tp{k}_price"])>=0: row[f"tp{k}"]=True
