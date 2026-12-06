@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-FRAMES=("5M","15M","30M","1H","4H")
+FRAMES=("1M","5M","15M","30M","1H","4H")
 def render(asset="BTC"):
     if asset not in ("BTC","ETH","SOL","ZEC","XAU"): raise ValueError("Unsupported asset")
     origin=asset
@@ -16,7 +16,7 @@ def render(asset="BTC"):
     st.markdown("""<style>.st-key-btc_perf_nav button,.st-key-eth_perf_nav button{width:100%;min-height:34px;border-radius:8px}.st-key-btc_perf_nav button[kind="primary"],.st-key-eth_perf_nav button[kind="primary"]{background:#12384b;color:#67e8f9;border:1px solid #22d3ee}</style>""",unsafe_allow_html=True)
     timeframe=st.session_state.get(prefix+"_active_tf","ALL")
     with st.container(key=prefix+"_nav"):
-        for col,tf in zip(st.columns(6),("ALL",*FRAMES)):
+        for col,tf in zip(st.columns(1+len(FRAMES)),("ALL",*FRAMES)):
             if col.button(tf,key=prefix+"_nav_"+tf,type="primary" if tf==timeframe else "secondary",use_container_width=True):
                 st.session_state[prefix+"_active_tf"]=tf
                 st.rerun()
