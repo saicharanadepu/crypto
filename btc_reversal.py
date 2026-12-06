@@ -433,6 +433,7 @@ def render(daily, current_price=None, asset="BTC"):
                     fig.add_annotation(xref="paper",x=.99,y=y,text=f"{side} {y:,.2f}",showarrow=False,xanchor="right",yshift=9,font=dict(color=color,size=13,family="Arial"),bgcolor="#ffffff",borderpad=3)
                     if len(chosen)>=3: break
         fig.update_layout(template="plotly_white",paper_bgcolor="#ffffff",plot_bgcolor="#ffffff",font=dict(color="#334155",size=12),height=540,xaxis_rangeslider_visible=False,margin=dict(l=16,r=105,t=42,b=48),title=dict(text=f"{asset}USD · {selected}",x=.015,font=dict(size=15,color="#131722")),xaxis=dict(tickfont=dict(color="#334155",size=12),showticklabels=True,tickformat="%b %d\n%H:%M",showline=True,linecolor="#cbd5e1",ticks="outside",tickcolor="#94a3b8",showgrid=True,gridcolor="#eef0f3",showspikes=True,spikemode="across",spikesnap="cursor",spikecolor="#87909e",spikedash="dot"),yaxis=dict(side="right",tickformat=",.2f",tickfont=dict(color="#334155",size=12),showline=True,linecolor="#cbd5e1",ticks="outside",tickcolor="#94a3b8",showticklabels=True,gridcolor="#eef0f3",showspikes=True,spikemode="across",spikesnap="cursor",spikecolor="#87909e",spikedash="dot"),showlegend=False,hovermode="closest",dragmode="pan",modebar=dict(bgcolor="#ffffff",color="#475569",activecolor="#089981"),hoverlabel=dict(bgcolor="#ffffff",font=dict(color="#131722",size=12)))
+        native=st.checkbox("TradingView chart",value=True,key=f"native_chart_{asset}_{selected}")
         controls=st.columns([2,1,1])
         scale=controls[0].slider("Price scale padding (%)",0,100,15,5,key=f"price_padding_{asset}_{selected}")
         scale_type=controls[1].selectbox("Price scale",["Linear","Logarithmic"],key=f"price_scale_{asset}_{selected}")
@@ -448,7 +449,15 @@ def render(daily, current_price=None, asset="BTC"):
         last_price=float(f.close.iloc[-1])
         fig.add_hline(y=last_price,line_color="#089981",line_dash="dot",line_width=1)
         fig.add_annotation(xref="paper",x=1.005,y=last_price,text=f"{last_price:,.2f}",showarrow=False,xanchor="left",bgcolor="#089981",font=dict(color="white",size=11),borderpad=3)
-        st.plotly_chart(fig,use_container_width=True,theme=None,config={"scrollZoom":True,"displaylogo":False,"displayModeBar":True,"modeBarButtonsToAdd":["drawline","drawrect","drawcircle","drawopenpath","drawclosedpath","eraseshape"]})
+        if native:
+            from tradingview_chart import render_chart
+            native_levels=[]
+            if overlay:
+                for side in ("BSL","SSL"):
+                    native_levels.extend([p for p in sorted(levels,key=lambda p:p["distance_pct"]) if p["side"]==side and p["status"]=="Unswept" and (p["level"]>price if side=="BSL" else p["level"]<price)][:3])
+            render_chart(f,native_levels,asset,selected)
+        else:
+            st.plotly_chart(fig,use_container_width=True,theme=None,config={"scrollZoom":True,"displaylogo":False,"displayModeBar":True,"modeBarButtonsToAdd":["drawline","drawrect","drawcircle","drawopenpath","drawclosedpath","eraseshape"]})
         with st.expander("Liquidity details & paper performance",expanded=False):
             render_liquidity(frames[selected],steps[selected],liquidity_contexts,records,selected)
     except ImportError:
