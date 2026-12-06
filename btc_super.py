@@ -135,16 +135,28 @@ def render_super(d,cycle_table=None):
         st.subheader("Compare historical cycles")
         mode=st.radio("Align chart by",["Halving","Cycle peak"],horizontal=True)
         fig=go.Figure()
+        palette={"2012":"#38bdf8","2016":"#a78bfa","2020":"#2dd4bf","2024":"#fbbf24"}
         for name,v in (overlay if mode=="Halving" else peak_overlay).items():
             anchor=pd.Timestamp(name+"-01-01")
             if mode=="Halving": anchor=next(t for t in dates if str(t.year)==name)
             else: anchor=hist.loc[hist.Cycle.eq(name),"Peak date"].iloc[0]
             actual_dates=anchor+pd.to_timedelta(v.index,unit="D")
             actual=d.close.reindex(actual_dates).to_numpy()
-            fig.add_scatter(x=v.index,y=v.values,name=name,customdata=list(zip(actual_dates.strftime("%Y-%m-%d"),actual,100*(v.values-1))),hovertemplate="Cycle "+name+"<br>Date: %{customdata[0]}<br>Days: %{x}<br>BTC: $%{customdata[1]:,.0f}<br>Change from anchor: %{customdata[2]:+.1f}%<extra></extra>")
-        fig.update_layout(yaxis_type="log",xaxis_title="Days from anchor",yaxis_title="Price multiple",height=420)
-        st.plotly_chart(fig,use_container_width=True)
-        st.dataframe(hist,hide_index=True)
+            fig.add_scatter(x=v.index,y=v.values,name=name,line=dict(color=palette.get(name,"#94a3b8"),width=3 if name=="2024" else 2),customdata=list(zip(actual_dates.strftime("%Y-%m-%d"),actual,100*(v.values-1))),hovertemplate="Cycle "+name+"<br>Date: %{customdata[0]}<br>Days: %{x}<br>BTC: $%{customdata[1]:,.0f}<br>Change from anchor: %{customdata[2]:+.1f}%<extra></extra>")
+        fig.update_layout(template="plotly_dark",paper_bgcolor="#0b1220",plot_bgcolor="#101a2d",font=dict(color="#e2e8f0"),title="Historical Bitcoin cycle comparison",yaxis_type="log",xaxis_title="Days from anchor",yaxis_title="Price multiple",height=480,margin=dict(l=60,r=24,t=75,b=60),legend=dict(orientation="h",y=1.02,x=0),hovermode="closest")
+        fig.update_xaxes(gridcolor="#26364b")
+        fig.update_yaxes(gridcolor="#26364b")
+        fig.add_hline(y=1,line_dash="dot",line_color="#94a3b8")
+        st.plotly_chart(fig,use_container_width=True,theme=None)
+        import streamlit.components.v1 as components
+        tiles=[]
+        for _,row in hist.iterrows():
+            name=str(row["Cycle"])
+            color=palette.get(name,"#94a3b8")
+            tiles.append(f'<article style="--c:{color}"><b>{name} CYCLE</b><small>{"Completed" if row["Complete"] else "Ongoing / provisional"}</small><strong>{row["Drawdown"]:.1%}</strong><small>Peak-to-low drawdown</small><hr><div>Peak: ${row["Peak"]:,.2f}</div><div>Low: ${row["Low"]:,.2f}</div><div>Peak date: {row["Peak date"].date()}</div><div>Low date: {row["Low date"].date()}</div><div>Halving to peak: {row["Halving to peak"]} days</div><div>Peak to low: {row["Peak to low"]} days</div></article>')
+        components.html("""<style>body{margin:0;background:#0b1220;color:#e2e8f0;font:13px system-ui}main{padding:16px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}article{position:relative;overflow:hidden;background:#172235;border:1px solid var(--c);border-radius:14px;padding:14px}article:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,#ffffff12 50%,transparent 65%);animation:sweep 5s infinite}b,strong{color:var(--c)}strong{display:block;font-size:25px;margin-top:10px}small{display:block;color:#94a3b8;margin:6px 0}hr{border:0;border-top:1px solid #334155}article div{margin:5px 0}@keyframes sweep{0%{transform:translateX(-100%)}70%,100%{transform:translateX(100%)}}@media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style><main><h3>HISTORICAL CYCLE STATISTICS</h3><div class="grid">"""+''.join(tiles)+'</div></main>',height=350,scrolling=True)
+        with st.expander("Detailed historical cycle data"):
+            st.dataframe(hist,hide_index=True)
         st.caption("Daily closes; incomplete cycle low is provisional. Peak alignment is retrospective.")
         if learn: st.info("How to read: 1.0x is the starting price; 0.4x means a 60% decline; 2.0x means a 100% gain. In halving mode the starting price is the halving-day close; in peak mode it is the cycle peak close. Hover on any line for actual price and date. Similar paths do not guarantee similar outcomes.")
         st.subheader("What could happen next?")
