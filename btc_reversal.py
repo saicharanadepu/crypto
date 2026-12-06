@@ -434,18 +434,6 @@ def render(daily, current_price=None, asset="BTC"):
                     if len(chosen)>=3: break
         fig.update_layout(template="plotly_white",paper_bgcolor="#ffffff",plot_bgcolor="#ffffff",font=dict(color="#334155",size=12),height=540,xaxis_rangeslider_visible=False,margin=dict(l=16,r=105,t=42,b=48),title=dict(text=f"{asset}USD · {selected}",x=.015,font=dict(size=15,color="#131722")),xaxis=dict(tickfont=dict(color="#334155",size=12),showticklabels=True,tickformat="%b %d\n%H:%M",showline=True,linecolor="#cbd5e1",ticks="outside",tickcolor="#94a3b8",showgrid=True,gridcolor="#eef0f3",showspikes=True,spikemode="across",spikesnap="cursor",spikecolor="#87909e",spikedash="dot"),yaxis=dict(side="right",tickformat=",.2f",tickfont=dict(color="#334155",size=12),showline=True,linecolor="#cbd5e1",ticks="outside",tickcolor="#94a3b8",showticklabels=True,gridcolor="#eef0f3",showspikes=True,spikemode="across",spikesnap="cursor",spikecolor="#87909e",spikedash="dot"),showlegend=False,hovermode="closest",dragmode="pan",modebar=dict(bgcolor="#ffffff",color="#475569",activecolor="#089981"),hoverlabel=dict(bgcolor="#ffffff",font=dict(color="#131722",size=12)))
         native=st.checkbox("TradingView chart",value=True,key=f"native_chart_{asset}_{selected}")
-        controls=st.columns([2,1,1])
-        scale=controls[0].slider("Price scale padding (%)",0,100,15,5,key=f"price_padding_{asset}_{selected}")
-        scale_type=controls[1].selectbox("Price scale",["Linear","Logarithmic"],key=f"price_scale_{asset}_{selected}")
-        tool=controls[2].selectbox("Chart tool",["Pan","Zoom","Trend line","Rectangle","Circle","Freehand","Erase drawing"],key=f"draw_tool_{asset}_{selected}")
-        import math as _math
-        lo=float(f.low.min()); hi=float(f.high.max())
-        pad=(hi-lo)*scale/100
-        bottom=max(lo-pad,lo*.01); top=hi+pad
-        fig.update_yaxes(type="log" if scale_type=="Logarithmic" else "linear",range=[_math.log10(bottom),_math.log10(top)] if scale_type=="Logarithmic" else [bottom,top],fixedrange=False,nticks=10)
-        modes={"Pan":"pan","Zoom":"zoom","Trend line":"drawline","Rectangle":"drawrect","Circle":"drawcircle","Freehand":"drawopenpath","Erase drawing":"pan"}
-        fig.update_layout(dragmode=modes[tool],newshape=dict(line=dict(color="#2962ff",width=2),fillcolor="rgba(41,98,255,0.10)"))
-        st.caption("Drag to pan or draw; use the toolbar eraser to remove selected drawings. Drawings are temporary and may reset on refresh.")
         last_price=float(f.close.iloc[-1])
         fig.add_hline(y=last_price,line_color="#089981",line_dash="dot",line_width=1)
         fig.add_annotation(xref="paper",x=1.005,y=last_price,text=f"{last_price:,.2f}",showarrow=False,xanchor="left",bgcolor="#089981",font=dict(color="white",size=11),borderpad=3)
