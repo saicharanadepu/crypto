@@ -153,7 +153,6 @@ def render():
         else: st.warning("Technical scenario unavailable.")
         with st.expander("Detailed source evidence"):
             import json
-            from datetime import datetime, timezone
             rows=[]
             for name, evidence in w.items():
                 if not isinstance(evidence, dict): continue
