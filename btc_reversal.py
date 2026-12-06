@@ -109,7 +109,7 @@ def render_signal_cards(rows, selected, readiness, current_price=None):
             if key in ("Timeframe","Direction","Stage"): continue
             evidence.append(f'<div><small>{escape(key)}</small><b>{escape(str(value))}</b></div>')
         next_text=("Liquidity sweep","CHoCH proxy","BOS proxy","OB + FVG retest with volume","Multi-timeframe alignment","Research candidate")[n]
-        status="ENTRY CONFIRMED · 15M" if ready and selected=="15M" else "STRUCTURE ONLY" if selected in ("5M","1M") else "WAIT"
+        status="ENTRY CONFIRMED · 15M" if ready and selected=="15M" else "STRUCTURE ONLY" if selected in ("30M","5M","1M") else "WAIT"
         trade_html=""
         if ready:
             trade_html='<div class="v8-trade">'+ "".join(f'<div><small>{label}</small><b style="color:{accent}">${plan[key]:,.2f}</b></div>' for label,key,accent in (("ENTRY · 15M","Reference entry","#67e8f9"),("STOP LOSS","Stop","#fb7185"),("TP1 · 1R","TP1","#34d399"),("TP2 · 2R","TP2","#34d399"),("TP3 · 3R","TP3","#34d399")))+'</div><small>Research reference levels · not execution quotes</small>'
@@ -140,7 +140,7 @@ def render(daily, current_price=None):
         except Exception as e:
             st.warning("Intraday data unavailable: "+str(e)); return
         with selector_col, st.container(key="reversal_timeframe_selector"):
-            selected=st.segmented_control("Inspect timeframe",["4H","1H","15M","5M","1M"],default="4H",label_visibility="collapsed",key="reversal_chart_frame_v9") or "4H"
+            selected=st.segmented_control("Inspect timeframe",["4H","1H","30M","15M","5M","1M"],default="4H",label_visibility="collapsed",key="reversal_chart_frame_v9") or "4H"
             # Native widget state is authoritative; JS only decorates matching buttons.
             import streamlit.components.v1 as components
             import json
@@ -155,7 +155,7 @@ def render(daily, current_price=None):
     if (!root) return;
     root.querySelectorAll('button,[role="radio"]').forEach(el => {
       const label = el.textContent.trim();
-      if (!['4H','1H','15M','5M','1M'].includes(label)) return;
+      if (!['4H','1H','30M','15M','5M','1M'].includes(label)) return;
       el.classList.toggle('cherry-tf-active', label === selected);
     });
   };
@@ -173,9 +173,9 @@ def render(daily, current_price=None):
 })();
 </script>""",height=0)
 
-        if selected in ("5M","1M"):
+        if selected in ("30M","5M","1M"):
             try:
-                frames[selected]=candles(300 if selected=="5M" else 60)
+                frames[selected]=candles({"30M":1800,"5M":300,"1M":60}[selected])
             except Exception as e:
                 st.warning(f"{selected} candles unavailable: {e}")
                 return
@@ -205,4 +205,4 @@ def render(daily, current_price=None):
         st.plotly_chart(fig,use_container_width=True)
     except ImportError:
         st.caption("Interactive chart requires Plotly.")
-    st.caption("5M and 1M are inspection-only; entry confirmation remains on 15M. Daily trend filter, 4H/1H structural alignment, 15M OB and FVG rejection with relative volume ≥1.2. Targets are gross 1R/2R/3R; fees, slippage and futures eligibility not verified. No orders.")
+    st.caption("30M, 5M and 1M are inspection-only; entry confirmation remains on 15M. Daily trend filter, 4H/1H structural alignment, 15M OB and FVG rejection with relative volume ≥1.2. Targets are gross 1R/2R/3R; fees, slippage and futures eligibility not verified. No orders.")
