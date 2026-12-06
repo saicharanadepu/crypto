@@ -52,6 +52,27 @@ def pattern(study):
     if a>2 and b>2: return "Persistent strength"
     return "Mixed / limited impact"
 
+def entry_models(prices,event):
+    # Fixed event-relative windows, descriptive spot-price simulation.
+    t=pd.Timestamp(event)
+    if prices.empty: return []
+    models=[("U01","Long",-168,0),("U02","Long",-72,0),("U03","Long",-24,0),("U04","Short",-24,24),("U05","Short",0,24),("U06","Short",24,72),("U07","Long",24,168),("U08","Long",72,168)]
+    rows=[]
+    now=pd.Timestamp.now(tz="UTC")
+    for model,side,start,end in models:
+        a=t+pd.Timedelta(hours=start); b=t+pd.Timedelta(hours=end)
+        if b>now: continue
+        # First completed hourly candle after each scheduled boundary.
+        x=prices[(prices.Time>=a)&(prices.Time<a+pd.Timedelta(hours=1))]
+        y=prices[(prices.Time>=b)&(prices.Time<b+pd.Timedelta(hours=1))&(prices.Time<=now)]
+        if x.empty or y.empty: continue
+        p=float(x.Close.iloc[0]); q=float(y.Close.iloc[0])
+        if p<=0 or q<=0: continue
+        sign=1 if side=="Long" else -1
+        net=100*(sign*(q-p)/p-.0015*(1+q/p))
+        rows.append({"Model":model,"Direction":side,"Entry offset h":start,"Exit offset h":end,"Entry":p,"Exit":q,"Net return %":net})
+    return rows
+
 def render(horizon,scope,search):
     st.markdown('#### Unlock Pulse — public calendar')
     st.caption('Source: [Unlock Pulse](https://billibo6.github.io/unlockpulse/) · third-party schedules, not independently verified · maximum 60-day coverage.')
@@ -94,15 +115,27 @@ def render(horizon,scope,search):
             if st.button("Analyze historical unlock patterns"):
                 past=history[(history.Symbol==chosen.Symbol)&(history["Date status"]=="Provider reported")].drop_duplicates("Unlock UTC").sort_values("Unlock UTC",ascending=False).head(10)
                 studies=[]
+                simulations=[]
                 for event in past.itertuples(index=False,name=None):
                     row=dict(zip(past.columns,event))
                     try:
-                        result,_=event_study(str(chosen.Symbol).upper()+"USDT",row["Unlock UTC"])
+                        result,prices=event_study(str(chosen.Symbol).upper()+"USDT",row["Unlock UTC"])
+                        simulations.extend({"Event":row["Unlock UTC"],**m} for m in entry_models(prices,row["Unlock UTC"]))
                         studies.append({"Event":row["Unlock UTC"],"Pattern":pattern(result)})
                     except Exception: studies.append({"Event":row["Unlock UTC"],"Pattern":"Data unavailable"})
                 if studies: st.dataframe(pd.DataFrame(studies),hide_index=True)
                 else: st.info("No historical events available for this token.")
-                st.caption("Pattern discovery only. Entry models require independent historical validation; SMC is disabled for this engine.")
+                st.markdown("##### Entry model research")
+                if simulations:
+                    trades=pd.DataFrame(simulations)
+                    ranking=trades.groupby(["Model","Direction","Entry offset h","Exit offset h"],as_index=False).agg(Events=("Net return %","size"),Mean_return=("Net return %","mean"),Median_return=("Net return %","median"),Win_rate=("Net return %",lambda x:100*(x>0).mean()))
+                    ranking["Evidence"]="Exploratory — not validated"
+                    st.dataframe(ranking.sort_values("Mean_return",ascending=False).round(3),hide_index=True)
+                    with st.expander("Individual historical simulations"):
+                        st.dataframe(trades,hide_index=True)
+                        st.download_button("Export unlock model research",trades.to_csv(index=False),"unlock_model_research.csv")
+                else: st.info("Insufficient completed historical windows for entry model comparison.")
+                st.caption("Fixed time exits, 0.15% assumed cost per side; hourly spot closes are execution proxies. Shorts are hypothetical, without borrow, funding or liquidation. U07/U08 are timed recovery hypotheses, not confirmed reversals. No stop-loss optimization, out-of-sample validation or live orders. SMC disabled.")
 
     with st.expander("Historical unlock impact research",expanded=True):
         st.caption("Provider-reported historical events only. Ticker identity and event date must be confirmed before interpreting results.")
