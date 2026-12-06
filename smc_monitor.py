@@ -53,7 +53,7 @@ def advance(row,bar,step):
     if not stop:
         for k in (1,2):
             if sign*(favorable-row[f"tp{k}_price"])>=0: row[f"tp{k}"]=True
-def scan(d,asset,tf,rows,mode,replay=False,contexts=None):
+def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None):
     step=FRAMES[tf]; seen={r["setup_id"] for r in rows}
     active=[r for r in rows if r["timeframe"]==tf and r["mode"]==mode and r["status"]=="PENDING"]
     cursor_key=f"{asset}:{tf}"
@@ -79,9 +79,16 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None):
         stamp=int(bar.timestamp)+step
         biases={k:structure_bias(v[v.timestamp+FRAMES[k]<=stamp]) for k,v in (contexts or {}).items() if FRAMES[k]>step}
         filters={s:confirmations(window,s,alignment(tf,d,biases)=='HTF aligned') for s,d in ((1,'Long'),(-1,'Short'))} if not replay and adaptive_start<=stamp<adaptive_start+15*86400 else {}
+        higher=sorted((FRAMES[k],k) for k in (contexts or {}) if FRAMES[k]>step)
+        htf=None
+        if higher:
+            seconds,key=higher[0]
+            frame=contexts[key]
+            htf=frame[frame.timestamp+seconds<=stamp]
+        peer_closed=None if peer is None else peer[peer.timestamp+step<=stamp]
         for model in MODELS:
             for side in (1,-1):
-                out=detect(window,side,model)
+                out=detect(window,side,model,htf,peer_closed)
                 if "Reference entry" not in out: continue
                 signal=pd.to_datetime(out.get("Signal UTC"),utc=True,errors="coerce")
                 if pd.isna(signal) or int(signal.timestamp())!=int(bar.timestamp): continue
@@ -179,7 +186,10 @@ def main():
             if "1M" in contexts:
                 reconcile_filled(rows,asset,contexts["1M"])
             for tf in ([args.tf] if args.tf else FRAMES):
-                try: scan(contexts[tf],asset,tf,rows,"Forward paper",contexts=contexts)
+                peer=None
+                try: peer=candles(FRAMES[tf],"ETH" if asset=="BTC" else "BTC")
+                except Exception as e: print(f"Peer confirmation unavailable: {asset} {tf}: {e}")
+                try: scan(contexts[tf],asset,tf,rows,"Forward paper",contexts=contexts,peer=peer)
                 except Exception as e: errors.append(f"{asset} {tf}: {e}")
             if "1M" in contexts:
                 reconcile_filled(rows,asset,contexts["1M"])
