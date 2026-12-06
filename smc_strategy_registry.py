@@ -18,6 +18,14 @@ STRATEGIES = {
     "SMC16": ("Session liquidity sweep", "implemented"),
     "SMC17": ("CISD reversal", "implemented"),
     "SMC18": ("Balanced price range retest", "implemented"),
+    "DOW01": ("Dow primary trend", "implemented"),
+    "DOW02": ("Dow trend reversal", "implemented"),
+    "DOW03": ("Dow trend continuation", "implemented"),
+    "DOW04": ("Dow volume confirmation", "implemented"),
+    "DOW05": ("Dow secondary pullback", "implemented"),
+    "DOW07": ("Dow accumulation breakout", "implemented"),
+    "DOW08": ("Dow distribution breakdown", "implemented"),
+    "DOW10": ("Dow liquidity sweep hybrid", "implemented"),
 }
 def strategy_id(name):
     return next(k for k,(n,status) in STRATEGIES.items() if n==name and status=="implemented")
