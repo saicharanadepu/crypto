@@ -255,8 +255,8 @@ def paper_history_stats(records, sid, direction, timeframe):
     other = len(trades) - passed - failed - opened
     rate = f"{100*passed/(passed+failed):.1f}%" if passed+failed else "—"
     return (f'<div class="history-strip" title="Retained forward paper history; selected timeframe and side. Pass = TP2, fail = SL.">'
-            f'<span>Executed <b>{len(trades)}</b></span><span>Pass <b style="color:#39ff65">{passed}</b></span>'
-            f'<span>Fail <b style="color:#ff5252">{failed}</b></span><span>Open <b>{opened}</b></span>'
+            f'<span>Executed <b>{len(trades)}</b></span><span>Pass <b style="color:#34d399">{passed}</b></span>'
+            f'<span>Fail <b style="color:#fb7185">{failed}</b></span><span>Open <b>{opened}</b></span>'
             f'<span>Win rate <b>{rate}</b></span>' + (f'<span>Other <b>{other}</b></span>' if other else '') + '</div>')
 
 def paper_pnl_meter(trade, quote, direction):
@@ -270,7 +270,7 @@ def paper_pnl_meter(trade, quote, direction):
         delta = sign*(price-entry)
         ratio = delta/(reward if delta >= 0 else risk)
         pos = 50+50*max(-1,min(1,ratio))
-        color = "#39ff65" if delta > 0 else "#ff5252" if delta < 0 else "#a6bacc"
+        color = "#34d399" if delta > 0 else "#fb7185" if delta < 0 else "#a6bacc"
         return f'<div style="--pnl:{color}"><div class="pnl-row"><span>Gross P&amp;L</span><b style="color:{color}">{100*delta/entry:+.2f}%</b><span>{delta/risk:+.2f}R</span></div><div class="pnl-track"><i class="pnl-fill" style="left:{min(50,pos):.2f}%;width:{abs(pos-50):.2f}%"></i><i class="pnl-dot" style="left:{pos:.2f}%"></i></div><div class="pnl-labels"><span>SL</span><span>ENTRY</span><span>TP</span></div></div>'
     except (TypeError, ValueError, KeyError, OverflowError):
         return '<small>Live P&amp;L unavailable</small>'
@@ -343,7 +343,7 @@ def render(daily, current_price=None, asset="BTC"):
             quote=spot_quote(asset)
             panels=[]
             for direction,candidates in groups.items():
-                accent="#39ff65" if direction=="Long" else "#ff5252"
+                accent="#34d399" if direction=="Long" else "#fb7185"
                 ready=[(m,c) for m,c in zip(MODELS,candidates) if "Reference entry" in c]
                 watching=sum(c["Stage"]!="WAIT" and "Reference entry" not in c for c in candidates)
                 locked_ids={str(x.get("strategy","")).split(" ",1)[0] for x in active}
@@ -377,9 +377,9 @@ def render(daily, current_price=None, asset="BTC"):
             .auto-summary{display:flex;align-items:center;gap:12px;margin:9px 0}.auto-summary strong{font-size:27px}.auto-summary span,.auto-panel small{color:#a6bacc;font-size:11px}
             .auto-track{height:5px;background:#294456;border-radius:6px;overflow:hidden}.auto-track i{display:block;height:100%;background:repeating-linear-gradient(120deg,var(--accent) 0 12px,#294456 12px 17px);background-size:34px 100%;animation:auto-flow 1.5s linear infinite}
             @keyframes auto-flow{to{background-position:34px 0}}
-            .auto-trade{border:1px solid #294456;border-radius:8px;padding:12px;margin:10px 0}.auto-trade small{display:block}.auto-levels{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}.auto-levels b{color:var(--accent);font-weight:700}
-            .auto-trade-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-bottom:5px}.auto-trade-head>b{font-size:14px;font-weight:650;min-width:0;overflow-wrap:anywhere;color:#f1f5f9}.history-strip{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.history-strip span{display:flex;align-items:center;gap:5px;white-space:nowrap;border:1px solid #385366;border-radius:5px;background:#142b3b;padding:3px 6px;font-size:11px;line-height:1.35;color:#c4d4df}.history-strip b{color:#f1f5f9;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
-            .pnl-row{display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-top:7px;color:#a6bacc}.pnl-track{height:4px;position:relative;background:linear-gradient(90deg,#ff3030 50%,#00df45 50%);border-radius:4px;margin:5px 0}.pnl-track:after{content:"";position:absolute;left:50%;height:8px;top:-2px;border-left:1px solid #a6bacc}.pnl-fill{position:absolute;height:4px;border-radius:4px;background:repeating-linear-gradient(120deg,var(--pnl) 0 6px,#ffffff55 6px 9px);background-size:18px 100%;animation:auto-flow 1.5s linear infinite}.pnl-dot{position:absolute;top:-2px;width:8px;height:8px;border-radius:50%;transform:translateX(-50%);background:var(--pnl);box-shadow:0 0 8px var(--pnl)}.pnl-labels{display:flex;justify-content:space-between;font-size:9px;color:#a6bacc}@media(prefers-reduced-motion:reduce){.pnl-fill{animation:none}}
+            .auto-trade{border:1px solid #294456;border-radius:8px;padding:12px;margin:10px 0}.auto-trade small{display:block}.auto-levels{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}.auto-levels b{color:var(--accent)}
+            .auto-trade-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-bottom:5px}.auto-trade-head>b{font-size:14px;font-weight:650;min-width:0;overflow-wrap:anywhere;color:#f1f5f9}.history-strip{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.history-strip span{display:flex;align-items:center;gap:5px;white-space:nowrap;border:1px solid #385366;border-radius:5px;background:#142b3b;padding:3px 6px;font-size:11px;line-height:1.35;color:#c4d4df}.history-strip b{color:#f1f5f9;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+            .pnl-row{display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-top:7px;color:#a6bacc}.pnl-track{height:4px;position:relative;background:linear-gradient(90deg,#ff3030 50%,#00df45 50%);border-radius:4px;margin:5px 0}.pnl-track:after{content:"";position:absolute;left:50%;height:8px;top:-2px;border-left:1px solid #a6bacc}.pnl-fill{position:absolute;height:4px;border-radius:4px;background:repeating-linear-gradient(120deg,var(--pnl) 0 6px,#ffffff55 6px 9px);background-size:18px 100%;animation:auto-flow 1.5s linear infinite}.pnl-dot{position:absolute;top:-2px;width:8px;height:8px;border-radius:50%;transform:translateX(-50%);background:var(--pnl);box-shadow:0 0 5px var(--pnl)}.pnl-labels{display:flex;justify-content:space-between;font-size:9px;color:#a6bacc}@media(prefers-reduced-motion:reduce){.pnl-fill{animation:none}}
             .auto-panel details{margin-top:8px}.auto-detail{padding:4px 0;border-bottom:1px solid #294456}.auto-panel p{margin:8px 0;color:#a6bacc}
             @media(max-width:650px){.auto-grid{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.auto-pulse,.auto-track i{animation:none}}
             </style><div class="auto-grid">"""+''.join(panels)+"</div>")
@@ -399,15 +399,15 @@ def render(daily, current_price=None, asset="BTC"):
         prior_high=f.high.shift(1).rolling(20).max()
         prior_low=f.low.shift(1).rolling(20).min()
         for mask,levels,wicks,label,color in (
-            ((f.high>prior_high)&(f.close<prior_high),prior_high,f.high,"BSL Sweep","#ff5252"),
-            ((f.low<prior_low)&(f.close>prior_low),prior_low,f.low,"SSL Sweep","#39ff65")):
+            ((f.high>prior_high)&(f.close<prior_high),prior_high,f.high,"BSL Sweep","#fb7185"),
+            ((f.low<prior_low)&(f.close>prior_low),prior_low,f.low,"SSL Sweep","#34d399")):
             positions=[i for i,hit in enumerate(mask) if hit][-1:]
             for i in positions:
                 y=float(levels.iloc[i])
                 x=dates.iloc[i]
                 fig.add_trace(go.Scatter(x=[x],y=[float(wicks.iloc[i])],mode="markers",marker=dict(color=color,size=12,symbol="circle",opacity=.85,line=dict(color="#0c1726",width=1.5)),hovertemplate=f"{label}<br>Swept level: {y:,.2f}<br>Wick: {float(wicks.iloc[i]):,.2f}<extra></extra>",showlegend=False))
         for direction,candidates in groups.items():
-            color="#39ff65" if direction=="Long" else "#ff5252"
+            color="#34d399" if direction=="Long" else "#fb7185"
             for row in candidates[:1]:
                 if row["Stage"]=="WAIT": continue
                 for key,label in (("CHoCH level","CHoCH"),("BOS level","BOS")):
