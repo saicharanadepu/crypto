@@ -340,8 +340,8 @@ if bg:
     coverage=100*covered/max(1,len(pairs))
     status="STALE" if age>5 or age<0 else "WITHIN FRESHNESS LIMIT"
     color="#fbbf24" if status=="STALE" else "#2dd4bf"
-    cherry_components.html(f"""<style>body{{margin:0;background:#0b1220;color:#e2e8f0;font:13px system-ui}}main{{padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}article{{background:#172235;border:1px solid #475569;border-radius:12px;padding:12px}}strong{{display:block;font-size:20px;margin:8px 0;color:#38bdf8}}small{{color:#cbd5e1}}.track{{height:5px;background:#334155;border-radius:5px;overflow:hidden}}.fill{{height:100%;background:#2dd4bf;animation:reveal 1s ease-out}}@keyframes reveal{{from{{opacity:.2}}}}@media(prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style><main><article><small>BACKGROUND SCANNER</small><strong style="color:{color}">{status}</strong><small>Five-hour freshness limit</small></article><article><small>SNAPSHOT AGE</small><strong>{age:.1f} hours</strong><small>{cherry_escape(str(bg[1]))}</small></article><article><small>MARKET COVERAGE</small><strong>{covered}/{len(pairs)}</strong><div class="track"><div class="fill" style="width:{min(100,coverage):.2f}%"></div></div><small>{coverage:.1f}%</small></article></main>""",height=155,scrolling=True)
-    if age>5: st.warning('Background results are stale. Check scheduled workflow status.')
+    cherry_components.html(f"""<style>body{{margin:0;background:#0b1220;color:#e2e8f0;font:13px system-ui}}main{{padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}article{{background:#172235;border:1px solid #475569;border-radius:12px;padding:12px}}strong{{display:block;font-size:20px;margin:8px 0;color:#38bdf8}}small{{color:#cbd5e1}}.track{{height:5px;background:#334155;border-radius:5px;overflow:hidden}}.fill{{height:100%;background:#2dd4bf;animation:reveal 1s ease-out}}@keyframes reveal{{from{{opacity:.2}}}}@media(prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style><main><article><small>BACKGROUND SCANNER</small><strong style="color:{color}">{status}</strong><small>{ "Scheduled scan overdue — check workflow" if status=="STALE" else "Five-hour freshness limit" }</small></article><article><small>SNAPSHOT AGE</small><strong>{age:.1f} hours</strong><small>{cherry_escape(str(bg[1]))}</small></article><article><small>MARKET COVERAGE</small><strong>{covered}/{len(pairs)}</strong><div class="track"><div class="fill" style="width:{min(100,coverage):.2f}%"></div></div><small>{coverage:.1f}%</small></article></main>""",height=155,scrolling=True)
+    if age>5 and st.session_state.get('main_navigation','Overview')!='BTC Intelligence': st.warning('Background results are stale. Check scheduled workflow status.')
 else:
     st.info('No saved market snapshot yet. Use Scan live market to retrieve data now, or run the background workflow.')
 if 'result' in st.session_state:
@@ -379,7 +379,10 @@ if section=="BTC Intelligence":
     st.markdown("""<style>
     .stApp,[data-testid="stHeader"]{background:#0b1220!important;color:#e2e8f0!important}
     [data-testid="stSidebar"]{background:#101a2d!important;border-color:#334155!important}
-    [data-testid="stMainBlockContainer"]{padding-top:2rem!important;max-width:1500px}
+    [data-testid="stMainBlockContainer"]{padding-top:1.25rem!important;max-width:1500px}
+    [data-testid="stMain"] [data-testid="stVerticalBlock"]{gap:.65rem}
+    [data-testid="stMain"] [data-testid="stAlert"]{background:#302719!important;border:1px solid #a16207;border-radius:10px}
+    [data-testid="stMain"] [data-testid="stAlert"] p{color:#fde68a!important}
     [data-testid="stMain"] h1,[data-testid="stMain"] h2,[data-testid="stMain"] h3,[data-testid="stMain"] p,[data-testid="stMain"] label,[data-testid="stMain"] summary{color:#e2e8f0!important}
     [data-testid="stCaptionContainer"] p{color:#aabbd0!important}
     [data-testid="stExpander"],[data-testid="stVerticalBlockBorderWrapper"]{background:#172235!important;border-color:#334155!important}
