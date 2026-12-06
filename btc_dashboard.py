@@ -148,7 +148,39 @@ def render(d,f,s):
     gradient="conic-gradient("+",".join(segments)+")" if segments else "#334155"
     donut=f'<div class="ct-donut" role="img" aria-label="Technical indicator distribution" style="background:{gradient}"><div class="ct-hole"><strong>{total}</strong><span>Indicators</span></div></div>'
     cells="".join(f'<div class="ct-cell"><span>{escape(name)}</span><strong style="color:{palette[signal][0]}">{palette[signal][1]} {signal}</strong></div>' for name,signal in signals)
-    st.html("""<style>.ct-panel{background:#172235;border:1px solid #334155;border-radius:12px;padding:12px;color:#e2e8f0;font:14px/1.45 system-ui,sans-serif}.ct-title{font-size:15px;font-weight:700;margin-bottom:8px}.ct-layout{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2.5fr);gap:16px;align-items:center}.ct-donut{width:138px;height:138px;border-radius:50%;display:grid;place-items:center;margin:0 auto 10px}.ct-hole{width:100px;height:100px;border-radius:50%;background:#172235;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#e2e8f0}.ct-hole strong{font-size:27px;line-height:1.1}.ct-hole span{font-size:12px;color:#cbd5e1}.ct-chart{max-width:260px;width:100%;justify-self:center}.ct-legend{display:flex;justify-content:space-between;gap:8px;font-size:13px}.ct-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px}.ct-cell{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#111c2e;border-radius:6px;padding:7px 10px}.ct-cell strong{white-space:nowrap;font-size:13px}.ct-note{color:#b6c5d8;font-size:12px;margin-top:8px}@media(max-width:950px){.ct-grid{grid-template-columns:1fr}}@media(max-width:600px){.ct-layout{grid-template-columns:1fr}}</style>"""+f'<section class="ct-panel"><div class="ct-title">Technical intelligence</div><div class="ct-layout"><div class="ct-chart">{donut}{labels}</div><div class="ct-grid">{cells}</div></div><div class="ct-note">Counts are not probabilities; indicators may be correlated. Not a confirmed entry signal.</div></section>')
+    groups={
+        "Valuation":("Mayer multiple","200-week valuation","ATH drawdown valuation","Pi Cycle overheating"),
+        "Trend":("200-day trend","90-day momentum"),
+        "Momentum":("RSI extremes","MACD crossover","RSI divergence proxy"),
+        "Structure":("20-day structure breakout","Wyckoff range proxy"),
+        "Liquidity & volume":("Liquidity sweep proxy","Volume climax proxy"),
+    }
+    lookup=dict(signals)
+    def group_state(names):
+        values=[lookup.get(n,"Unavailable") for n in names]
+        if "Bullish" in values and "Bearish" in values: return "Mixed"
+        if "Unavailable" in values: return "Incomplete"
+        if "Bullish" in values: return "Bullish evidence"
+        if "Bearish" in values: return "Bearish evidence"
+        return "Neutral"
+    states={k:group_state(v) for k,v in groups.items()}
+    colors={"Mixed":"#fbbf24","Incomplete":"#94a3b8","Bullish evidence":"#2dd4bf","Bearish evidence":"#f87171","Neutral":"#94a3b8"}
+    group_html="".join(f'<div class="ct-group"><span>{escape(k)}</span><strong style="color:{colors[v]}">{v}</strong></div>' for k,v in states.items())
+    if states["Valuation"]=="Bullish evidence" and states["Trend"]=="Bearish evidence":
+        assessment="Valuation / trend conflict"
+        explanation="Valuation signals suggest potential value, while trend signals remain bearish. Oversold conditions alone do not establish a bottom."
+    elif states["Trend"]=="Bullish evidence" and lookup.get("20-day structure breakout")=="Bullish":
+        assessment="Bullish trend and structure evidence"
+        explanation="Trend and breakout indicators align; retest and independent confirmation remain necessary."
+    elif states["Trend"]=="Bearish evidence":
+        assessment="Bearish trend evidence"
+        explanation="Trend indicators remain negative; monitor structure and momentum for a sustained change."
+    else:
+        assessment="Mixed or incomplete technical evidence"
+        explanation="No clear trend conclusion from this indicator set alone."
+    watch="Monitor 20-day structure, MACD and trend alignment; verify retest and volume separately."
+    summary=f'<div class="ct-insight"><strong>{assessment}</strong><span>{explanation}</span><span class="ct-watch">Next to monitor: {watch}</span></div><div class="ct-groups">{group_html}</div>'
+    st.html("""<style>.ct-panel{background:#172235;border:1px solid #334155;border-radius:12px;padding:12px;color:#e2e8f0;font:14px/1.45 system-ui,sans-serif}.ct-insight{display:flex;flex-direction:column;gap:4px;background:#111c2e;border-left:3px solid #38bdf8;border-radius:6px;padding:10px 12px;margin-bottom:10px}.ct-insight strong{font-size:16px;color:#7dd3fc}.ct-watch{color:#cbd5e1;font-size:13px}.ct-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px;margin-bottom:12px}.ct-group{display:flex;flex-direction:column;gap:3px;padding:7px 9px;background:#111c2e;border-radius:6px}.ct-group strong{font-size:13px}.ct-title{font-size:15px;font-weight:700;margin-bottom:8px}.ct-layout{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2.5fr);gap:16px;align-items:center}.ct-donut{width:138px;height:138px;border-radius:50%;display:grid;place-items:center;margin:0 auto 10px}.ct-hole{width:100px;height:100px;border-radius:50%;background:#172235;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#e2e8f0}.ct-hole strong{font-size:27px;line-height:1.1}.ct-hole span{font-size:12px;color:#cbd5e1}.ct-chart{max-width:260px;width:100%;justify-self:center}.ct-legend{display:flex;justify-content:space-between;gap:8px;font-size:13px}.ct-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px}.ct-cell{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#111c2e;border-radius:6px;padding:7px 10px}.ct-cell strong{white-space:nowrap;font-size:13px}.ct-note{color:#b6c5d8;font-size:12px;margin-top:8px}@media(max-width:950px){.ct-grid{grid-template-columns:1fr}}@media(max-width:600px){.ct-layout{grid-template-columns:1fr}}</style>"""+f'<section class="ct-panel"><div class="ct-title">Technical intelligence</div>{summary}<div class="ct-layout"><div class="ct-chart">{donut}{labels}</div><div class="ct-grid">{cells}</div></div><div class="ct-note">Counts are not probabilities; indicators may be correlated. Not a confirmed entry signal.</div></section>')
 
 def _dark_chart(fig,height,margin):
     fig.update_layout(template="plotly_dark",paper_bgcolor="#172235",plot_bgcolor="#111c2e",font=dict(family="Arial, sans-serif",size=14,color="#e2e8f0"),height=height,margin=margin)
