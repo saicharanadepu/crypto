@@ -71,6 +71,20 @@ def render(asset="BTC"):
         if x["status"]=="EXPIRED": return "Expired"
         return "Pending"
     rows=[{**x,"Trade result":classify(x)} for x in rows]
+    if asset=="BTC":
+        for x in rows:
+            e=x.get("entry") if x["filled"] else x.get("reference_entry")
+            x["Quantity BTC"]=0.1
+            x["Leverage"]=10
+            x["Notional USD"]=round(.1*e,2) if isinstance(e,(int,float)) else None
+            x["Initial margin USD"]=round(.01*e,2) if isinstance(e,(int,float)) else None
+            x["Net P&L USD"]=round(.1*x["risk"]*x["net_r"],2) if isinstance(x.get("risk"),(int,float)) and isinstance(x.get("net_r"),(int,float)) else None
+        realized=[x["Net P&L USD"] for x in rows if x["Net P&L USD"] is not None]
+        p1,p2,p3=st.columns(3)
+        p1.metric("Paper position","0.1 BTC · 10×")
+        p2.metric("Realized net P&L",f"${sum(realized):,.2f}" if realized else "—")
+        p3.metric("Average net P&L",f"${sum(realized)/len(realized):,.2f}" if realized else "—")
+        st.caption("Fixed quantity per independent paper setup, including earlier records. Fees and slippage included via net R; funding, liquidation and shared capital limits not modeled.")
     def pct(a,b): return f"{a/b:.1%}" if b else "—"
     def summarize(g):
         r=[x for x in g if x["filled"] and x["status"] in ("SL","TP2","TP3","EXPIRED")]
@@ -93,7 +107,7 @@ def render(asset="BTC"):
             group=[x for x in rows if x["strategy"]==name]
             resolved=[x["net_r"] for x in group if isinstance(x.get("net_r"),(int,float))]
             wins=sum(v for v in resolved if v>0); losses=-sum(v for v in resolved if v<0)
-            ranking.append({"Strategy":name,**summarize(group),"Net R":round(sum(resolved),2) if resolved else None,"Expectancy R":round(sum(resolved)/len(resolved),3) if resolved else None,"Profit factor":round(wins/losses,2) if losses else None,"Rank eligible":len(resolved)>=30})
+            ranking.append({"Strategy":name,**summarize(group),"Net R":round(sum(resolved),2) if resolved else None,"Expectancy R":round(sum(resolved)/len(resolved),3) if resolved else None,"Profit factor":round(wins/losses,2) if losses else None,"Net P&L USD":round(sum(x["Net P&L USD"] for x in group if x.get("Net P&L USD") is not None),2) if any(x.get("Net P&L USD") is not None for x in group) else None,"Rank eligible":len(resolved)>=30})
         if ranking:
             board=pd.DataFrame(ranking).sort_values(["Rank eligible","Expectancy R"],ascending=False,na_position="last")
             st.dataframe(board,use_container_width=True,hide_index=True)
