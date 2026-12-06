@@ -375,7 +375,23 @@ options=sections[section]
 if len(options)>1:
     page=st.selectbox('Explore '+section,options,key='subnav_'+section)
 else: page=options[0]
-st.markdown(f'<div class="section-heading">{section}</div>',unsafe_allow_html=True)
+if section=="BTC Intelligence":
+    st.markdown("""<style>
+    .stApp,[data-testid="stHeader"]{background:#0b1220!important;color:#e2e8f0!important}
+    [data-testid="stSidebar"]{background:#101a2d!important;border-color:#334155!important}
+    [data-testid="stMainBlockContainer"]{padding-top:2rem!important;max-width:1500px}
+    [data-testid="stMain"] h1,[data-testid="stMain"] h2,[data-testid="stMain"] h3,[data-testid="stMain"] p,[data-testid="stMain"] label,[data-testid="stMain"] summary{color:#e2e8f0!important}
+    [data-testid="stCaptionContainer"] p{color:#aabbd0!important}
+    [data-testid="stExpander"],[data-testid="stVerticalBlockBorderWrapper"]{background:#172235!important;border-color:#334155!important}
+    [data-testid="stMetric"],[data-testid="stMain"] button:not([kind="primary"]){background:#172235!important;color:#e2e8f0!important;border-color:#475569!important}
+    [data-testid="stMain"] a{color:#7dd3fc!important}
+    [data-testid="stRadio"] [role="radiogroup"]{gap:10px;flex-wrap:wrap}
+    [data-testid="stRadio"] label{background:#172235;border:1px solid #334155;border-radius:10px;padding:8px 12px}
+    [data-testid="stRadio"] label:has(input:checked){border-color:#a78bfa;background:#25304b}
+    [data-testid="stMain"] iframe{border:0!important}
+    </style>""",unsafe_allow_html=True)
+else:
+    st.markdown(f'<div class="section-heading">{section}</div>',unsafe_allow_html=True)
 if page=="Market scanner":
     from v5_overview import render as render_v5
     render_v5(df,learning_mode)
