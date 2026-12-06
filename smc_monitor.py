@@ -24,8 +24,8 @@ def advance(row,bar,step):
     if not row["filled"]:
         e=float(bar.open)*(1+sign*.0005); s=row["stop"]
         if sign*(e-s)<=0: row["status"]="EXPIRED"; return
-        adjusted=cost_target(e,s,sign) if row.get("version")=="2.1" else None
-        if row.get("version")=="2.1" and adjusted is None:
+        adjusted=cost_target(e,s,sign) if row.get("version") in ("2.1","2.2") else None
+        if row.get("version") in ("2.1","2.2") and adjusted is None:
             row.update(status="EXPIRED",exit_reason="INVALID_COST_TARGET"); return
         row.update(filled=True,entry=e,filled_at=t,risk=abs(e-s))
         for k in (1,2,3): row[f"tp{k}_price"]=e+sign*k*row["risk"]
@@ -74,7 +74,8 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None):
                 if pd.isna(signal) or int(signal.timestamp())!=int(bar.timestamp): continue
                 stamp=int(bar.timestamp)+step
                 sid=strategy_id(model); direction=out["Direction"]
-                version="2.0" if replay else "2.1"
+                if not replay and any(str(x.get("strategy","")).split(" ",1)[0]==sid for x in active): continue
+                version="2.0" if replay else "2.2"
                 biases={k:structure_bias(v[v.timestamp+FRAMES[k]<=stamp]) for k,v in (contexts or {}).items() if FRAMES[k]>step}
                 classification=alignment(tf,direction,biases)
                 key=hashlib.sha256(f"{asset}:{tf}:{sid}:{version}:{direction}:{stamp}:{mode}".encode()).hexdigest()
