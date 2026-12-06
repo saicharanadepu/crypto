@@ -21,3 +21,8 @@ STRATEGIES = {
 }
 def strategy_id(name):
     return next(k for k,(n,status) in STRATEGIES.items() if n==name and status=="implemented")
+
+from adaptive_smc_rsi import VARIANTS
+
+def configuration_ids():
+    return {sid if v=="Baseline" else sid+":"+v for sid,(_,status) in STRATEGIES.items() if status=="implemented" for v in ("Baseline",*VARIANTS)}
