@@ -69,11 +69,18 @@ def free_calendar(horizon,scope,search):
 def render():
     st.subheader('Token Unlock Intelligence')
     st.caption('Dynamic countdowns and supply-risk calculations from sourced schedules. No automatic sell signal.')
-    horizon=st.radio('Upcoming unlocks — days',[7,15,30,60,90,180,365],index=2,horizontal=True,key='global_unlock_horizon')
+    mode=st.radio('Unlock date filter',['Upcoming days','Select date'],horizontal=True,key='unlock_date_mode')
+    selected_date=None
+    if mode=='Select date':
+        selected_date=st.date_input('Unlock date (UTC)',value=pd.Timestamp.now(tz='UTC').date(),key='global_unlock_date')
+        horizon=30
+    else:
+        horizon=st.radio('Upcoming unlocks — days',[7,15,30,60,90,180,365],index=2,horizontal=True,key='global_unlock_horizon')
     scope=st.radio('Coin universe',['All available coins','Tracked coins'],horizontal=True,key='unlock_scope')
     search=st.text_input('Search coin or ticker',key='global_unlock_search')
     from unlock_pulse import render as render_pulse
-    render_pulse(horizon,scope,search)
+    render_pulse(horizon,scope,search,selected_date)
+    if selected_date is not None: return
     free_calendar(horizon,scope,search)
     st.markdown('#### Optional premium provider calendar')
     key=os.getenv('DEFILLAMA_API_KEY')
