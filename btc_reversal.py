@@ -59,6 +59,9 @@ MODELS=tuple(name for name,status in STRATEGIES.values() if status=='implemented
 def detect(d,side,model='Strict'):
     if model not in MODELS: raise ValueError('Unknown entry model')
     sid=strategy_id(model)
+    if sid.startswith("DOW"):
+        from dow_theory import detect_dow
+        return detect_dow(d,side,sid,model)
     if int(sid[3:])>=8: return advanced(d,side,sid,model)
     # Transform bearish prices so the same causal rules apply in both directions.
     q=d.copy()
