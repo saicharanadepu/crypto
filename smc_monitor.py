@@ -30,6 +30,8 @@ def advance(row,bar,step):
         if row.get("version") in ("2.1","2.2") and adjusted is None:
             row.update(status="EXPIRED",exit_reason="INVALID_COST_TARGET"); return
         row.update(filled=True,entry=e,filled_at=t,risk=abs(e-s))
+        if str(row.get('pair','')).endswith('USDTUSD') or str(row.get('pair','')).endswith('USDT'):
+            row.update(position_notional=10.0,qty=10.0/e)
         if row.get("version")=="liquidity-v1":
             target=row["tp2_price"]*(1-sign*.0005)
             stop_fill=s*(1-sign*.0005)
