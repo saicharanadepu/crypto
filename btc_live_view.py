@@ -154,7 +154,7 @@ def render(daily=None):
         _paired_panels(market_markup,decision_markup)
         if daily is not None:
             from btc_reversal import render as render_reversal
-            render_reversal(daily)
+            render_reversal(daily, t.get('data',{}).get('live_price') if t.get('status')=='ok' else None)
         _flow_panel(health_markup)
         st.markdown("""<style>[data-testid="stExpander"] details > summary{background:linear-gradient(135deg,#081b2b,#0b293d)!important;color:#F8FAFC!important}[data-testid="stExpander"] details > summary p{color:#F8FAFC!important;font-weight:600}</style>""",unsafe_allow_html=True)
         with st.expander("Detailed source evidence"):
