@@ -176,6 +176,8 @@ def main():
             for tf,step in FRAMES.items():
                 try: contexts[tf]=candles(step,asset)
                 except Exception as e: errors.append(f"{asset} {tf}: {e}")
+            if "1M" in contexts:
+                reconcile_filled(rows,asset,contexts["1M"])
             for tf in ([args.tf] if args.tf else FRAMES):
                 try: scan(contexts[tf],asset,tf,rows,"Forward paper",contexts=contexts)
                 except Exception as e: errors.append(f"{asset} {tf}: {e}")
