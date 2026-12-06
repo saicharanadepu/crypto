@@ -27,6 +27,7 @@ def candles(symbol, interval, step):
     raise ValueError("Exact spot candles unavailable: "+", ".join(errors))
 def run():
     state=json.loads(PATH.read_text()) if PATH.exists() else {"assets":{}}
+    state.setdefault("started_at", now())
     for symbol in universe():
         item=state["assets"].setdefault(symbol,{})
         rows=[]; errors=[]
@@ -46,6 +47,7 @@ def run():
             except Exception as e:
                 errors.append(tf+": "+type(e).__name__)
         item.update(strategies=rows,updated_at=now(),error="; ".join(errors))
+    state["updated_at"]=now()
     PATH.parent.mkdir(exist_ok=True)
     tmp=PATH.with_suffix(".tmp")
     tmp.write_text(json.dumps(state,allow_nan=False,default=float))
