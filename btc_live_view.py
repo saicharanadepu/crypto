@@ -2,6 +2,42 @@ import json,time
 from pathlib import Path
 from datetime import datetime
 import streamlit as st
+import math
+from html import escape
+
+def visual_widgets(w):
+    def data(name):
+        r=w.get(name,{})
+        return r.get("data",{}) if r.get("status")=="ok" else {}
+    def fmt(v, pattern):
+        return format(v,pattern) if isinstance(v,(int,float)) and math.isfinite(v) else "Unavailable"
+    def tile(col,label,value,color,detail):
+        col.markdown(f'<div style="border:1px solid {color};border-left:5px solid {color};border-radius:12px;padding:14px;background:rgba(120,130,150,.08);min-height:112px"><small>{escape(label)}</small><div style="font-size:1.5rem;font-weight:700;color:{color}">{escape(value)}</div><small>{escape(detail)}</small></div>',unsafe_allow_html=True)
+    t,d,s,l,x=(data(k) for k in ("technical","dominance","sentiment","liquidity","derivatives"))
+    a,b,c=st.columns(3)
+    tile(a,"BTC price",("$"+fmt(t["live_price"],",.2f") if t.get("live_price") is not None else "Unavailable"),"#38bdf8","Live ticker")
+    tile(b,"BTC dominance",fmt(d.get("btc_d"),".2f")+("%" if d else ""),"#a78bfa",str(d.get("provider","Market share")))
+    tile(c,"Fear & Greed",fmt(s.get("score"),".0f"),"#f59e0b",str(s.get("classification","Unavailable")))
+    score=s.get("score")
+    if isinstance(score,(int,float)) and 0<=score<=100:
+        st.progress(float(score)/100,text="Fear & Greed index (0–100)")
+    a,b,c=st.columns(3)
+    tile(a,"Stablecoin supply",("$"+fmt(l["stablecoin_supply_usd"]/1e9,",.2f")+"B") if l.get("stablecoin_supply_usd") is not None else "Unavailable","#2dd4bf","Circulating USD-pegged supply")
+    rate=x.get("funding_rate")
+    tile(b,"Funding rate",fmt(rate,".4%"),"#f59e0b","Perpetual funding")
+    tile(c,"Open interest",fmt(x.get("open_interest_contracts"),",.0f"),"#a78bfa","Contracts")
+    st.markdown("#### Trend alignment")
+    cols=st.columns(3)
+    for col,key in zip(cols,("Daily","4H","1H")):
+        trend=t.get("frames",{}).get(key,{}).get("trend","unavailable")
+        tile(col,key,trend.title(),{"bullish":"#22c55e","bearish":"#ef4444","mixed":"#eab308"}.get(trend,"#94a3b8"),"Completed candles")
+    st.markdown("#### Data source health")
+    cols=st.columns(5)
+    for col,key in zip(cols,("technical","dominance","liquidity","sentiment","derivatives")):
+        status=w.get(key,{}).get("status","unavailable")
+        col.markdown(("🟢" if status=="ok" else "⚪")+" **"+key.title()+"**")
+        col.caption(status.title())
+
 
 @st.cache_data(ttl=300, show_spinner=False)
 def live_snapshot():
@@ -21,7 +57,7 @@ def live_dominance():
 
 @st.fragment(run_every="60s")
 def render():
-    st.subheader("BTC Live Intelligence V6 — Institutional Swing Intelligence")
+    st.subheader("BTC Intelligence — V8 Visual Dashboard (V6 engine)")
     p=Path("data/btc_live.json")
     force=st.button("Refresh BTC sources now",key="v6_btc_refresh")
     if force:
@@ -56,6 +92,7 @@ def render():
         if w.get("dominance",{}).get("status")!="ok":
             refreshed=live_dominance()
             w["dominance"]=refreshed
+        visual_widgets(w)
         t=w.get("technical",{})
         if t.get("status")=="ok" and t["data"].get("model")=="swing_v52":
             v=t["data"]; a,b,c=st.columns(3)
