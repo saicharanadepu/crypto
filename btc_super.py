@@ -159,15 +159,33 @@ def render_super(d,cycle_table=None):
             st.dataframe(hist,hide_index=True)
         st.caption("Daily closes; incomplete cycle low is provisional. Peak alignment is retrospective.")
         if learn: st.info("How to read: 1.0x is the starting price; 0.4x means a 60% decline; 2.0x means a 100% gain. In halving mode the starting price is the halving-day close; in peak mode it is the cycle peak close. Hover on any line for actual price and date. Similar paths do not guarantee similar outcomes.")
-        st.subheader("What could happen next?")
+        st.subheader("Scenario Intelligence Center")
         levels=[.50,.60,.65,.70,.75,.80,.85]
-        st.dataframe(pd.DataFrame([{"ATH drawdown":z,"Scenario price":peak*(1-z),"Change from latest":peak*(1-z)/price-1} for z in levels]),hide_index=True)
-        st.caption("Conditional stress scenarios, not forecasts or support guarantees.")
+        targets=[peak*(1-z) for z in levels]
+        changes=[v/price-1 for v in targets]
+        fig=go.Figure(go.Bar(x=[f"{z:.0%} drawdown" for z in levels],y=[100*v for v in changes],marker_color=["#2dd4bf" if v>=0 else "#f87171" for v in changes],text=[f"${v:,.0f} · {c:+.1%}" for v,c in zip(targets,changes)],textposition="outside",customdata=targets,hovertemplate="Scenario price: $%{customdata:,.2f}<br>Change: %{y:+.2f}%<extra></extra>"))
+        fig.update_layout(template="plotly_dark",paper_bgcolor="#0b1220",plot_bgcolor="#101a2d",title="Conditional drawdown scenarios",height=390,yaxis_title="Change from latest daily close (%)",margin=dict(l=55,r=20,t=65,b=65),yaxis=dict(range=[min(-10,min(changes)*120),max(10,max(changes)*125)],gridcolor="#26364b"))
+        st.plotly_chart(fig,use_container_width=True,theme=None)
+        st.caption("Conditional stress scenarios relative to observed cycle peak; not forecasts or support guarantees.")
         forecast=analogs(d,f)
-        st.dataframe(forecast,hide_index=True)
-        st.caption("Historical analogs: 30/90/180/365 days. Fewer than ten matches: withheld.")
-        st.write("**Recovery scenario:** sustained reclaim of long-term trend and resistance. **Downside scenario:** renewed breakdown below prior 20-day support. **Range scenario:** neither condition persists.")
-        st.write(f"20-day support: ${d.low.shift(1).rolling(20).min().iloc[-1]:,.0f} | resistance: ${d.high.shift(1).rolling(20).max().iloc[-1]:,.0f}")
+        cards=[]
+        for _,row in forecast.iterrows():
+            n=int(row["Samples"]); days=int(row["Days"])
+            if n<10 or pd.isna(row.get("Median price")):
+                body=f'<strong style="color:#94a3b8">Insufficient evidence</strong><small>{n} historical matches · minimum 10 required</small>'
+            else:
+                low,mid,high=(float(row[k]) for k in ("P10 price","Median price","P90 price"))
+                parts=[float(row[k]) for k in ("Rise >5%","Range","Fall >5%")]
+                colors=["#2dd4bf","#fbbf24","#f87171"]
+                bar="".join(f'<i style="width:{v*100:.3f}%;background:{c}"></i>' for v,c in zip(parts,colors))
+                body=f'<strong>${mid:,.0f}</strong><small>Historical median implied price</small><div class="range">P10 ${low:,.0f} — P90 ${high:,.0f}</div><div class="bar">{bar}</div><small>Rise {parts[0]:.1%} · Range {parts[1]:.1%} · Fall {parts[2]:.1%}</small><small>{n} historical matches</small>'
+            cards.append(f'<article><b>{days}-DAY HORIZON</b>{body}</article>')
+        support=float(d.low.shift(1).rolling(20).min().iloc[-1]); resistance=float(d.high.shift(1).rolling(20).max().iloc[-1])
+        import streamlit.components.v1 as components
+        components.html("""<style>body{margin:0;background:#0b1220;color:#e2e8f0;font:14px system-ui}main{padding:16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}article{border:1px solid #475569;border-radius:14px;padding:16px;background:#172235;position:relative;overflow:hidden}article:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,#ffffff12 50%,transparent 65%);animation:sweep 5s infinite}b{color:#a78bfa}strong{display:block;font-size:22px;color:#38bdf8;margin:12px 0}small{display:block;color:#cbd5e1;margin:7px 0}.bar{display:flex;height:9px;border-radius:8px;overflow:hidden;margin:12px 0}.bar i{height:100%;animation:reveal 1s ease-out}.range{margin-top:12px}.conditions{margin-top:14px;display:grid;gap:8px}.conditions div{background:#172235;border-left:4px solid var(--c);padding:12px;border-radius:8px}@keyframes reveal{from{opacity:.2}}@keyframes sweep{0%{transform:translateX(-100%)}70%,100%{transform:translateX(100%)}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style><main><h3>HISTORICAL OUTCOME RANGES</h3><div class="grid">"""+''.join(cards)+f'</div><p>Historical frequencies, not calibrated probabilities. Rise/fall thresholds are ±5%.</p><div class="conditions"><div style="--c:#2dd4bf"><b>RECOVERY</b> · Sustained reclaim of long-term trend and resistance (${resistance:,.0f})</div><div style="--c:#f87171"><b>DOWNSIDE</b> · Renewed breakdown below prior 20-day support (${support:,.0f})</div><div style="--c:#fbbf24"><b>RANGE</b> · Neither condition persists</div></div></main>',height=650,scrolling=True)
+        with st.expander("Detailed scenario and historical analog data"):
+            st.dataframe(pd.DataFrame([{"Cycle peak drawdown":f"{z:.0%}","Scenario price":f"${v:,.2f}","Change from latest":f"{c:+.2%}"} for z,v,c in zip(levels,targets,changes)]),hide_index=True)
+            st.dataframe(forecast,hide_index=True)
         st.markdown("[Wells Fargo cycle research](https://www.wellsfargoadvisors.com/research-analysis/reports/digital-assets/bitcoin-halving-cycle.htm) · [Glassnode halving comparison](https://studio.glassnode.com/charts/197cb424-ca19-4fc4-65d7-e4eec0ef7665) · [Galaxy cycle research](https://www.galaxy.com/insights/research/bitcoin-four-year-cycle-where-is-the-bottom)")
     elif section=="Entry & exit":
         st.write("Macro timing alone does not confirm a reversal.")
