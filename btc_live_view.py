@@ -82,11 +82,11 @@ def render():
     .cherry-flow{height:4px;border-radius:8px;background:linear-gradient(90deg,#38bdf8,#a78bfa,#2dd4bf,#38bdf8);background-size:200% 100%;animation:cherry-flow 3s linear infinite}
     @media(prefers-reduced-motion:reduce){.cherry-flow{animation:none}}
     </style>""",unsafe_allow_html=True)
-    st.subheader("BTC Intelligence — Live market terminal")
-
-    st.caption("Auto-check every 60 seconds • animation indicates monitoring, not price movement")
+    st.markdown("### BTC Intelligence Control Center")
     p=Path("data/btc_live.json")
-    force=st.button("Refresh BTC sources now",key="v6_btc_refresh")
+    controls, note=st.columns([1,3])
+    force=controls.button("↻ Refresh BTC sources",key="v6_btc_refresh")
+    note.caption("Auto-check every 60 seconds · Monitoring animation, not price movement")
     if force:
         live_snapshot.clear()
         live_dominance.clear()
@@ -104,15 +104,18 @@ def render():
             age=time.time()-datetime.fromisoformat(d["generated_at"]).timestamp()
         except (KeyError,ValueError,TypeError,OverflowError): age=float("inf")
         if force or not 0<=age<=900 or d.get("workers",{}).get("technical",{}).get("status")!="ok":
-            with st.status("Refreshing market evidence…",expanded=True) as loading:
-                st.write("Checking market sources and timestamps")
+            with st.spinner("Checking market sources and timestamps…"):
                 d=live_snapshot()
-                loading.update(label="Market refresh finished",state="complete",expanded=False)
-            st.caption("Source: direct public-data refresh (five-minute cache)")
+            source="Direct public data · five-minute cache"
         else:
-            st.caption("Source: background snapshot")
+            source="Background snapshot"
         age=time.time()-datetime.fromisoformat(d["generated_at"]).timestamp()
-        st.caption("Last scan: "+d["generated_at"])
+        import streamlit.components.v1 as components
+        stamp=escape(str(d["generated_at"]))
+        fresh=0<=age<=900
+        color="#2dd4bf" if fresh else "#fbbf24"
+        status="Snapshot within freshness limit" if fresh else "Snapshot stale"
+        components.html(f"""<style>body{{margin:0;background:#0b1220;color:#e2e8f0;font:13px system-ui}}main{{padding:12px 16px;border:1px solid #334155;border-radius:12px;background:#172235}}i{{display:inline-block;width:8px;height:8px;background:{color};border-radius:50%;margin-right:8px;animation:pulse 2s infinite}}small{{display:block;color:#cbd5e1;margin-top:6px}}@keyframes pulse{{50%{{opacity:.35}}}}@media(prefers-reduced-motion:reduce){{i{{animation:none}}}}</style><main><i></i><b style="color:{color}">{status}</b><small>{escape(source)} · Last scan: {stamp}</small></main>""",height=85,scrolling=False)
         if not 0<=age<=900: st.warning("Snapshot stale; scenarios suppressed.");return
         w=d["workers"]
         for name,r in w.items():
