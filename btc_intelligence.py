@@ -48,6 +48,5 @@ def render():
     except Exception as e:
         st.error("BTC history unavailable: "+str(e))
         return
-    st.caption(f"{source} | {d.index.min().date()} to {d.index.max().date()} | USD")
     from btc_super import render_super
     render_super(d,cycles(d))
