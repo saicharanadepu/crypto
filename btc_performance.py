@@ -159,6 +159,22 @@ def render(asset="BTC"):
             ranking.append({"Timeframe":tf,"Direction":"BUY" if side=="Long" else "SHORT","Strategy":name,"Trades":len(g),"Closed":len(rs),"TP":sum(x["Trade result"]=="Success" for x in g),"SL":sum(x["Trade result"]=="Failure" for x in g),"Net P&L USD":round(sum(usd),2) if usd else None,"Net R":round(sum(rs),3) if rs else None,"Expectancy R":round(sum(rs)/len(rs),3) if rs else None,"Profit factor":round(wins/losses,2) if losses else None,"Evidence":"Provisional" if len(rs)>=30 else "Insufficient"})
         if ranking:
             board=pd.DataFrame(ranking)
+            board["TP success %"]=(100*board["TP"]/(board["TP"]+board["SL"]).replace(0,float("nan"))).round(2)
+            f1,f2,f3=st.columns(3)
+            rank_by=f1.selectbox("Rank by",["TP success %","Net P&L USD","Expectancy R","Profit factor","Closed"],index=2,key=prefix+"_rank_metric")
+            min_closed=f2.selectbox("Minimum closed trades",[1,5,10,20,30,50],key=prefix+"_rank_min")
+            strategy_filter=f3.multiselect("Strategies",sorted(board["Strategy"].unique()),key=prefix+"_rank_models")
+            f4,f5=st.columns(2)
+            rank_tf=f4.selectbox("Ranking timeframe",["ALL",*FRAMES] if timeframe=="ALL" else [timeframe],key=prefix+"_rank_tf")
+            rank_side=f5.selectbox("Ranking direction",["ALL","BUY","SHORT"] if direction=="ALL" else [direction],key=prefix+"_rank_side")
+            filtered=board[board["Closed"]>=min_closed].copy()
+            if strategy_filter: filtered=filtered[filtered["Strategy"].isin(strategy_filter)]
+            if rank_tf!="ALL": filtered=filtered[filtered["Timeframe"]==rank_tf]
+            if rank_side!="ALL": filtered=filtered[filtered["Direction"]==rank_side]
+            filtered=filtered.sort_values([rank_by,"Closed","Strategy"],ascending=[False,False,True],na_position="last")
+            filtered["Rank"]=filtered.groupby(["Timeframe","Direction"])[rank_by].rank(method="min",ascending=False).astype("Int64")
+            st.caption("Ranks are independent within each timeframe and direction. Missing metrics remain unranked; fewer than 30 closed trades are early evidence.")
+
             eligible=board[(board["Evidence"]=="Provisional") & (board["Expectancy R"]>0)].sort_values("Expectancy R",ascending=False)
             leaders=[]
             for tf in (FRAMES if timeframe=="ALL" else (timeframe,)):
@@ -172,7 +188,8 @@ def render(asset="BTC"):
                     else: item["Best "+side]="No positive evidence yet"
                 leaders.append(item)
             st.dataframe(pd.DataFrame(leaders),hide_index=True,use_container_width=True)
-            st.dataframe(board.sort_values(["Timeframe","Direction","Expectancy R"],ascending=[True,True,False],na_position="last"),hide_index=True,use_container_width=True,column_config={"Net P&L USD":st.column_config.NumberColumn("Net P&L",format="$%.2f"),"Expectancy R":st.column_config.NumberColumn("Avg R",format="%.3f")})
-            st.download_button("Export strategy research",board.to_csv(index=False),f"{asset.lower()}_directional_research.csv",key=prefix+"_research_export")
+            columns=["Rank","Timeframe","Direction","Strategy","Closed","TP","SL","TP success %","Net P&L USD","Expectancy R","Profit factor","Evidence"]
+            st.dataframe(filtered[columns],hide_index=True,use_container_width=True,column_config={"Net P&L USD":st.column_config.NumberColumn("Net P&L",format="$%.2f"),"TP success %":st.column_config.NumberColumn("TP success",format="%.1f%%"),"Expectancy R":st.column_config.NumberColumn("Avg R",format="%.3f")})
+            st.download_button("Export filtered strategy ranking",filtered[columns].to_csv(index=False),f"{asset.lower()}_directional_research.csv",key=prefix+"_research_export")
         else: st.caption("Awaiting executed paper trades.")
         st.caption("Best model requires positive net expectancy and at least 30 cost-adjusted closed trades per timeframe and direction. Provisional, not validated.")
