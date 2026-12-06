@@ -42,6 +42,8 @@ def visual_widgets(w):
         operational+=int(status=="ok")
         color="#4ade80" if status=="ok" else "#fbbf24" if status=="stale" else "#f87171"
         health.append(f'<span style="--c:{color}"><i></i>{k.title()} · {escape(status.upper())}</span>')
+    scanner=st.session_state.get("background_health",{"label":"Market scanner unavailable","color":"#f87171"})
+    health.append(f'<span style="--c:{escape(scanner["color"])}"><i></i>{escape(scanner["label"])}</span>')
     safeguards="BTC dominance alone does not establish altcoin rotation. News is not configured in this engine. No calibrated probabilities or automatic trade execution."
     components.html("""<style>
     *{box-sizing:border-box}body{margin:0;font:15px Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#f1f5f9;background:#0b1220}
