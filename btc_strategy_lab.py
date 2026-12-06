@@ -54,21 +54,44 @@ def analyze(d):
     return out
 
 def render():
-    st.subheader("Multi-Strategy Research Lab")
-    tf=st.segmented_control("Research timeframe",["1H","4H","15M"],default="1H",key="multi_strategy_tf") or "1H"
-    try:
-        d=candles({"1H":3600,"4H":14400,"15M":900}[tf])
-        results=analyze(d)
-    except Exception as e:
-        st.warning("Strategy data unavailable: "+str(e)); return
-    st.caption("Bitstamp BTCUSD closed candles · prototype rules · no performance ranking or validated signals")
-    for start in range(0,len(NAMES),5):
-        for col,name in zip(st.columns(5),NAMES[start:start+5]):
-            r=results[name]
-            with col:
-                st.markdown("**"+name+"**")
-                st.caption("Not implemented" if r["reason"].startswith("Not implemented") else "LONG candidate" if r["side"]==1 else "SHORT candidate" if r["side"]==-1 else "WAIT / context")
-    name=st.selectbox("Inspect strategy",NAMES,key="multi_strategy_name")
+    from html import escape
+    from concurrent.futures import ThreadPoolExecutor
+    st.markdown("**Multi-Timeframe Swing & Strategy Intelligence**")
+    steps={"1W":604800,"1D":86400,"4H":14400,"1H":3600,"15M":900,"5M":300,"1M":60}
+    tf=st.segmented_control("Research timeframe",list(steps),default="1H",key="multi_strategy_tf") or "1H"
+    def load(t):
+        try:
+            frame=candles(steps[t])
+            return frame,analyze(frame),None
+        except Exception as exc:
+            return None,None,str(exc)
+    frames={}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for t,result in zip(dict.fromkeys(["1W","1D","4H","1H",tf]),pool.map(load,dict.fromkeys(["1W","1D","4H","1H",tf]))):
+            frames[t]=result
+    d,results,error=frames[tf]
+    st.caption("Closed-candle BTCUSD research · agreement counts are not probabilities")
+    rows=[]
+    for t,(frame,rs,err) in frames.items():
+        if rs is None:
+            rows.append(f"<div><b>{t}</b><small>Data unavailable</small></div>")
+            continue
+        long=sum(v["side"]==1 for v in rs.values()); short=sum(v["side"]==-1 for v in rs.values())
+        rows.append(f'<div><b>{t}</b><small style="color:#34d399">LONG {long}</small><small style="color:#fb7185">SHORT {short}</small></div>')
+    st.html("""<style>.swing-v10{display:flex;gap:6px;flex-wrap:wrap}.swing-v10>div{flex:1;background:#0b2030;border:1px solid #31516a;border-radius:8px;padding:8px}.swing-v10 small{display:block;margin-top:3px}.strategy-v10{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.strategy-v10 article{border:1px solid var(--accent);border-radius:8px;background:#0b2030;padding:8px;min-height:65px}.strategy-v10 i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:5px}.strategy-v10 .candidate i{animation:strategyPulse 1.8s infinite}@keyframes strategyPulse{50%{box-shadow:0 0 10px var(--accent)}}.strategy-v10 small{display:block;color:#b4c8da;margin-top:5px}@media(max-width:800px){.strategy-v10{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(prefers-reduced-motion:reduce){.strategy-v10 i{animation:none!important}}</style><div class="swing-v10">"""+''.join(rows)+'</div>')
+    if results is None:
+        st.warning("Selected timeframe unavailable: "+error);return
+    long=sum(v["side"]==1 for v in results.values());short=sum(v["side"]==-1 for v in results.values())
+    available=sum(not v["reason"].startswith("Not implemented") for v in results.values())
+    st.caption(f"{tf}: {long} bullish / {short} bearish candidates · {available}/10 engines available (includes context-only engines)")
+    cards=[]
+    for name in NAMES:
+        v=results[name]; side=v["side"]
+        status="Pending implementation" if v["reason"].startswith("Not implemented") else "LONG candidate" if side==1 else "SHORT candidate" if side==-1 else "WAIT / context"
+        color="#34d399" if side==1 else "#fb7185" if side==-1 else "#64748b"
+        cards.append(f'<article style="--accent:{color}" class="{"candidate" if side else ""}"><b>{escape(name)}</b><small><i></i>{status}</small></article>')
+    st.html('<div class="strategy-v10">'+''.join(cards)+'</div>')
+    name=st.selectbox("Inspect strategy and drawings",NAMES,key="multi_strategy_name")
     r=results[name]
     st.write(r["reason"])
     if r["side"]:
