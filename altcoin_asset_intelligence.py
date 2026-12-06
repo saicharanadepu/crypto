@@ -14,11 +14,17 @@ def render():
     path = ROOT / "data" / "altcoin_intelligence.json"
     state = json.loads(path.read_text()) if path.exists() else {}
     assets = state.get("assets", {})
+    eligible = sorted(s for s in universe() if any(isinstance(r,dict) and r.get("candle") and r.get("source") for r in assets.get(s,{}).get("strategies",[])))
     a,b,c = st.columns(3)
     a.metric("Configured pairs", len(universe()))
-    b.metric("Pairs with research", sum(bool(v.get("strategies")) for v in assets.values()))
+    b.metric("Pairs with research", len(eligible))
     c.metric("Evaluation start", state.get("started_at") or "Not started")
-    symbol = st.selectbox("Select altcoin", universe(), key="altcoin_intelligence_symbol")
+    if not eligible:
+        st.info("No verified analyzed coins yet. The selector will appear after the background research publishes valid results.")
+        return
+    if st.session_state.get("altcoin_intelligence_symbol") not in eligible:
+        st.session_state["altcoin_intelligence_symbol"]=eligible[0]
+    symbol = st.selectbox("Select analyzed altcoin", eligible, key="altcoin_intelligence_symbol")
     item = assets.get(symbol, {})
     st.caption("Snapshot: " + str(item.get("updated_at", "Not collected")))
     if item.get("error"):
