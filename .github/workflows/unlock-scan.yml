@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: '43 2,14 * * *'
   workflow_dispatch:
+  push:
+    paths:
+      - unlock_engine.py
+      - .github/workflows/unlock-scan.yml
 permissions:
   contents: write
 concurrency:
@@ -23,6 +27,7 @@ jobs:
           git config user.name "unlock-scanner"
           git config user.email "unlock-scanner@users.noreply.github.com"
           git add data/unlocks.json
+          if [ -f data/unlock_history.json ]; then git add data/unlock_history.json; fi
           git diff --cached --quiet && exit 0
           git commit -m "Refresh unlock intelligence"
           git pull --rebase origin main
