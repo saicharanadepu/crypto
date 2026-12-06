@@ -23,7 +23,7 @@ def advance(item, frame, tf, signals, source):
                 risk=entry-p["stop"]
                 if risk<=0 or p["target"]-entry<2*risk:
                     active.remove(p); break
-                p.update(entry=entry,qty=min(10000/entry,100/(risk+FEE*(entry+p["stop"])+SLIP*p["stop"])),entry_candle=int(bar.timestamp))
+                p.update(entry=entry,qty=10.0/entry,position_notional=10.0,entry_candle=int(bar.timestamp))
             stop=bar.low<=p["stop"]
             target=bar.high>=p["target"]
             if stop or target:
