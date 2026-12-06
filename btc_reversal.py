@@ -264,16 +264,31 @@ def render(daily, current_price=None, asset="BTC"):
             groups["Long" if side==1 else "Short"]=candidates
             confirmed.extend(c for c in candidates if "Reference entry" in c)
         st.caption(f"Automatic paper research · {len(MODELS)} models · {selected}")
-        for col,(direction,candidates) in zip(st.columns(2),groups.items()):
-            ready=[c for c in candidates if "Reference entry" in c]
-            col.metric(f"{direction} confirmed models",len(ready))
-            with col.expander(f"{direction} model status"):
-                st.dataframe(pd.DataFrame([{"Strategy":model,"Stage":c["Stage"]} for model,c in zip(MODELS,candidates)]),hide_index=True,use_container_width=True)
-        if confirmed:
-            st.dataframe(pd.DataFrame(confirmed)[["Strategy ID","Model","Direction","Reference entry","Stop","TP2","Signal UTC"]],hide_index=True,use_container_width=True)
-            st.caption("Reference signals only. Background monitor records simulated next-open fills.")
-        else:
-            st.caption("No confirmed paper setups on this timeframe.")
+        panels=[]
+        for direction,candidates in groups.items():
+            accent="#34d399" if direction=="Long" else "#fb7185"
+            ready=[(m,c) for m,c in zip(MODELS,candidates) if "Reference entry" in c]
+            watching=sum(c["Stage"]!="WAIT" and "Reference entry" not in c for c in candidates)
+            tiles=[]
+            for m,c in ready:
+                tiles.append(f'<div class="auto-trade"><b>{escape(m)}</b><small>{escape(str(c.get("Strategy ID",strategy_id(m))))} · Reference signal</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(c[key]):,.2f}</b></span>' for label,key in (("ENTRY","Reference entry"),("SL","Stop"),("TP · 2R","TP2")))+'</div></div>')
+            details=''.join(f'<div class="auto-detail"><span>{escape(m)}</span><b>{escape(str(c["Stage"]))}</b></div>' for m,c in zip(MODELS,candidates))
+            panels.append(f'<section class="auto-panel" style="--accent:{accent}"><header><b>{direction.upper()} INTELLIGENCE</b><span class="auto-pulse"></span></header><div class="auto-summary"><strong>{len(ready)}/{len(candidates)}</strong><span>Confirmed models<br>{watching} developing · {len(candidates)-len(ready)-watching} waiting</span></div><div class="auto-track"><i style="width:{100*(len(ready)+watching)/max(1,len(candidates)):.1f}%"></i></div>'+(''.join(tiles) if tiles else '<p>Monitoring · no confirmed reference entry</p>')+f'<details><summary>All {len(candidates)} strategy statuses</summary>{details}</details></section>')
+        st.html("""<style>
+        .auto-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;color:#dce9f4;font-size:13px}
+        .auto-panel{background:#0c2030;border:1px solid #294456;border-top:2px solid var(--accent);border-radius:9px;padding:12px;min-width:0}
+        .auto-panel header,.auto-detail{display:flex;justify-content:space-between;align-items:center;gap:8px}
+        .auto-panel header,.auto-summary strong{color:var(--accent)}
+        .auto-pulse{width:9px;height:9px;border-radius:50%;background:var(--accent);animation:auto-pulse 1.8s infinite}
+        @keyframes auto-pulse{50%{opacity:.35;box-shadow:0 0 12px var(--accent)}}
+        .auto-summary{display:flex;align-items:center;gap:12px;margin:9px 0}.auto-summary strong{font-size:27px}.auto-summary span,.auto-panel small{color:#a6bacc;font-size:11px}
+        .auto-track{height:5px;background:#294456;border-radius:6px;overflow:hidden}.auto-track i{display:block;height:100%;background:repeating-linear-gradient(120deg,var(--accent) 0 12px,#294456 12px 17px);background-size:34px 100%;animation:auto-flow 1.5s linear infinite}
+        @keyframes auto-flow{to{background-position:34px 0}}
+        .auto-trade{border:1px solid #294456;border-radius:6px;padding:8px;margin:8px 0}.auto-trade small{display:block}.auto-levels{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}.auto-levels b{color:var(--accent)}
+        .auto-panel details{margin-top:8px}.auto-detail{padding:4px 0;border-bottom:1px solid #294456}.auto-panel p{margin:8px 0;color:#a6bacc}
+        @media(max-width:650px){.auto-grid{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.auto-pulse,.auto-track i{animation:none}}
+        </style><div class="auto-grid">"""+''.join(panels)+"</div>")
+        st.caption("Reference signals only; background paper fills are recorded separately.")
         with st.expander("Market context & setup diagnostics"):
             st.json(context_features(frames[selected]))
             st.caption("Experimental context proxies; not entry requirements or calibrated probabilities.")
