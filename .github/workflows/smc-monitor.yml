@@ -1,0 +1,38 @@
+name: SMC Paper Monitor
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: smc-paper-monitor
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy pandas streamlit requests plotly
+      - name: Scan all assets and models
+        id: scan
+        continue-on-error: true
+        run: python smc_monitor.py
+      - name: Persist observed outcomes
+        run: |
+          git config user.name 'smc-paper-monitor'
+          git config user.email 'smc-paper-monitor@users.noreply.github.com'
+          mkdir -p data
+          git add data/
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record SMC paper outcomes'
+            git pull --rebase
+            git push
+          fi
+      - name: Surface feed failures
+        if: steps.scan.outcome == 'failure'
+        run: exit 1
