@@ -5,7 +5,7 @@ import streamlit as st
 import math
 from html import escape
 
-def visual_widgets(w):
+def visual_widgets(w, live_quote=None):
     import streamlit.components.v1 as components
     def data(k):
         r=w.get(k,{})
@@ -23,7 +23,7 @@ def visual_widgets(w):
     sentiment_color="#fb7185" if isinstance(score,(int,float)) and score<45 else "#4ade80" if isinstance(score,(int,float)) and score>=55 else "#facc15"
     supply=l.get("stablecoin_supply_usd")
     cards=[
-        tile("₿ BITCOIN",fmt(t.get("live_price"),",.2f","$"),"#60A5FA","Market price"),
+        tile("₿ BITCOIN",fmt(live_quote,",.2f","$"),"#60A5FA","Bitstamp · live quote"),
         tile("BTC DOMINANCE",fmt(d.get("btc_d"),".2f",suffix="%"),"#B5BDF9",str(d.get("provider","Market share")),None,"BTC"),
         tile("FEAR & GREED",fmt(score,".0f",suffix=" / 100"),sentiment_color,str(s.get("classification","Unavailable")),None,fmt(score,".0f")),
         tile("STABLECOIN SUPPLY",fmt(supply/1e9 if isinstance(supply,(int,float)) else None,",.2f","$","B"),"#34d399","USD-pegged circulating supply"),
@@ -91,7 +91,7 @@ def live_dominance():
     except Exception as exc:
         return {"status":"unavailable","error":str(exc)}
 
-@st.fragment(run_every="60s")
+@st.fragment(run_every="5s")
 def render(daily=None):
     st.markdown("""<style>
     @keyframes cherry-flow {from{background-position:0% 50%}to{background-position:200% 50%}}
@@ -137,10 +137,12 @@ def render(daily=None):
         if w.get("dominance",{}).get("status")!="ok":
             refreshed=live_dominance()
             w["dominance"]=refreshed
-        market_markup,health_markup=visual_widgets(w)
+        from btc_reversal import spot_quote
+        quote=spot_quote("BTC")
+        market_markup,health_markup=visual_widgets(w,quote)
         decision_markup=None
         t=w.get("technical",{})
-        if t.get("status")=="ok" and t["data"].get("model")=="swing_v52":
+        if t.get("status")=="ok" and t["data"].get("model")=="swing_v52" and quote is not None:
             v=t["data"]
             from institutional_v6 import assess
             import streamlit.components.v1 as components
@@ -152,7 +154,7 @@ def render(daily=None):
                 f=v["frames"][key]
                 trend=f["trend"]
                 tc={"bullish":"#4ade80","bearish":"#fb7185","mixed":"#facc15"}.get(trend,"#B8C5D6")
-                lo,hi,price=float(f["support"]),float(f["resistance"]),float(v["live_price"])
+                lo,hi,price=float(f["support"]),float(f["resistance"]),float(quote)
                 pos=max(0,min(100,100*(price-lo)/(hi-lo))) if hi>lo else 50
                 rows.append(f'<section style="--trend:{tc};border-color:{tc}88;background:linear-gradient(135deg,{tc}20,#091f31 85%)"><div class="line"><b>{ {"Daily":"▦","4H":"◷","1H":"ϟ"}.get(key,"") } {key}</b><b style="color:{tc}">{escape({"bullish":"▲ ","bearish":"▼ ","mixed":"◆ "}.get(trend,"")+trend.title())}</b></div><div class="line labels"><span>Support · ${lo:,.2f}</span><span>Resistance · ${hi:,.2f}</span></div><div class="track"><i style="left:{pos:.2f}%"></i></div><small>Live price: ${price:,.2f}</small><div class="range-state">{"↓ Below support" if price<lo else "↑ Above resistance" if price>hi else "● Within range"}</div></section>')
             decision_markup="""<style>
