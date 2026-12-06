@@ -79,7 +79,7 @@ def detect(d,side):
 
 def render_signal_cards(rows, selected, readiness, current_price=None):
     css = """<style>
-    .v8-signals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;font-family:system-ui;color:#e2edf9}
+    .v8-tf{display:inline-block;padding:4px 10px;border:1px solid #67e8f9;border-radius:7px;background:#12384b;color:#67e8f9;font-weight:750;box-shadow:0 0 10px #22d3ee55;font-size:13px}.v8-tfbar{display:flex;align-items:center;gap:8px;margin:8px 0 12px;color:#b4c8da}.v8-signals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;font-family:system-ui;color:#e2edf9}
     .v8-card{border:1px solid var(--c);border-radius:14px;padding:16px;background:radial-gradient(ellipse at top right,color-mix(in srgb,var(--c) 12%,transparent),transparent 65%),#0a1c2c;min-width:0}
     .v8-head,.v8-center{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.v8-head{color:var(--c);font-weight:700}.v8-center{margin:18px 0}.v8-price{font-size:26px;font-weight:750;color:var(--c)}.v8-card small{color:#b4c8da}.v8-status{color:#fbbf24;font-size:12px}
     .v8-radar{position:relative;width:96px;height:96px;border-radius:50%;overflow:hidden;background:repeating-radial-gradient(circle,transparent 0 13px,#31516a66 14px 15px);border:1px solid #31516a}.v8-radar:before{content:"";position:absolute;inset:0;background:conic-gradient(transparent 65%,color-mix(in srgb,var(--c) 45%,transparent));animation:v8spin 5s linear infinite}.v8-radar svg,.v8-radar b{position:absolute;inset:0;width:100%;height:100%}.v8-radar b{display:grid;place-items:center;color:var(--c);font-size:22px}
@@ -114,7 +114,7 @@ def render_signal_cards(rows, selected, readiness, current_price=None):
         if ready:
             trade_html='<div class="v8-trade">'+ "".join(f'<div><small>{label}</small><b style="color:{accent}">${plan[key]:,.2f}</b></div>' for label,key,accent in (("ENTRY · 15M","Reference entry","#67e8f9"),("STOP LOSS","Stop","#fb7185"),("TP1 · 1R","TP1","#34d399"),("TP2 · 2R","TP2","#34d399"),("TP3 · 3R","TP3","#34d399")))+'</div><small>Research reference levels · not execution quotes</small>'
         title="BULLISH SETUP" if direction=="Long" else "BEARISH SETUP"
-        cards.append(f'<article class="v8-card" style="--c:{color}"><div class="v8-head"><span>{title}</span><span class="v8-status">{status}</span></div><div class="v8-center"><div><small>LIQUIDITY SWEEP · {selected}</small><div class="v8-price">{price_text}</div><small>Closed-candle structure</small></div><div class="v8-radar"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" fill="none" stroke="{color}" stroke-width="4" stroke-dasharray="{n*54} 270" transform="rotate(-90 50 50)"/></svg><b>{n}/5</b></div></div><div class="v8-steps">{"".join(steps)}</div><div class="v8-bar"><div class="v8-fill" style="width:{n*20}%"></div></div><p>{next_text}</p><details><summary>Inspect signal evidence</summary><div class="v8-evidence">{"".join(evidence) or "No active setup"}</div></details></article>')
+        cards.append(f'<article class="v8-card" style="--c:{color}"><div class="v8-head"><span>{title} <span class="v8-tf">{escape(selected)}</span></span><span class="v8-status">{status}</span></div><div class="v8-center"><div><small>LIQUIDITY SWEEP · {selected}</small><div class="v8-price">{price_text}</div><small>Closed-candle structure</small></div><div class="v8-radar"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" fill="none" stroke="{color}" stroke-width="4" stroke-dasharray="{n*54} 270" transform="rotate(-90 50 50)"/></svg><b>{n}/5</b></div></div><div class="v8-steps">{"".join(steps)}</div><div class="v8-bar"><div class="v8-fill" style="width:{n*20}%"></div></div><p>{next_text}</p><details><summary>Inspect signal evidence</summary><div class="v8-evidence">{"".join(evidence) or "No active setup"}</div></details></article>')
     current_text=f"${current_price:,.2f}" if current_price is not None else "Unavailable"
     summaries=[]
     for direction in ("Long","Short"):
@@ -126,7 +126,7 @@ def render_signal_cards(rows, selected, readiness, current_price=None):
         summaries.append(f'<div class="v8-summary"><b style="color:{accent}">{name}</b><div class="v8-trade">{levels}</div></div>')
     summary_html="".join(summaries) or '<small>No confirmed entry · monitoring structure</small>'
     header=f'<div class="v8-shared"><div><small>CURRENT BTC · SPOT</small><strong>{current_text}</strong></div><div class="v8-summary-grid">{summary_html}</div></div>'
-    st.html(css+header+'<div class="v8-signals">'+''.join(cards)+'</div>')
+    st.html(css+f'<div class="v8-tfbar">ACTIVE TIMEFRAME <span class="v8-tf">{escape(selected)}</span></div>'+header+'<div class="v8-signals">'+''.join(cards)+'</div>')
     with st.expander("Signal methodology and data source"):
         st.caption("Bitstamp BTCUSD spot reference. Causal closed-candle structure proxies, not validated SMC or executable futures quotes.")
         st.caption("Animation is decorative; progress reflects detected stages, not probability or live tick activity.")
@@ -137,6 +137,7 @@ def render(daily, current_price=None):
         frames={name:candles(step) for name,step in [("4H",14400),("1H",3600),("15M",900)]}
     except Exception as e:
         st.warning("Intraday data unavailable: "+str(e)); return
+    st.markdown("""<style>div[data-testid="stSegmentedControl"] button[aria-pressed="true"]{background:#12384b!important;color:#67e8f9!important;border-color:#67e8f9!important;box-shadow:0 0 10px #22d3ee55}</style>""",unsafe_allow_html=True)
     selected=st.segmented_control("Inspect timeframe",["4H","1H","15M","5M","1M"],default="4H",key="reversal_chart_frame_v9") or "4H"
     if selected in ("5M","1M"):
         try:
