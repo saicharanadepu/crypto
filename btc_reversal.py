@@ -274,7 +274,8 @@ def paper_pnl_meter(trade, quote, direction, asset="BTC", label="Gross P&amp;L")
         proximity = max(0.0, min(1.0, ratio if delta >= 0 else -ratio))
         heat = 1.12 + 0.88*proximity
         glow = 4.0 + 10.0*proximity
-        color = "#34d399" if delta > 0 else "#fb7185" if delta < 0 else "#a6bacc"\n        meter_color = "#00ff66" if delta > 0 else "#ff2020" if delta < 0 else "#a6bacc"
+        color = "#34d399" if delta > 0 else "#fb7185" if delta < 0 else "#a6bacc"
+        meter_color = "#00ff66" if delta > 0 else "#ff2020" if delta < 0 else "#a6bacc"
         quantity = {"BTC":0.1,"ETH":10,"SOL":10,"ZEC":10}.get(asset)
         usd = f'{chr(36)}{delta*quantity:+,.2f}' if quantity is not None else "USD n/a"
         return f'<div style="--pnl:{color};--meter:{meter_color};--pnl-heat:{heat:.2f};--pnl-glow:{glow:.1f}px"><div class="pnl-row"><span>{label} · {usd}</span><b style="color:{color}">{100*delta/entry:+.2f}%</b><span>{delta/risk:+.2f}R</span></div><div class="pnl-track"><i class="pnl-fill" style="left:{min(50,pos):.2f}%;width:{abs(pos-50):.2f}%"></i><i class="pnl-dot" style="left:{pos:.2f}%"></i></div><div class="pnl-labels"><span>SL</span><span>ENTRY</span><span>TP</span></div></div>'
