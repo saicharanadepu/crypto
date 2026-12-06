@@ -79,7 +79,7 @@ def detect(d,side):
 
 def render_signal_cards(rows, selected, readiness, current_price=None):
     css = """<style>
-    .v8-tf{display:inline-block;padding:4px 10px;border:1px solid #67e8f9;border-radius:7px;background:#12384b;color:#67e8f9;font-weight:750;box-shadow:0 0 10px #22d3ee55;font-size:13px}.v8-tfbar{display:flex;align-items:center;gap:8px;margin:8px 0 12px;color:#b4c8da}.v8-signals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;font-family:system-ui;color:#e2edf9}
+    .v8-tf{display:inline-block;padding:4px 10px;border:1px solid #67e8f9;border-radius:7px;background:#12384b;color:#67e8f9;font-weight:750;box-shadow:0 0 10px #22d3ee55;font-size:13px}.v8-tfbar{display:flex;align-items:center;gap:8px;margin:8px 0 12px;color:#b4c8da}.v8-unified{border:1px solid #31516a;border-radius:12px;background:#0a1c2c;padding:10px;color:#e2edf9}.v8-unified .v8-shared{border:0;border-bottom:1px solid #31516a;border-radius:0;padding:4px 6px 10px;margin:0}.v8-unified .v8-card{border:0;border-radius:0;padding:10px;background:transparent}.v8-unified .v8-card+ .v8-card{border-left:1px solid #31516a}.v8-unified .v8-center{margin:8px 0}.v8-unified .v8-radar{width:64px;height:64px}.v8-unified .v8-steps{margin:8px 0}.v8-unified .v8-card p{margin:4px 0}.v8-unified .v8-card details{margin-top:6px}@media(max-width:750px){.v8-unified .v8-card+ .v8-card{border-left:0;border-top:1px solid #31516a}}.v8-signals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;font-family:system-ui;color:#e2edf9}
     .v8-card{border:1px solid var(--c);border-radius:14px;padding:16px;background:radial-gradient(ellipse at top right,color-mix(in srgb,var(--c) 12%,transparent),transparent 65%),#0a1c2c;min-width:0}
     .v8-head,.v8-center{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.v8-head{color:var(--c);font-weight:700}.v8-center{margin:18px 0}.v8-price{font-size:26px;font-weight:750;color:var(--c)}.v8-card small{color:#b4c8da}.v8-status{color:#fbbf24;font-size:12px}
     .v8-radar{position:relative;width:96px;height:96px;border-radius:50%;overflow:hidden;background:repeating-radial-gradient(circle,transparent 0 13px,#31516a66 14px 15px);border:1px solid #31516a}.v8-radar:before{content:"";position:absolute;inset:0;background:conic-gradient(transparent 65%,color-mix(in srgb,var(--c) 45%,transparent));animation:v8spin 5s linear infinite}.v8-radar svg,.v8-radar b{position:absolute;inset:0;width:100%;height:100%}.v8-radar b{display:grid;place-items:center;color:var(--c);font-size:22px}
@@ -126,7 +126,7 @@ def render_signal_cards(rows, selected, readiness, current_price=None):
         summaries.append(f'<div class="v8-summary"><b style="color:{accent}">{name}</b><div class="v8-trade">{levels}</div></div>')
     summary_html="".join(summaries) or '<small>No confirmed entry · monitoring structure</small>'
     header=f'<div class="v8-shared"><div><small>CURRENT BTC · SPOT</small><strong>{current_text}</strong></div><div class="v8-summary-grid">{summary_html}</div></div>'
-    st.html(css+header+'<div class="v8-signals">'+''.join(cards)+'</div>')
+    st.html(css+'<section class="v8-unified">'+header+'<div class="v8-signals">'+''.join(cards)+'</div></section>')
     with st.expander("Signal methodology and data source"):
         st.caption("Bitstamp BTCUSD spot reference. Causal closed-candle structure proxies, not validated SMC or executable futures quotes.")
         st.caption("Animation is decorative; progress reflects detected stages, not probability or live tick activity.")
