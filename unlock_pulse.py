@@ -14,21 +14,26 @@ def fetch():
 def event_prices(symbol,event):
     # Binance spot hourly candles; never substitute a different ticker.
     t=pd.Timestamp(event)
-    start=int((t-pd.Timedelta(days=8)).timestamp()*1000)
-    end=int(min(t+pd.Timedelta(days=8),pd.Timestamp.now(tz="UTC")).timestamp()*1000)
+    start=int((t-pd.Timedelta(days=31)).timestamp()*1000)
+    end=int(min(t+pd.Timedelta(days=31),pd.Timestamp.now(tz="UTC")).timestamp()*1000)
     if end<=start: return pd.DataFrame()
     errors=[]
     raw=None
     for host in ("https://api.binance.com","https://data-api.binance.vision"):
         try:
-            r=requests.get(host+"/api/v3/klines",params={"symbol":symbol,"interval":"1h","startTime":start,"endTime":end,"limit":1000},timeout=15)
-            if r.status_code!=200:
-                try: detail=r.json().get("msg","")
-                except Exception: detail=""
-                errors.append(f"{host}: HTTP {r.status_code} {detail}")
-                continue
-            candidate=r.json()
-            if not isinstance(candidate,list): raise ValueError("Invalid candle response")
+            candidate=[]
+            cursor=start
+            while cursor<end:
+                r=requests.get(host+"/api/v3/klines",params={"symbol":symbol,"interval":"1h","startTime":cursor,"endTime":end,"limit":1000},timeout=15)
+                r.raise_for_status()
+                page=r.json()
+                if not isinstance(page,list): raise ValueError("Invalid candle response")
+                if not page: break
+                candidate.extend(page)
+                nxt=int(page[-1][0])+3600000
+                if nxt<=cursor: raise ValueError("Nonadvancing candle cursor")
+                cursor=nxt
+                if len(page)<1000: break
             if candidate:
                 raw=candidate
                 break
@@ -49,7 +54,7 @@ def event_study(symbol,event):
         x=d[(d.Time<=when)&(d.Time>when-pd.Timedelta(hours=2))]
         return float(x.Close.iloc[-1]) if not x.empty else None
     rows=[]
-    for h in (24,48,72,168):
+    for h in (4,12,24,48,72,168,720):
         for phase,start,end in (("Before",t-pd.Timedelta(hours=h),t),("After",t,t+pd.Timedelta(hours=h))):
             p,q=price(a,start),price(a,end)
             u,v=price(b,start),price(b,end)
@@ -175,7 +180,7 @@ def explain_impact(study,event,prices):
         return None if x.empty or pd.isna(x.iloc[0]) else float(x.iloc[0])
     def fmt(x): return "Unavailable" if x is None else f"{x:+.2f}%"
     pre=get("Before",24,"Coin return %")
-    available=[h for h in (24,48,72,168) if get("After",h,"Coin return %") is not None]
+    available=[h for h in (4,12,24,48,72,168,720) if get("After",h,"Coin return %") is not None]
     h=max(available) if available else None
     post=get("After",h,"Coin return %") if h else None
     btc=get("After",h,"BTC return %") if h else None
@@ -186,7 +191,7 @@ def explain_impact(study,event,prices):
     if pre is not None: lines.append(f"In the 24 hours before the event, the coin {'rose' if pre>=0 else 'fell'} by {abs(pre):.2f} percent.")
     if post is not None: lines.append(f"In the {h} hours after the event, the coin {'rose' if post>=0 else 'fell'} by {abs(post):.2f} percent.")
     if excess is not None: lines.append(f"It {'outperformed' if excess>=0 else 'underperformed'} Bitcoin by {abs(excess):.2f} percentage points over that same window. This is relative performance, not proof of unlock causation.")
-    if h!=168: lines.append("The full seven-day post-event window is unavailable; this is a preliminary assessment.")
+    if 168 not in available: lines.append("The full seven-day post-event window is unavailable; this is a preliminary assessment.")
     for col in ("Unlock USD","Float impact %"):
         value=event.get(col)
         if value is not None and pd.notna(value): lines.append(f"Reported {col}: {value}.")
@@ -206,6 +211,15 @@ def explain_impact(study,event,prices):
         line=alt.Chart(p).mark_line().encode(x=alt.X("Hours:Q",title="Hours relative to unlock"),y=alt.Y("Close:Q",scale=alt.Scale(zero=False)),tooltip=["Time","Close","Volume"])
         rule=alt.Chart(pd.DataFrame({"Hours":[0]})).mark_rule(color="orange",strokeDash=[5,3]).encode(x="Hours:Q")
         st.altair_chart((line+rule).properties(title="Price action — orange line marks unlock reference"),use_container_width=True)
+    patterns=[]
+    for window in (4,12,24,48,72,168,720):
+        for basis,col in (("Coin only","Coin return %"),("BTC relative","Excess return pp")):
+            pre=get("Before",window,col); post=get("After",window,col)
+            label="Incomplete" if pre is None or post is None else "Pre-rise / post-fall" if pre>0 and post<0 else "Pre-fall / recovery" if pre<0 and post>0 else "Persistent rise" if pre>0 and post>0 else "Persistent fall" if pre<0 and post<0 else "Flat / mixed"
+            patterns.append({"Window hours":window,"Basis":basis,"Before":pre,"After":post,"Observed behavior":label})
+    st.markdown("#### Pattern by research window")
+    st.dataframe(pd.DataFrame(patterns).round(3),hide_index=True)
+    st.caption("Descriptive direction labels, not causal estimates. BTC-aligned entry backtests are not yet implemented.")
     return narrative
 
 def historical_report(history,scope,search,selected_date=None):
