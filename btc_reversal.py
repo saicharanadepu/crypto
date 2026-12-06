@@ -240,6 +240,25 @@ def spot_quote(asset):
         pass
     return None
 
+def paper_history_stats(records, sid, direction, timeframe):
+    """Lifetime retained forward-paper fills for one configuration, side and timeframe."""
+    unique = {}
+    for row in records:
+        if (row.get("mode") == "Forward paper" and row.get("filled") is True
+                and row.get("side") == direction and row.get("timeframe") == timeframe
+                and str(row.get("strategy", "")).split(" ", 1)[0] == sid):
+            unique[row.get("setup_id") or ("legacy", len(unique))] = row
+    trades = list(unique.values())
+    passed = sum(t.get("status") == "TP2" for t in trades)
+    failed = sum(t.get("status") == "SL" for t in trades)
+    opened = sum(t.get("status") == "PENDING" for t in trades)
+    other = len(trades) - passed - failed - opened
+    rate = f"{100*passed/(passed+failed):.1f}%" if passed+failed else "—"
+    return (f'<div class="history-strip" title="Retained forward paper history; selected timeframe and side. Pass = TP2, fail = SL.">'
+            f'<span>Executed <b>{len(trades)}</b></span><span>Pass <b style="color:#34d399">{passed}</b></span>'
+            f'<span>Fail <b style="color:#fb7185">{failed}</b></span><span>Open <b>{opened}</b></span>'
+            f'<span>Win <b>{rate}</b></span>' + (f'<span>Other <b>{other}</b></span>' if other else '') + '</div>')
+
 def paper_pnl_meter(trade, quote, direction):
     """Gross mark-to-market return; no simulated quotes or execution changes."""
     try:
@@ -341,11 +360,11 @@ def render(daily, current_price=None, asset="BTC"):
                     stamp=pd.to_datetime(x.get("filled_at"),unit="s",utc=True).tz_convert("America/Chicago")
                     meta=f'OPEN PAPER TRADE · {stamp:%m/%d %H:%M %Z} · {x.get("htf_alignment","Not classified")} · v{x.get("version","Unknown")}'
                     if extra: meta+=f" · {extra} additional legacy open trade(s) in Performance"
-                    tiles.append(f'<div class="auto-trade"><b>{escape(str(x["strategy"]))}</b><small>{escape(meta)}</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(x[key]):,.2f}</b></span>' for label,key in (("ENTRY","entry"),("SL","stop"),("TARGET","tp2_price")))+'</div>'+paper_pnl_meter(x, quote, direction)+'</div>')
+                    tiles.append(f'<div class="auto-trade"><b>{escape(str(x["strategy"]))}</b><small>{escape(meta)}</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(x[key]):,.2f}</b></span>' for label,key in (("ENTRY","entry"),("SL","stop"),("TARGET","tp2_price")))+'</div>'+paper_pnl_meter(x, quote, direction)+paper_history_stats(records, sid, direction, selected)+'</div>')
                 for m,c in ready:
                     c=dict(c)
                     c["TP2"]=cost_target(float(c["Reference entry"]),float(c["Stop"]),1 if direction=="Long" else -1) or float("nan")
-                    tiles.append(f'<div class="auto-trade"><b>{escape(m)}</b><small>{escape(str(c.get("Strategy ID",strategy_id(m))))} · Reference signal</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(c[key]):,.2f}</b></span>' for label,key in (("ENTRY","Reference entry"),("SL","Stop"),("TP · net 2R est.","TP2")))+'</div></div>')
+                    tiles.append(f'<div class="auto-trade"><b>{escape(m)}</b><small>{escape(str(c.get("Strategy ID",strategy_id(m))))} · Reference signal</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(c[key]):,.2f}</b></span>' for label,key in (("ENTRY","Reference entry"),("SL","Stop"),("TP · net 2R est.","TP2")))+'</div>'+paper_history_stats(records, strategy_id(m), direction, selected)+'</div>')
                 details=''.join(f'<div class="auto-detail"><span>{escape(m)}</span><b>{escape(str(c["Stage"]))}</b></div>' for m,c in zip(MODELS,candidates))
                 panels.append(f'<section class="auto-panel" style="--accent:{accent}"><header><b>{direction.upper()} INTELLIGENCE</b><span class="auto-pulse"></span></header><div class="auto-summary"><strong>{len(confirmed_ids)}/{len(registered)}</strong><span>Confirmed strategies</span></div><div class="auto-track"><i style="width:{100*len(confirmed_ids)/max(1,len(registered)):.1f}%"></i></div>'+(''.join(tiles) if tiles else '<p>Monitoring · no confirmed reference entry</p>')+'</section>')
             st.html("""<style>
@@ -359,6 +378,7 @@ def render(daily, current_price=None, asset="BTC"):
             .auto-track{height:5px;background:#294456;border-radius:6px;overflow:hidden}.auto-track i{display:block;height:100%;background:repeating-linear-gradient(120deg,var(--accent) 0 12px,#294456 12px 17px);background-size:34px 100%;animation:auto-flow 1.5s linear infinite}
             @keyframes auto-flow{to{background-position:34px 0}}
             .auto-trade{border:1px solid #294456;border-radius:8px;padding:12px;margin:10px 0}.auto-trade small{display:block}.auto-levels{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}.auto-levels b{color:var(--accent)}
+            .history-strip{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:7px;padding-top:6px;border-top:1px solid #294456;font-size:10px;color:#a6bacc}.history-strip b{color:#dce9f4;font-weight:600}
             .pnl-row{display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-top:7px;color:#a6bacc}.pnl-track{height:4px;position:relative;background:linear-gradient(90deg,#54303c 50%,#20483f 50%);border-radius:4px;margin:5px 0}.pnl-track:after{content:"";position:absolute;left:50%;height:8px;top:-2px;border-left:1px solid #a6bacc}.pnl-fill{position:absolute;height:4px;border-radius:4px;background:repeating-linear-gradient(120deg,var(--pnl) 0 6px,#ffffff55 6px 9px);background-size:18px 100%;animation:auto-flow 1.5s linear infinite}.pnl-dot{position:absolute;top:-2px;width:8px;height:8px;border-radius:50%;transform:translateX(-50%);background:var(--pnl);box-shadow:0 0 5px var(--pnl)}.pnl-labels{display:flex;justify-content:space-between;font-size:9px;color:#a6bacc}@media(prefers-reduced-motion:reduce){.pnl-fill{animation:none}}
             .auto-panel details{margin-top:8px}.auto-detail{padding:4px 0;border-bottom:1px solid #294456}.auto-panel p{margin:8px 0;color:#a6bacc}
             @media(max-width:650px){.auto-grid{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.auto-pulse,.auto-track i{animation:none}}
