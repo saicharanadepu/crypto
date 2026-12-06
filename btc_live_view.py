@@ -1,6 +1,6 @@
 import json,time
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 import streamlit as st
 import math
 from html import escape
@@ -148,10 +148,17 @@ def render():
             if decision.get("missing"): st.warning("Missing evidence: "+", ".join(decision["missing"]))
             if d.get("new_alert"): st.info("New swing alignment state in latest scan.")
         else: st.warning("Technical scenario unavailable.")
-        with st.expander("Detailed source evidence and methodology"):
-            st.caption("BTC dominance falling alone does not confirm altcoin rotation. Historical dominance and altcoin breadth are required.")
-            for name,r in w.items():
-                st.markdown("**"+name.title()+" — "+r["status"]+"**")
-                st.json(r.get("data",r.get("error","Source stale")))
-        st.caption("News not configured. No calibrated probabilities or trade execution.")
+        import streamlit.components.v1 as components
+        panels=[]
+        for name,r in sorted(w.items()):
+            status=r.get("status","unavailable")
+            color="#2dd4bf" if status=="ok" else "#f59e0b" if status=="stale" else "#94a3b8"
+            payload=r.get("data",{})
+            stamp=payload.get("source_time",payload.get("candle_end"))
+            freshness=datetime.fromtimestamp(stamp,timezone.utc).strftime("%Y-%m-%d %H:%M UTC") if isinstance(stamp,(int,float)) and math.isfinite(stamp) and 0<stamp<4102444800 else "Timestamp unavailable"
+            details=escape(json.dumps(r.get("data",r.get("error","Source unavailable")),indent=2,default=str))
+            panels.append(f'<details style="--c:{color}"><summary><i></i><b>{escape(name.title())}</b><span>{escape(status.upper())}</span></summary><small>{escape(freshness)}</small><pre>{details}</pre></details>')
+        components.html("""<style>
+        *{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e2e8f0;font:14px system-ui}main{padding:18px}h3{margin:0 0 12px;font-size:17px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}details{background:#172235;border:1px solid var(--c);border-radius:12px;padding:12px}summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap}summary span{color:var(--c);font-size:10px;margin-left:auto}i{width:8px;height:8px;background:var(--c);border-radius:50%;animation:pulse 2s infinite}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}small{display:block;color:#94a3b8;margin-top:12px}.foot{margin-top:14px;padding:12px;border-radius:10px;background:#172235;color:#cbd5e1;font-size:12px}@keyframes pulse{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+        </style><main><h3>SOURCE INTELLIGENCE &amp; SYSTEM HEALTH</h3><div class="grid">"""+''.join(panels)+'</div><div class="foot"><b>Research safeguards</b><br>BTC dominance alone does not establish altcoin rotation. News is not configured in this engine. No calibrated probabilities or automatic trade execution.</div></main>',height=280,scrolling=True)
     except (ValueError,KeyError,TypeError) as e: st.warning("Invalid research snapshot: "+str(e))
