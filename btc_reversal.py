@@ -79,7 +79,7 @@ def detect(d,side):
 
 def render_signal_cards(rows, selected, readiness, current_price=None):
     css = """<style>
-    .v8-tf{display:inline-block;padding:4px 10px;border:1px solid #67e8f9;border-radius:7px;background:#12384b;color:#67e8f9;font-weight:750;box-shadow:0 0 10px #22d3ee55;font-size:13px}.v8-tfbar{display:flex;align-items:center;gap:8px;margin:8px 0 12px;color:#b4c8da}.v8-unified{border:0;border-radius:0;background:#0a1c2c;padding:4px;color:#e2edf9}.v8-unified .v8-shared{border:0;border-bottom:1px solid #31516a;border-radius:0;padding:2px 4px 4px;margin:0}.v8-unified .v8-card{border:0;border-radius:0;padding:6px;background:transparent}.v8-unified .v8-card+ .v8-card{border-left:1px solid #31516a}.v8-unified .v8-center{margin:3px 0}.v8-unified .v8-radar{width:48px;height:48px}.v8-unified .v8-steps{margin:4px 0}.v8-unified .v8-card p{margin:4px 0}.v8-unified .v8-card details{margin-top:6px}@media(max-width:750px){.v8-unified .v8-card+ .v8-card{border-left:0;border-top:1px solid #31516a}}.v8-signals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;font-family:system-ui;color:#e2edf9}
+    .v8-tf{display:inline-block;padding:4px 10px;border:1px solid #67e8f9;border-radius:7px;background:#12384b;color:#67e8f9;font-weight:750;box-shadow:0 0 10px #22d3ee55;font-size:13px}.v8-tfbar{display:flex;align-items:center;gap:8px;margin:8px 0 12px;color:#b4c8da}.v8-unified{border:0;border-radius:0;background:#0a1c2c;padding:4px;color:#e2edf9}.v8-unified .v8-shared{display:block;border:0;border-bottom:1px solid #31516a;border-radius:0;padding:2px 4px 4px;margin:0}.v8-unified .v8-card{border:0;border-radius:0;padding:6px;background:transparent}.v8-unified .v8-card+ .v8-card{border-left:1px solid #31516a}.v8-unified .v8-center{margin:3px 0}.v8-unified .v8-radar{width:48px;height:48px}.v8-unified .v8-steps{margin:4px 0}.v8-unified .v8-card p{margin:4px 0}.v8-unified .v8-card details{margin-top:6px}@media(max-width:750px){.v8-unified .v8-card+ .v8-card{border-left:0;border-top:1px solid #31516a}}.v8-signals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;font-family:system-ui;color:#e2edf9}
     .v8-card{border:1px solid var(--c);border-radius:14px;padding:16px;background:radial-gradient(ellipse at top right,color-mix(in srgb,var(--c) 12%,transparent),transparent 65%),#0a1c2c;min-width:0}
     .v8-head,.v8-center{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.v8-head{color:var(--c);font-weight:700}.v8-center{margin:18px 0}.v8-price{font-size:26px;font-weight:750;color:var(--c)}.v8-card small{color:#b4c8da}.v8-status{color:#fbbf24;font-size:12px}
     .v8-radar{position:relative;width:96px;height:96px;border-radius:50%;overflow:hidden;background:repeating-radial-gradient(circle,transparent 0 13px,#31516a66 14px 15px);border:1px solid #31516a}.v8-radar:before{content:"";position:absolute;inset:0;background:conic-gradient(transparent 65%,color-mix(in srgb,var(--c) 45%,transparent));animation:v8spin 5s linear infinite}.v8-radar svg,.v8-radar b{position:absolute;inset:0;width:100%;height:100%}.v8-radar b{display:grid;place-items:center;color:var(--c);font-size:22px}
@@ -125,7 +125,7 @@ def render_signal_cards(rows, selected, readiness, current_price=None):
         levels="".join(f'<div><small>{label}</small><b style="color:{color}">{format(plan[key],",.2f") if plan else "Pending"}</b></div>' for label,key,color in (("Entry · USD","Reference entry","#67e8f9"),("SL · USD","Stop","#fb7185"),("TP1 · USD","TP1","#34d399"),("TP2 · USD","TP2","#34d399"),("TP3 · USD","TP3","#34d399")))
         summaries.append(f'<div class="v8-summary"><b style="color:{accent}">{name}</b><div class="v8-trade">{levels}</div></div>')
     summary_html="".join(summaries) or '<small>No confirmed entry · monitoring structure</small>'
-    header=f'<div class="v8-shared"><div><small>CURRENT BTC · SPOT</small><strong>{current_text}</strong></div><div class="v8-summary-grid">{summary_html}</div></div>'
+    header=f'<div class="v8-shared"><div class="v8-summary-grid">{summary_html}</div></div>'
     st.html(css+'<section class="v8-unified">'+header+'<div class="v8-signals">'+''.join(cards)+'</div></section>')
     with st.expander("Signal methodology and data source"):
         st.caption("Bitstamp BTCUSD spot reference. Causal closed-candle structure proxies, not validated SMC or executable futures quotes.")
@@ -133,12 +133,13 @@ def render_signal_cards(rows, selected, readiness, current_price=None):
 
 def render(daily, current_price=None):
     with st.container(border=True,key="reversal_unified_frame"):
-        st.markdown("**BTC Reversal & Entry Intelligence**")
+        title_col, selector_col = st.columns([2,3],vertical_alignment="center")
+        title_col.markdown("**BTC Reversal & Entry Intelligence**")
         try:
             frames={name:candles(step) for name,step in [("4H",14400),("1H",3600),("15M",900)]}
         except Exception as e:
             st.warning("Intraday data unavailable: "+str(e)); return
-        with st.container(key="reversal_timeframe_selector"):
+        with selector_col, st.container(key="reversal_timeframe_selector"):
             selected=st.segmented_control("Inspect timeframe",["4H","1H","15M","5M","1M"],default="4H",label_visibility="collapsed",key="reversal_chart_frame_v9") or "4H"
             # Native widget state is authoritative; JS only decorates matching buttons.
             import streamlit.components.v1 as components
