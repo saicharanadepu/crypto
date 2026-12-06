@@ -43,7 +43,7 @@ def event_prices(symbol,event):
     if raw is None:
         raise ValueError(f"No historical candles for {symbol}. "+"; ".join(errors)+". Check exact token identity and exchange listing; no substitute prices used.")
     d=pd.DataFrame(raw)
-    return pd.DataFrame({"Time":pd.to_datetime(d[6],unit="ms",utc=True),"Close":pd.to_numeric(d[4]),"Volume":pd.to_numeric(d[7])})
+    return pd.DataFrame({"Time":pd.to_datetime(d[6],unit="ms",utc=True),"timestamp":pd.to_numeric(d[0])//1000,"open":pd.to_numeric(d[1]),"high":pd.to_numeric(d[2]),"low":pd.to_numeric(d[3]),"close":pd.to_numeric(d[4]),"volume":pd.to_numeric(d[5]),"Close":pd.to_numeric(d[4]),"Volume":pd.to_numeric(d[7])})
 def event_study(symbol,event):
     t=pd.Timestamp(event)
     a=event_prices(symbol,t.isoformat())
@@ -218,7 +218,16 @@ def explain_impact(study,event,prices):
             label="Incomplete" if pre is None or post is None else "Pre-rise / post-fall" if pre>0 and post<0 else "Pre-fall / recovery" if pre<0 and post>0 else "Persistent rise" if pre>0 and post>0 else "Persistent fall" if pre<0 and post<0 else "Flat / mixed"
             patterns.append({"Window hours":window,"Basis":basis,"Before":pre,"After":post,"Observed behavior":label})
     st.markdown("#### Pattern by research window")
-    st.dataframe(pd.DataFrame(patterns).round(3),hide_index=True)
+    pattern_df=pd.DataFrame(patterns)
+    counts=pattern_df[pattern_df.Basis=="Coin only"]["Observed behavior"].value_counts().rename_axis("Pattern").reset_index(name="Windows")
+    left,right=st.columns(2)
+    with left:
+        st.altair_chart(alt.Chart(counts).mark_arc(innerRadius=45).encode(theta="Windows:Q",color="Pattern:N",tooltip=["Pattern","Windows"]).properties(title="Pattern distribution across windows"),use_container_width=True)
+    with right:
+        st.metric("Completed windows",int((pattern_df[pattern_df.Basis=="Coin only"]["Observed behavior"]!="Incomplete").sum()))
+        st.caption("Overlapping windows are not independent trades.")
+        st.dataframe(counts,hide_index=True)
+    st.dataframe(pattern_df.round(3),hide_index=True)
     st.caption("Descriptive direction labels, not causal estimates. BTC-aligned entry backtests are not yet implemented.")
     return narrative
 
@@ -274,4 +283,55 @@ def historical_report(history,scope,search,selected_date=None):
             st.download_button("Export hourly event records",p.to_csv(index=False),"unlock_event_hourly.csv",key="unlock_history_export")
         st.download_button("Export event impact report",study.to_csv(index=False),"unlock_event_report.csv",key="unlock_impact_export")
         st.caption("Incomplete future windows remain blank. Single-event simulations are exploratory, not strategy validation.")
+        with st.expander("Independent SMC model experiment — all 18 models"):
+            st.caption("Hourly closed candles, event ±7 days, next-open paper entry, fixed 2R, stop-first on ambiguous bars. Separate from pure unlock research.")
+            if st.button("Run SMC historical experiment",key="unlock_smc_run"):
+                try:
+                    smc_event_report(prices,event["Unlock UTC"])
+                except Exception as exc: st.warning("SMC experiment unavailable: "+str(exc))
     except Exception as e: st.warning("Historical candle data unavailable: "+str(e))
+
+def smc_event_report(prices,event):
+    from btc_reversal import MODELS,detect
+    import altair as alt
+    d=prices[prices.Time<=pd.Timestamp.now(tz="UTC")].sort_values("timestamp").reset_index(drop=True)
+    t=int(pd.Timestamp(event).timestamp())
+    rows=[]
+    active={}
+    for i in range(99,len(d)):
+        bar=d.iloc[i]; stamp=int(bar.timestamp)
+        if stamp<t-7*86400 or stamp>=t+7*86400: continue
+        for key,trade in list(active.items()):
+            sign=key[1]
+            if trade["Entry"] is None:
+                e=float(bar.open)*(1+sign*.0005)
+                if sign*(e-trade["Stop"])<=0:
+                    del active[key];continue
+                trade["Entry"]=e;trade["Risk"]=abs(e-trade["Stop"]);trade["Target"]=e+sign*2*trade["Risk"]
+            e=trade["Entry"]; stop=trade["Stop"]; target=trade["Target"]
+            hit_stop=bar.low<=stop if sign==1 else bar.high>=stop
+            hit_target=bar.high>=target if sign==1 else bar.low<=target
+            if hit_stop or hit_target:
+                x=(min(stop,bar.open) if sign==1 else max(stop,bar.open)) if hit_stop else target
+                x*=1-sign*.0005
+                rows.append({**trade,"Outcome":"SL" if hit_stop else "TP2","Net R":(sign*(x-e)-.001*(e+x))/trade["Risk"]})
+                del active[key]
+        window=d.iloc[max(0,i-499):i+1].reset_index(drop=True)
+        for model in MODELS:
+            for side in (1,-1):
+                key=(model,side)
+                if key in active: continue
+                out=detect(window,side,model)
+                if "Reference entry" not in out: continue
+                signal=pd.to_datetime(out.get("Signal UTC"),utc=True,errors="coerce")
+                if pd.isna(signal) or int(signal.timestamp())!=stamp: continue
+                active[key]={"Model":model,"Side":"BUY" if side==1 else "SHORT","Entry":None,"Stop":float(out["Stop"]),"Signal":signal}
+    st.metric("Unresolved setups",len(active))
+    if not rows:
+        st.info("No resolved trades in this event window.");return
+    trades=pd.DataFrame(rows)
+    rank=trades.groupby(["Model","Side"],as_index=False).agg(Closed=("Net R","size"),Net_R=("Net R","sum"),Expectancy=("Net R","mean"),Win_rate=("Outcome",lambda x:100*(x=="TP2").mean()))
+    st.dataframe(rank.sort_values("Net_R",ascending=False).round(3),hide_index=True)
+    counts=trades.Outcome.value_counts().rename_axis("Outcome").reset_index(name="Trades")
+    st.altair_chart(alt.Chart(counts).mark_arc(innerRadius=45).encode(theta="Trades:Q",color="Outcome:N",tooltip=["Outcome","Trades"]),use_container_width=True)
+    st.caption("Single-event exploratory results; unresolved trades excluded from rankings. No funding or liquidation. Not a validated best strategy.")
