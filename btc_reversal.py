@@ -2,6 +2,7 @@
 import pandas as pd
 import requests
 import time
+from html import escape
 import streamlit as st
 
 @st.cache_data(ttl=300,show_spinner=False)
@@ -75,6 +76,42 @@ def detect(d,side):
             out.update({"Reference entry":side*entry,"Stop":side*state["stop"],"TP1":side*(entry+risk),"TP2":side*(entry+2*risk),"TP3":side*(entry+3*risk),"Signal UTC":str(pd.to_datetime(q.timestamp.iloc[state["entry_i"]],unit="s",utc=True))})
     return out
 
+
+def render_signal_cards(rows, selected, readiness):
+    css = """<style>
+    .v8-signals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;font-family:system-ui;color:#e2edf9}
+    .v8-card{border:1px solid var(--c);border-radius:14px;padding:16px;background:radial-gradient(ellipse at top right,color-mix(in srgb,var(--c) 12%,transparent),transparent 65%),#0a1c2c;min-width:0}
+    .v8-head,.v8-center{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.v8-head{color:var(--c);font-weight:700}.v8-center{margin:18px 0}.v8-price{font-size:26px;font-weight:750;color:var(--c)}.v8-card small{color:#b4c8da}.v8-status{color:#fbbf24;font-size:12px}
+    .v8-radar{position:relative;width:96px;height:96px;border-radius:50%;overflow:hidden;background:repeating-radial-gradient(circle,transparent 0 13px,#31516a66 14px 15px);border:1px solid #31516a}.v8-radar:before{content:"";position:absolute;inset:0;background:conic-gradient(transparent 65%,color-mix(in srgb,var(--c) 45%,transparent));animation:v8spin 5s linear infinite}.v8-radar svg,.v8-radar b{position:absolute;inset:0;width:100%;height:100%}.v8-radar b{display:grid;place-items:center;color:var(--c);font-size:22px}
+    .v8-steps{display:flex;gap:4px;margin:14px 0}.v8-step{flex:1;text-align:center;font-size:12px;color:#b4c8da}.v8-dot{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid #39536b;background:#10283b;margin:0 auto 7px}.v8-done .v8-dot{background:var(--c);color:#061421;box-shadow:0 0 10px var(--c)}.v8-next .v8-dot{border-color:#fbbf24;color:#fbbf24;animation:v8pulse 2s infinite}.v8-bar{height:5px;background:#263c50;border-radius:6px;overflow:hidden}.v8-fill{height:100%;background:repeating-linear-gradient(110deg,var(--c) 0 12px,#ffffff66 12px 16px,var(--c) 16px 25px);background-size:50px 100%;animation:v8flow 2s linear infinite}.v8-card details{margin-top:14px;color:#b4c8da}.v8-card summary{cursor:pointer;color:#67e8f9}.v8-evidence{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.v8-evidence div{overflow-wrap:anywhere}.v8-evidence b{display:block;color:#e2edf9;font-size:13px}
+    @keyframes v8spin{to{transform:rotate(360deg)}}@keyframes v8pulse{50%{opacity:.5;box-shadow:0 0 10px currentColor}}@keyframes v8flow{to{background-position:50px 0}}@media(max-width:750px){.v8-signals{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.v8-card *,.v8-radar:before{animation:none!important}}
+    </style>"""
+    cards=[]
+    for r in rows:
+        if r["Timeframe"] != selected: continue
+        direction=r["Direction"]
+        color="#34d399" if direction=="Long" else "#fb7185"
+        n={"WAIT":0,"SWEEP":1,"CHOCH":2,"BOS":3,"RETEST":4}.get(r["Stage"],0)
+        ready=readiness.get(direction,False)
+        if n==4 and ready: n=5
+        price=r.get("Sweep price")
+        price_text=format(price,",.2f") if price is not None else "Unavailable"
+        steps=[]
+        for i,label in enumerate(("Sweep","CHoCH","BOS","Retest","Entry")):
+            cls="v8-done" if i<n else "v8-next" if i==n else ""
+            mark="✓" if i<n else "◷" if i==n else "·"
+            steps.append(f'<div class="v8-step {cls}"><div class="v8-dot">{mark}</div>{label}</div>')
+        evidence=[]
+        for key,value in r.items():
+            if key in ("Timeframe","Direction","Stage"): continue
+            evidence.append(f'<div><small>{escape(key)}</small><b>{escape(str(value))}</b></div>')
+        next_text=("Liquidity sweep","CHoCH proxy","BOS proxy","OB + FVG retest with volume","Multi-timeframe alignment","Research candidate")[n]
+        status="CANDIDATE" if ready else "WAIT"
+        title="BULLISH SETUP" if direction=="Long" else "BEARISH SETUP"
+        cards.append(f'<article class="v8-card" style="--c:{color}"><div class="v8-head"><span>{title}</span><span class="v8-status">{status}</span></div><div class="v8-center"><div><small>LIQUIDITY SWEEP · {selected}</small><div class="v8-price">{price_text}</div><small>Closed-candle structure</small></div><div class="v8-radar"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" fill="none" stroke="{color}" stroke-width="4" stroke-dasharray="{n*54} 270" transform="rotate(-90 50 50)"/></svg><b>{n}/5</b></div></div><div class="v8-steps">{"".join(steps)}</div><div class="v8-bar"><div class="v8-fill" style="width:{n*20}%"></div></div><p>{next_text}</p><details><summary>Inspect signal evidence</summary><div class="v8-evidence">{"".join(evidence) or "No active setup"}</div></details></article>')
+    st.html(css+'<div class="v8-signals">'+''.join(cards)+'</div>')
+    st.caption("Animation is decorative; progress reflects detected stages, not probability or live tick activity.")
+
 def render(daily):
     st.subheader("BTC Reversal & Entry Intelligence")
     st.caption("Bitstamp BTCUSD spot reference. Causal closed-candle structure proxies, not validated SMC or executable futures quotes.")
@@ -85,6 +122,7 @@ def render(daily):
     latest_price = float(frames["15M"].close.iloc[-1])
     st.metric("Latest closed 15M BTCUSD", f"${latest_price:,.2f}")
     rows=[]
+    readiness={}
     for side in (1,-1):
         results={name:detect(frame,side) for name,frame in frames.items()}
         for name,r in results.items():
@@ -92,11 +130,10 @@ def render(daily):
         a,b,c=[results[k] for k in ("4H","1H","15M")]
         bias=(daily.close.iloc[-1]>daily.close.rolling(20).mean().iloc[-1]) if side==1 else (daily.close.iloc[-1]<daily.close.rolling(20).mean().iloc[-1])
         ready=bias and a["Stage"] in ("BOS","RETEST") and b["Stage"] in ("BOS","RETEST") and c["Stage"]=="RETEST" and "Reference entry" in c
-        st.write("**"+a["Direction"]+":** "+("Research candidate" if ready else "WAIT — confirmation incomplete"))
+        readiness[a["Direction"]]=ready
         if ready: st.json({k:v for k,v in c.items() if k in ("Reference entry","Stop","TP1","TP2","TP3","Signal UTC")})
-    table=pd.DataFrame(rows)
-    st.dataframe(table,hide_index=True,use_container_width=True)
-    selected=st.selectbox("Inspect timeframe",list(frames),key="reversal_chart_frame")
+    selected=st.segmented_control("Inspect timeframe",list(frames),default="4H",key="reversal_chart_frame_v8") or "4H"
+    render_signal_cards(rows,selected,readiness)
     try:
         import plotly.graph_objects as go
         f=frames[selected].tail(160)
