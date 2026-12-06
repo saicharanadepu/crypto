@@ -29,25 +29,81 @@ def analyze(d):
             return b[1]+slope*(len(d)-1-b[0]),slope,[(a[0],a[1]),(len(d)-1,b[1]+slope*(len(d)-1-b[0]))]
         top,ts,tl=project(highs); bot,bs,bl=project(lows)
         side=1 if prev<=top-ts and c>top else -1 if prev>=bot-bs and c<bot else 0
-        add("Trendline",{},side,"Close crossing projected confirmed pivots; retest not required in prototype",[tl,bl])
+        add("Trendline",{},side,"Close crossing projected confirmed pivots; breakout candidate, not retest confirmation",[tl,bl])
         vol=float(d.volume.iloc[-1]/max(d.volume.iloc[-21:-1].mean(),1e-12))
         add("Triangle compression",{},side if ts<0<bs and top>bot and vol>=1.2 else 0,"Converging pivot lines; breakout RVOL >= 1.2",[tl,bl])
         a,b=sorted([highs[-1],lows[-1]])
         delta=b[1]-a[1]; fib={str(k):b[1]-delta*k for k in (.382,.5,.618,.786)}
         level=fib["0.618"]; side=1 if delta>0 and l[-1]<=level<c and c>prev else -1 if delta<0 and h[-1]>=level>c and c<prev else 0
         add("Fibonacci",fib,side,"Confirmed swing 0.618 rejection")
+    # Confirmed alternating pivots, collapsing consecutive same-side extremes.
+    swings=[]
+    for p in piv:
+        if swings and p[2]==swings[-1][2]:
+            if p[2]*p[1]>p[2]*swings[-1][1]: swings[-1]=p
+        else: swings.append(p)
+    n=len(d)-1
+    def reject(level):
+        return 1 if prev>=level and l[-1]<=level<c and c>prev else -1 if prev<=level and h[-1]>=level>c and c<prev else 0
+    def cross(level):
+        return 1 if prev<=level<c else -1 if prev>=level>c else 0
     hist=d.iloc[-121:-1]
     bins=np.linspace(hist.low.min(),hist.high.max(),25)
     if bins[-1]>bins[0]:
         weights,_=np.histogram((hist.high+hist.low+hist.close)/3,bins=bins,weights=hist.volume)
-        poc=float((bins[weights.argmax()]+bins[weights.argmax()+1])/2)
-        add("Volume profile proxy",{"POC proxy":poc},0,"Candle typical-price volume approximation; not trade-level volume profile")
-    prior=d.iloc[-25:-1]; hi=float(prior.high.max()); lo=float(prior.low.min())
-    add("Daily range",{"Prior 24 bars high":hi,"Prior 24 bars low":lo},1 if prev<=hi<c else -1 if prev>=lo>c else 0,"Prior 24-bar breakout; equals one day only on 1H")
+        k=int(weights.argmax()); left=right=k
+        while weights[left:right+1].sum()<.7*weights.sum() and (left>0 or right<len(weights)-1):
+            if right==len(weights)-1 or (left>0 and weights[left-1]>=weights[right+1]): left-=1
+            else: right+=1
+        poc=float((bins[k]+bins[k+1])/2); val=float(bins[left]); vah=float(bins[right+1])
+        add("Volume profile proxy",{"POC":poc,"VAL":val,"VAH":vah},reject(val) if reject(val)==1 else -1 if reject(vah)==-1 else 0,"Approximate 70% candle-volume value area; boundary rejection")
+    if len(swings)>=3:
+        A,B,C=swings[-3:]
+        midx=(B[0]+C[0])/2; midy=(B[1]+C[1])/2
+        slope=(midy-A[1])/(midx-A[0])
+        median=A[1]+slope*(n-A[0])
+        offsets=[B[1]-(A[1]+slope*(B[0]-A[0])),C[1]-(A[1]+slope*(C[0]-A[0]))]
+        lower=median+min(offsets); upper=median+max(offsets)
+        lines=[[(A[0],A[1]),(n,median)],[(B[0],B[1]),(n,median+offsets[0])],[(C[0],C[1]),(n,median+offsets[1])]]
+        add("Pitchfork",{},1 if slope>0 and reject(lower)==1 else -1 if slope<0 and reject(upper)==-1 else 0,"Andrews three-pivot median and parallel boundary rejection",lines)
+        A,B=swings[-2:]; unit=abs(B[1]-A[1])/max(1,B[0]-A[0])
+        lines=[[(A[0],A[1]),(n,A[1]+B[2]*unit*k*(n-A[0]))] for k in (.5,1,2)]
+        levels={f"Box {k:g}":A[1]+(B[1]-A[1])*k for k in (.25,.5,.75,1)}
+        add("Gann Box & Fan",levels,reject(levels["Box 0.5"]),"Swing-calibrated price per bar fan; not screen-angle Gann",lines)
+        A,B,C=swings[-3:]
+        side=0; label="No confirmed classical pattern"
+        if abs(A[1]-C[1])<=max(atr,abs(A[1])*.005):
+            side=cross(B[1])
+            if side!=-A[2]: side=0
+            label="Double bottom" if A[2]==-1 else "Double top"
+        pattern=[(p[0],p[1]) for p in (A,B,C)]
+        neck=B[1]
+        if len(swings)>=5:
+            P,Q,R,S,T=swings[-5:]
+            if P[2]==R[2]==T[2] and R[2]*(R[1]-max(P[1],T[1]) if R[2]==1 else R[1]-min(P[1],T[1]))>atr and abs(P[1]-T[1])<=2*atr:
+                ns=(S[1]-Q[1])/(S[0]-Q[0]); neck=S[1]+ns*(n-S[0])
+                side=-R[2] if (-R[2])*(c-neck)>0 and (-R[2])*(prev-(neck-ns))<=0 else 0
+                label="Head and shoulders" if R[2]==1 else "Inverse head and shoulders"
+                pattern=[(p[0],p[1]) for p in (P,Q,R,S,T)]
+        add("Classical patterns",{"Neckline":neck} if label!="No confirmed classical pattern" else {},side,label+"; neckline close crossing",[pattern] if label!="No confirmed classical pattern" else [])
+    if len(swings)>=6:
+        w=swings[-6:]; sign=w[1][2]; p=[sign*x[1] for x in w]
+        valid=p[2]>p[0] and p[3]>p[1] and p[4]>p[1] and p[5]>p[3] and (p[3]-p[2])>=min(p[1]-p[0],p[5]-p[4])
+        add("Elliott Wave",{"Wave 4 invalidation":w[4][1]} if valid else {},-sign if valid and cross(w[4][1])==-sign else 0,"Rule-based five-wave candidate; reversal only on wave 4 break" if valid else "No valid five-wave candidate", [[(x[0],x[1]) for x in w]] if valid else [])
+    dates=pd.to_datetime(d.timestamp,unit="s",utc=True)
+    day=dates.iloc[-1].normalize()
+    prior=d.loc[(dates>=day-pd.Timedelta(days=1)) & (dates<day)]
+    if len(prior) and (dates.diff().median()<=pd.Timedelta(days=1)):
+        hi=float(prior.high.max()); lo=float(prior.low.min())
+        add("Daily range",{"Previous UTC day high":hi,"Previous UTC day low":lo},cross(hi) if cross(hi)==1 else -1 if cross(lo)==-1 else 0,"Previous UTC day range breakout")
     for name in NAMES:
-        if name not in out: add(name,{},0,"Not implemented; no signal")
+        if name not in out: add(name,{},0,"Insufficient structure for setup")
+    add("SMC liquidity",{},0,"Monitoring liquidity sweep, CHoCH, BOS and retest")
     for direction in (1,-1):
         x=detect(d,direction)
+        if x.get("Stage")!="WAIT":
+            out["SMC liquidity"]["reason"] += " · "+x["Direction"]+" "+x["Stage"]
+            if "Sweep price" in x: out["SMC liquidity"]["levels"][x["Direction"]+" sweep"]=x["Sweep price"]
         if x.get("Stage")=="RETEST" and "Reference entry" in x:
             out["SMC liquidity"]={"levels":{},"side":direction,"reason":"Single-timeframe retest; not multi-timeframe confirmation","lines":[],"entry":x["Reference entry"],"stop":x["Stop"],"target":x["TP2"]}
             break
