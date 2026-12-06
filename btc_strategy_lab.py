@@ -61,7 +61,19 @@ def render():
     tf=st.segmented_control("Research timeframe",list(steps),default="1H",key="multi_strategy_tf") or "1H"
     def load(t):
         try:
-            frame=candles(steps[t])
+            if t=="1W":
+                daily=candles(86400).copy()
+                daily.index=pd.to_datetime(daily.timestamp,unit="s",utc=True)
+                grouped=daily.resample("W-MON",label="left",closed="left")
+                frame=grouped.agg({"open":"first","high":"max","low":"min","close":"last","volume":"sum"})
+                frame=frame.loc[grouped.close.count()==7].dropna()
+                frame=frame.loc[frame.index+pd.Timedelta(days=7)<=pd.Timestamp.now(tz="UTC")]
+                frame["timestamp"]=frame.index.astype("int64")//10**9
+                frame=frame.reset_index(drop=True)
+                if len(frame)<50 or not frame.timestamp.diff().dropna().eq(604800).all():
+                    raise ValueError("Insufficient contiguous completed weekly candles")
+            else:
+                frame=candles(steps[t])
             return frame,analyze(frame),None
         except Exception as exc:
             return None,None,str(exc)
@@ -80,7 +92,9 @@ def render():
         rows.append(f'<div><b>{t}</b><small style="color:#34d399">LONG {long}</small><small style="color:#fb7185">SHORT {short}</small></div>')
     st.html("""<style>.swing-v10{display:flex;gap:6px;flex-wrap:wrap}.swing-v10>div{flex:1;background:#0b2030;border:1px solid #31516a;border-radius:8px;padding:8px}.swing-v10 small{display:block;margin-top:3px}.strategy-v10{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.strategy-v10 article{border:1px solid var(--accent);border-radius:8px;background:#0b2030;padding:8px;min-height:65px}.strategy-v10 i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:5px}.strategy-v10 .candidate i{animation:strategyPulse 1.8s infinite}@keyframes strategyPulse{50%{box-shadow:0 0 10px var(--accent)}}.strategy-v10 small{display:block;color:#b4c8da;margin-top:5px}@media(max-width:800px){.strategy-v10{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(prefers-reduced-motion:reduce){.strategy-v10 i{animation:none!important}}</style><div class="swing-v10">"""+''.join(rows)+'</div>')
     if results is None:
-        st.warning("Selected timeframe unavailable: "+error);return
+        st.warning("Selected timeframe unavailable: "+error)
+        st.info("Other timeframe results remain available above. Select another timeframe to inspect its strategies.")
+        return
     long=sum(v["side"]==1 for v in results.values());short=sum(v["side"]==-1 for v in results.values())
     available=sum(not v["reason"].startswith("Not implemented") for v in results.values())
     st.caption(f"{tf}: {long} bullish / {short} bearish candidates · {available}/10 engines available (includes context-only engines)")
