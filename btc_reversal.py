@@ -140,8 +140,38 @@ def render(daily, current_price=None):
             st.warning("Intraday data unavailable: "+str(e)); return
         with st.container(key="reversal_timeframe_selector"):
             selected=st.segmented_control("Inspect timeframe",["4H","1H","15M","5M","1M"],default="4H",label_visibility="collapsed",key="reversal_chart_frame_v9") or "4H"
-            active_index=("4H","1H","15M","5M","1M").index(selected)+1
-            st.markdown(f"""<style>.st-key-reversal_timeframe_selector [data-testid="stSegmentedControl"] button:nth-of-type({active_index}), .st-key-reversal_timeframe_selector [data-testid="stSegmentedControl"] button[aria-pressed="true"], .st-key-reversal_timeframe_selector [data-testid="stSegmentedControl"] button[aria-checked="true"] {{background:#12384b!important;color:#67e8f9!important;border-color:#67e8f9!important;box-shadow:inset 0 0 0 1px #67e8f9,0 0 10px #22d3ee55}} .st-key-reversal_timeframe_selector [data-testid="stSegmentedControl"] button:nth-of-type({active_index}) * {{color:#67e8f9!important}}</style>""",unsafe_allow_html=True)
+            # Native widget state is authoritative; JS only decorates matching buttons.
+            import streamlit.components.v1 as components
+            import json
+            components.html("""
+<script>
+(() => {
+  const selected = """ + json.dumps(selected) + """;
+  const doc = window.parent.document;
+  const scope = '.st-key-reversal_timeframe_selector';
+  const apply = () => {
+    const root = doc.querySelector(scope);
+    if (!root) return;
+    root.querySelectorAll('button,[role="radio"]').forEach(el => {
+      const label = el.textContent.trim();
+      if (!['4H','1H','15M','5M','1M'].includes(label)) return;
+      el.classList.toggle('cherry-tf-active', label === selected);
+    });
+  };
+  const id = 'cherry-reversal-tf-style';
+  if (!doc.getElementById(id)) {
+    const style = doc.createElement('style');
+    style.id = id;
+    style.textContent = scope + ' .cherry-tf-active {background:#12384b!important;color:#67e8f9!important;border-color:#67e8f9!important;box-shadow:inset 0 0 0 1px #67e8f9,0 0 8px #22d3ee55!important}' + scope + ' .cherry-tf-active * {color:#67e8f9!important}';
+    doc.head.appendChild(style);
+  }
+  apply();
+  const observer = new MutationObserver(apply);
+  observer.observe(doc.body,{childList:true,subtree:true});
+  window.addEventListener('pagehide',()=>observer.disconnect(),{once:true});
+})();
+</script>""",height=0)
+
         if selected in ("5M","1M"):
             try:
                 frames[selected]=candles(300 if selected=="5M" else 60)
