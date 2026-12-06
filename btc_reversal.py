@@ -23,7 +23,10 @@ def candles(step, asset='BTC'):
     if now-d.timestamp.iloc[-1]>2*step: raise ValueError("Latest closed candle is stale")
     return d
 
-def detect(d,side):
+MODELS=('Strict','Early reversal','Momentum','FVG retest','OB retest','Sequential retest')
+
+def detect(d,side,model='Strict'):
+    if model not in MODELS: raise ValueError('Unknown entry model')
     # Transform bearish prices so the same causal rules apply in both directions.
     q=d.copy()
     if side==-1:
@@ -44,6 +47,9 @@ def detect(d,side):
         if stage=="SWEEP" and c.iloc[i]>state["level"] and c.iloc[i]-o.iloc[i]>.7*atr.iloc[i]:
             state.update(stage="CHOCH",break_i=i,impulse=h.iloc[i],pullback=False)
             state["events"].append(("CHoCH proxy",i))
+            if model=="Early reversal":
+                state.update(stage="RETEST",entry_i=i,entry=c.iloc[i],stop=state["extreme"]-.2*atr.iloc[i])
+                state["events"].append(("Early reversal",i))
         elif stage=="CHOCH":
             if c.iloc[i]<o.iloc[i]: state["pullback"]=True
             if state["pullback"] and c.iloc[i]>state["impulse"] and c.iloc[i]-o.iloc[i]>.7*atr.iloc[i]:
@@ -54,17 +60,31 @@ def detect(d,side):
                 opposite=[j for j in range(max(state["break_i"],i-10),i) if c.iloc[j]<o.iloc[j]]
                 if opposite:
                     j=opposite[-1]; state["ob"]=(l.iloc[j],h.iloc[j])
+                if model=="Momentum" and rv.iloc[i]>=1.2:
+                    state.update(stage="RETEST",entry_i=i,entry=c.iloc[i],stop=state["extreme"]-.2*atr.iloc[i])
+                    state["events"].append(("Momentum",i))
         elif stage=="BOS":
             zones=[state[k] for k in ("ob","fvg") if k in state]
             if zones and c.iloc[i]<min(z[0] for z in zones):
                 state=None; continue
-            if len(zones)==2 and all(l.iloc[i]<=z[1] and h.iloc[i]>=z[0] and c.iloc[i]>z[1] for z in zones) and c.iloc[i]>o.iloc[i] and rv.iloc[i]>=1.2:
+            if model!="Strict" and "fvg" not in state and l.iloc[i]>h.iloc[i-2]:
+                state["fvg"]=(h.iloc[i-2],l.iloc[i])
+                state["fvg_created"]=i
+            rejected={k for k in ("ob","fvg") if k in state and i>state.get(k+"_created",state["bos_i"]) and l.iloc[i]<=state[k][1] and h.iloc[i]>=state[k][0] and c.iloc[i]>state[k][1] and c.iloc[i]>o.iloc[i]}
+            if model=="Sequential retest":
+                seen=state.setdefault("rejected",set())
+                for k in ("ob","fvg"):
+                    if k in state and c.iloc[i]<state[k][0]: seen.discard(k)
+                seen.update(rejected)
+            valid=(model=="Strict" and len(zones)==2 and all(l.iloc[i]<=z[1] and h.iloc[i]>=z[0] and c.iloc[i]>z[1] for z in zones) and c.iloc[i]>o.iloc[i] and rv.iloc[i]>=1.2) or (model=="FVG retest" and "fvg" in rejected) or (model=="OB retest" and "ob" in rejected) or (model=="Sequential retest" and state.get("rejected")=={"ob","fvg"} and bool(rejected) and rv.iloc[i]>=1.2)
+            if valid:
                 state.update(stage="RETEST",entry_i=i,entry=c.iloc[i],stop=state["extreme"]-.2*atr.iloc[i])
-                state["events"].append(("OB + FVG rejection",i))
+                state["events"].append(("OB + FVG rejection" if model=="Strict" else model,i))
         elif stage=="RETEST":
             if i-state["entry_i"]>4 or l.iloc[i]<=state["stop"] or h.iloc[i]>=state["entry"]+2*(state["entry"]-state["stop"]): state=None
     if not state: return {"Direction":"Long" if side==1 else "Short","Stage":"WAIT"}
     out={"Direction":"Long" if side==1 else "Short","Stage":state["stage"],"Sweep price":side*state["extreme"],"Events":", ".join(x[0] for x in state["events"])}
+    out["Model"]=model
     out["Swept level"]=side*state["swept"]
     out["Invalidation"]=side*state["extreme"]
     out["Sweep UTC"]=pd.to_datetime(q.timestamp.iloc[state["start"]],unit="s",utc=True)
@@ -198,10 +218,11 @@ def render(daily, current_price=None, asset="BTC"):
         except Exception as e:
             st.warning(f"{selected} candles unavailable: {e}")
             return
+        model=st.selectbox("Paper entry model",MODELS,key=f"reversal_model_{asset}")
         rows=[]
         readiness={}
         for side in (1,-1):
-            results={name:detect(frame,side) for name,frame in frames.items()}
+            results={name:detect(frame,side,model) for name,frame in frames.items()}
             for name,r in results.items():
                 rows.append({"Timeframe":name,**{k:v for k,v in r.items() if k not in ("Reference entry","Stop","TP1","TP2","TP3")}})
             c=results[selected]
@@ -223,4 +244,4 @@ def render(daily, current_price=None, asset="BTC"):
         st.plotly_chart(fig,use_container_width=True)
     except ImportError:
         st.caption("Interactive chart requires Plotly.")
-    st.caption("Independent timeframe research setups: OB and FVG rejection with relative volume ≥1.2. Higher-timeframe alignment is not required for this experimental setup. Targets are gross 1R/2R/3R; fees, slippage and futures eligibility not verified. No orders.")
+    st.caption("Independent experimental entry models; strict baseline requires OB and FVG rejection with relative volume ≥1.2. Higher-timeframe alignment is not required for this experimental setup. Targets are gross 1R/2R/3R; fees, slippage and futures eligibility not verified. No orders.")
