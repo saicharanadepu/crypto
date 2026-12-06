@@ -257,20 +257,23 @@ def render(daily, current_price=None, asset="BTC"):
             st.warning(f"{selected} candles unavailable: {e}")
             return
         rows=[]
-        readiness={}
         confirmed=[]
+        groups={}
         for side in (1,-1):
             candidates=[detect(frames[selected],side,model) for model in MODELS]
+            groups["Long" if side==1 else "Short"]=candidates
             confirmed.extend(c for c in candidates if "Reference entry" in c)
-            baseline=candidates[0]
-            rows.append({"Timeframe":selected,**baseline})
-            readiness[baseline["Direction"]]=baseline if "Reference entry" in baseline else None
-        st.caption(f"Automatic research · {len(MODELS)} models · {selected} · baseline structure below")
-        render_signal_cards(rows,selected,readiness,current_price,asset)
+        st.caption(f"Automatic paper research · {len(MODELS)} models · {selected}")
+        for col,(direction,candidates) in zip(st.columns(2),groups.items()):
+            ready=[c for c in candidates if "Reference entry" in c]
+            col.metric(f"{direction} confirmed models",len(ready))
+            with col.expander(f"{direction} model status"):
+                st.dataframe(pd.DataFrame([{"Strategy":model,"Stage":c["Stage"]} for model,c in zip(MODELS,candidates)]),hide_index=True,use_container_width=True)
         if confirmed:
-            st.dataframe(pd.DataFrame(confirmed)[["Strategy ID","Model","Direction","Reference entry","Stop","TP2"]],hide_index=True,use_container_width=True)
+            st.dataframe(pd.DataFrame(confirmed)[["Strategy ID","Model","Direction","Reference entry","Stop","TP2","Signal UTC"]],hide_index=True,use_container_width=True)
+            st.caption("Reference signals only. Background monitor records simulated next-open fills.")
         else:
-            st.caption("No confirmed paper setups across the selected timeframe.")
+            st.caption("No confirmed paper setups on this timeframe.")
         with st.expander("Market context & setup diagnostics"):
             st.json(context_features(frames[selected]))
             st.caption("Experimental context proxies; not entry requirements or calibrated probabilities.")
