@@ -86,11 +86,7 @@ def render(asset="BTC"):
             x["Initial margin USD"]=round(quantity*e/10,2) if isinstance(e,(int,float)) else None
             x["Net P&L USD"]=round(quantity*x["risk"]*x["net_r"],2) if isinstance(x.get("risk"),(int,float)) and isinstance(x.get("net_r"),(int,float)) and x["status"] in ("SL","TP2","TP3","EXPIRED") else None
         realized=[x["Net P&L USD"] for x in rows if x["Net P&L USD"] is not None]
-        p1,p2,p3=st.columns(3)
-        p1.metric("Paper position",f"{quantity:g} {asset} · 10×")
-        p2.metric(f"{timeframe} realized net P&L",f"${sum(realized):,.2f}" if realized else "—")
-        p3.metric("Average net P&L",f"${sum(realized)/len(realized):,.2f}" if realized else "—")
-        st.caption("Fixed total leveraged quantity per independent paper setup, applied retrospectively to existing records. Fees and slippage included via net R; funding, liquidation and shared capital limits not modeled.")
+        st.caption(f"Paper sizing: {quantity:g} {asset} · 10× | Cost-adjusted results; funding, liquidation and shared capital not modeled.")
     def pct(a,b): return f"{a/b:.1%}" if b else "—"
     def summarize(g):
         r=[x for x in g if x["filled"] and x["status"] in ("SL","TP2","TP3","EXPIRED")]
@@ -99,6 +95,35 @@ def render(asset="BTC"):
         decided=counts["Success"]+counts["Failure"]
         return {"Setups":len(g),**counts,"Success rate":pct(counts["Success"],decided),"Failure rate":pct(counts["Failure"],decided),"Resolved":n,"Entry %":pct(sum(bool(x["filled"]) for x in g),len(g)),**{k.upper()+" %":pct(sum(bool(x[k]) for x in r),n) for k in ("tp1","tp2","tp3","sl")},"Confidence":"Unrated" if n<30 else "Validation required"}
     total=summarize(rows)
+    from html import escape
+    import math
+    def money(v): return f"${v:,.2f}"
+    realized=[x["Net P&L USD"] for x in rows if x.get("Net P&L USD") is not None]
+    decided=total["Success"]+total["Failure"]
+    colors={"Success":"#34d399","Failure":"#fb7185","Pending":"#fbbf24","Expired":"#94a3b8","Ambiguous":"#a78bfa","Data gap":"#64748b"}
+    metrics=[("NET P&L",money(sum(realized)) if realized else "—","#34d399" if sum(realized)>=0 else "#fb7185"),("AVG P&L",money(sum(realized)/len(realized)) if realized else "—","#67e8f9"),("TP SUCCESS RATE",pct(total["Success"],decided),"#34d399"),("CLOSED TRADES",str(total["Resolved"]),"#67e8f9")]
+    tiles="".join(f'<div class="pr-tile"><small>{escape(k)}</small><strong style="color:{c}">{escape(v)}</strong></div>' for k,v,c in metrics)
+    arcs=[]; legend=[]; offset=0
+    for k,c in colors.items():
+        n=total[k]
+        if not n: continue
+        length=100*n/max(1,len(rows))
+        arcs.append(f'<circle class="pr-arc" cx="60" cy="60" r="46" pathLength="100" stroke="{c}" stroke-width="13" fill="none" stroke-dasharray="{length} {100-length}" stroke-dashoffset="{-offset}" transform="rotate(-90 60 60)"/>')
+        offset+=length
+        legend.append(f'<div><span style="color:{c}">●</span> {escape("Open" if k=="Pending" else k)} · {n}</div>')
+    bars=[]
+    values=[]
+    for tf in (FRAMES if timeframe=="ALL" else (timeframe,)):
+        for side in ("Long","Short"):
+            if direction!="ALL" and direction!=("BUY" if side=="Long" else "SHORT"): continue
+            g=[x["Net P&L USD"] for x in rows if x["timeframe"]==tf and x["side"]==side and x.get("Net P&L USD") is not None]
+            values.append((tf,"BUY" if side=="Long" else "SHORT",sum(g) if g else None))
+    scale=max([abs(v) for _,_,v in values if v is not None]+[1])
+    for tf,side,v in values:
+        w=abs(v or 0)/scale*50; left=50-w if (v or 0)<0 else 50
+        color="#34d399" if (v or 0)>=0 else "#fb7185"
+        bars.append(f'<div class="pr-bar"><small>{tf} {side}</small><div class="pr-track"><i style="left:{left}%;width:{w}%;background:{color}"></i></div><small>{money(v) if v is not None else "—"}</small></div>')
+    st.html("""<style>.pr-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.pr-tile,.pr-panel{background:#102334;border:1px solid #294456;border-radius:12px;padding:12px;color:#e2e8f0}.pr-tile{animation:pr-in .4s ease-out}.pr-tile small,.pr-panel small{color:#a8b9cc;font-size:11px}.pr-tile strong{display:block;font-size:25px;margin-top:5px}.pr-charts{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:8px}.pr-donut{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.pr-donut svg{width:140px}.pr-arc{animation:pr-in .65s ease-out}.pr-bar{display:grid;grid-template-columns:70px 1fr 80px;align-items:center;gap:6px;margin:6px 0}.pr-track{height:9px;background:#26394a;position:relative;border-radius:3px}.pr-track:after{content:"";position:absolute;left:50%;height:100%;border-left:1px solid #94a3b8}.pr-track i{position:absolute;height:100%;border-radius:3px;animation:pr-in .6s ease-out}@keyframes pr-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}@media(max-width:700px){.pr-grid{grid-template-columns:repeat(2,1fr)}.pr-charts{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.pr-tile,.pr-arc,.pr-track i{animation:none}}</style>"""+f'<div class="pr-grid">{tiles}</div><div class="pr-charts"><section class="pr-panel"><small>TRADE OUTCOMES</small><div class="pr-donut"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="46" fill="none" stroke="#26394a" stroke-width="13"/>{"".join(arcs)}<text x="60" y="65" text-anchor="middle" fill="#e2e8f0" font-size="22">{len(rows)}</text></svg><div>{"".join(legend) or "No executed trades"}</div></div></section><section class="pr-panel"><small>REALIZED P&amp;L BY TIMEFRAME / DIRECTION</small>{"".join(bars)}</section></div>')
     st.markdown("#### Outcome Intelligence")
     selected=st.session_state.get(prefix+"_card_result","All")
     for col,(label,key,result) in zip(st.columns(4),[("Total trades","Setups","All"),("Successful","Success","Success"),("Failed","Failure","Failure"),("Open trades","Pending","Pending")]):
@@ -106,9 +131,7 @@ def render(asset="BTC"):
             st.session_state[prefix+"_card_result"]=result
             st.rerun()
     decided=total["Success"]+total["Failure"]
-    m1,m2=st.columns(2)
-    m1.metric("Success rate",pct(total["Success"],decided))
-    m2.metric("Failure rate",pct(total["Failure"],decided))
+    st.caption("TP success rate uses TP and SL outcomes only.")
     st.caption(f"Expired: {total['Expired']} · Ambiguous: {total['Ambiguous']} · Data gap: {total['Data gap']}")
     report=[x for x in rows if selected=="All" or x["Trade result"]==selected]
     st.markdown("#### "+("All executed trades" if selected=="All" else "Open trades" if selected=="Pending" else selected+" trades"))
@@ -136,10 +159,13 @@ def render(asset="BTC"):
                 for side in ("BUY","SHORT"):
                     if direction!="ALL" and direction!=side: continue
                     g=eligible[(eligible["Timeframe"]==tf)&(eligible["Direction"]==side)]
-                    item["Best "+side]=g.iloc[0]["Strategy"] if not g.empty else "Not established"
+                    early=board[(board["Timeframe"]==tf)&(board["Direction"]==side)&(board["Closed"]>0)&(board["Expectancy R"]>0)].sort_values("Expectancy R",ascending=False)
+                    if not g.empty: item["Best "+side]=f"{g.iloc[0]['Strategy']} · {g.iloc[0]['Closed']} closed (provisional)"
+                    elif not early.empty: item["Best "+side]=f"{early.iloc[0]['Strategy']} · {early.iloc[0]['Closed']} closed (early evidence)"
+                    else: item["Best "+side]="No positive evidence yet"
                 leaders.append(item)
             st.dataframe(pd.DataFrame(leaders),hide_index=True,use_container_width=True)
-            st.dataframe(board.sort_values(["Timeframe","Direction","Expectancy R"],ascending=[True,True,False],na_position="last"),hide_index=True,use_container_width=True)
+            st.dataframe(board.sort_values(["Timeframe","Direction","Expectancy R"],ascending=[True,True,False],na_position="last"),hide_index=True,use_container_width=True,column_config={"Net P&L USD":st.column_config.NumberColumn("Net P&L",format="$%.2f"),"Expectancy R":st.column_config.NumberColumn("Avg R",format="%.3f")})
             st.download_button("Export strategy research",board.to_csv(index=False),f"{asset.lower()}_directional_research.csv",key=prefix+"_research_export")
         else: st.caption("Awaiting executed paper trades.")
         st.caption("Best model requires positive net expectancy and at least 30 cost-adjusted closed trades per timeframe and direction. Provisional, not validated.")
