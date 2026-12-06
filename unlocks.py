@@ -44,6 +44,15 @@ def free_calendar(horizon,scope,search):
     a.metric('Tracked pairs',len(pairs));b.metric('Pairs with sourced events',len(covered));c.metric('Unverified coverage',len(pairs-covered))
     st.caption('Last saved scan: '+str(data.get('timestamp') or 'Not available')+' | Sourced events are not proof of complete schedules.')
     if data.get('timestamp') and pd.Timestamp.now(tz='UTC')-pd.Timestamp(data['timestamp'])>pd.Timedelta(hours=26): st.warning('Snapshot is stale.')
+    from unlock_impact import calendar_rows
+    st.markdown('##### Unlock Impact — research watchlist')
+    impact=pd.DataFrame(calendar_rows(data.get('events',[]),pd.Timestamp.now(tz='UTC'),horizon))
+    if not impact.empty:
+        if scope=='Tracked coins': impact=impact[impact['Pair'].isin(pairs)]
+        impact=impact[impact['Pair'].str.contains(search,case=False,regex=False)]
+        st.dataframe(impact,hide_index=True)
+    else: st.info('No sourced events in the selected window; historical coverage unknown.')
+    st.caption('Past scheduled dates are not proof of execution. Historical price measurements and confirmed trade setups are not yet connected.')
     if not rows.empty:
         rows['Unlock UTC']=pd.to_datetime(rows['Unlock UTC'],utc=True,errors='coerce')
         rows['Days remaining']=(rows['Unlock UTC']-pd.Timestamp.now(tz='UTC')).dt.total_seconds()/86400
