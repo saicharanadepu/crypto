@@ -20,7 +20,8 @@ def render():
     period=a.selectbox("Report period",["All time","Today","Last 7 days","Last 30 days","Last 90 days","Custom"],key="btc_perf_period")
     zone=b.selectbox("Time zone",["America/Chicago","UTC","Asia/Kolkata"],key="btc_perf_zone")
     now=pd.Timestamp.now(tz=zone)
-    target=c.selectbox("Success target",["TP2","TP1","TP3"],key="btc_perf_target").lower()
+    target="tp2"
+    c.caption("Fixed evaluation target: 2R (TP2)")
     st.caption("Report generated: "+now.strftime("%Y-%m-%d %H:%M:%S %Z"))
     start=end=None
     if period=="Custom":
