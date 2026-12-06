@@ -54,18 +54,19 @@ def pattern(study):
 
 @st.cache_data(ttl=300,show_spinner=False)
 def technical(symbol):
-    from btc_reversal import detect, MODELS
+    from btc_reversal import detect
+    from smc_strategy_registry import STRATEGIES
     r=requests.get("https://api.binance.com/api/v3/klines",params={"symbol":symbol,"interval":"15m","limit":500},timeout=15)
     r.raise_for_status()
     raw=pd.DataFrame(r.json())
     d=pd.DataFrame({"timestamp":pd.to_numeric(raw[0])//1000,"open":pd.to_numeric(raw[1]),"high":pd.to_numeric(raw[2]),"low":pd.to_numeric(raw[3]),"close":pd.to_numeric(raw[4]),"volume":pd.to_numeric(raw[5])})
     d=d[pd.to_numeric(raw[6])<pd.Timestamp.now(tz="UTC").timestamp()*1000].reset_index(drop=True)
     results=[]
-    for model in MODELS:
+    for model in (STRATEGIES['SMC01'][0],):
         for side in (1,-1):
             out=detect(d,side,model)
             if "Reference entry" in out:
-                results.append({"Strategy":model,**out})
+                results.append({"Strategy":"SMC01 · Strict",**out})
     return results
 
 def render(horizon,scope,search):
@@ -107,7 +108,7 @@ def render(horizon,scope,search):
         st.write(chosen["Symbol"],chosen["Unlock UTC"],chosen["Date status"])
         st.caption("Confirm exact token identity before running ticker-based research. Signals are technical observations, not unlock predictions.")
         if st.checkbox("I verified the token identity",key="unlock_identity_"+str(chosen.Symbol)):
-            if st.button("Analyze historical patterns and current SMC"):
+            if st.button("Analyze historical patterns and strict SMC01"):
                 past=history[(history.Symbol==chosen.Symbol)&(history["Date status"]=="Provider reported")].drop_duplicates("Unlock UTC").sort_values("Unlock UTC",ascending=False).head(10)
                 studies=[]
                 for event in past.itertuples(index=False,name=None):
@@ -121,7 +122,7 @@ def render(horizon,scope,search):
                 try:
                     signals=technical(str(chosen.Symbol).upper()+"USDT")
                     if signals: st.dataframe(pd.DataFrame(signals),hide_index=True)
-                    else: st.info("No confirmed 15-minute technical reference signals.")
+                    else: st.info("No confirmed 15-minute strict SMC01 reference signals.")
                 except Exception as e: st.warning("Technical data unavailable: "+type(e).__name__)
                 st.caption("Research only. No paper execution or validated unlock strategy ranking yet.")
 
