@@ -7,13 +7,15 @@ from btc_strategy_lab import analyze
 from altcoin_paper import advance
 from strategy_walkforward import replay
 from altcoin_asset_intelligence import universe
+from smc_monitor import FRAMES, load, save, scan
+from altcoin_market_data import candles as shared_candles
 
 ROOT=Path(__file__).resolve().parent
 PATH=ROOT/"data"/"altcoin_intelligence.json"
 def now(): return datetime.now(timezone.utc).isoformat()
 def candles(symbol, interval, step):
     errors=[]
-    for host in ("https://api.binance.com","https://api.binance.us"):
+    for host in ("https://data-api.binance.vision","https://api.binance.com","https://api.binance.us"):
         try:
             r=requests.get(host+"/api/v3/klines",params={"symbol":symbol,"interval":interval,"limit":500},timeout=8)
             r.raise_for_status()
@@ -46,6 +48,16 @@ def run():
                     backtests.extend(dict(x,timeframe=tf,source=source,holdout_start=result['holdout_start'],holdout_end=result['holdout_end']) for x in result['results'])
             except Exception as e:
                 errors.append(tf+": "+type(e).__name__)
+        if rows:
+            path, ledger = load(symbol)
+            contexts={}
+            for tf,step in FRAMES.items():
+                try: contexts[tf]=shared_candles(symbol,step)
+                except Exception as e: errors.append(tf+": "+type(e).__name__)
+            for tf,d in contexts.items():
+                try: scan(d,symbol,tf,ledger,"Forward paper",contexts=contexts)
+                except Exception as e: errors.append(tf+" shared scan: "+type(e).__name__)
+            save(path,ledger)
         item.update(strategies=rows,updated_at=now(),error="; ".join(errors))
     state["updated_at"]=now()
     PATH.parent.mkdir(exist_ok=True)
