@@ -422,7 +422,7 @@ def render(daily, current_price=None, asset="BTC"):
             price=float(f.close.iloc[-1])
             low=float(f.low.min()); high=float(f.high.max()); span=high-low
             levels=pools(frames[selected],steps[selected],liquidity_contexts)
-            for side,color,sign in (("BSL","#f59e0b",1),("SSL","#38bdf8",-1)):
+            for side,color,sign in (("BSL","#b45309",1),("SSL","#0369a1",-1)):
                 chosen=[]
                 for p in sorted(levels,key=lambda p:p["distance_pct"]):
                     y=p["level"]
@@ -430,13 +430,13 @@ def render(daily, current_price=None, asset="BTC"):
                     if any(abs(y-q)<.035*span for q in chosen): continue
                     chosen.append(y)
                     fig.add_shape(type="line",xref="paper",x0=.55,x1=1,y0=y,y1=y,line=dict(color=color,width=2 if len(chosen)==1 else 1,dash="dot"))
-                    fig.add_annotation(xref="paper",x=.99,y=y,text=f"{side} {y:,.2f}",showarrow=False,xanchor="right",yshift=9,font=dict(color=color,size=11),bgcolor="#ffffff")
+                    fig.add_annotation(xref="paper",x=.99,y=y,text=f"{side} {y:,.2f}",showarrow=False,xanchor="right",yshift=9,font=dict(color=color,size=13,family="Arial"),bgcolor="#ffffff",borderpad=3)
                     if len(chosen)>=3: break
-        fig.update_layout(template="plotly_white",paper_bgcolor="#ffffff",plot_bgcolor="#ffffff",font=dict(color="#334155",size=12),height=540,xaxis_rangeslider_visible=False,margin=dict(l=12,r=85,t=35,b=28),title=dict(text=f"{asset}USD · {selected}",x=.015,font=dict(size=15,color="#131722")),xaxis=dict(showgrid=True,gridcolor="#eef0f3",showspikes=True,spikemode="across",spikesnap="cursor",spikecolor="#87909e",spikedash="dot"),yaxis=dict(side="right",tickformat=",.2f",showticklabels=True,gridcolor="#eef0f3",showspikes=True,spikemode="across",spikesnap="cursor",spikecolor="#87909e",spikedash="dot"),showlegend=False,hovermode="closest",dragmode="pan")
+        fig.update_layout(template="plotly_white",paper_bgcolor="#ffffff",plot_bgcolor="#ffffff",font=dict(color="#334155",size=12),height=540,xaxis_rangeslider_visible=False,margin=dict(l=16,r=105,t=42,b=48),title=dict(text=f"{asset}USD · {selected}",x=.015,font=dict(size=15,color="#131722")),xaxis=dict(tickfont=dict(color="#334155",size=12),showticklabels=True,tickformat="%b %d\n%H:%M",showline=True,linecolor="#cbd5e1",ticks="outside",tickcolor="#94a3b8",showgrid=True,gridcolor="#eef0f3",showspikes=True,spikemode="across",spikesnap="cursor",spikecolor="#87909e",spikedash="dot"),yaxis=dict(side="right",tickformat=",.2f",tickfont=dict(color="#334155",size=12),showline=True,linecolor="#cbd5e1",ticks="outside",tickcolor="#94a3b8",showticklabels=True,gridcolor="#eef0f3",showspikes=True,spikemode="across",spikesnap="cursor",spikecolor="#87909e",spikedash="dot"),showlegend=False,hovermode="closest",dragmode="pan",modebar=dict(bgcolor="#ffffff",color="#475569",activecolor="#089981"),hoverlabel=dict(bgcolor="#ffffff",font=dict(color="#131722",size=12)))
         last_price=float(f.close.iloc[-1])
         fig.add_hline(y=last_price,line_color="#089981",line_dash="dot",line_width=1)
         fig.add_annotation(xref="paper",x=1.005,y=last_price,text=f"{last_price:,.2f}",showarrow=False,xanchor="left",bgcolor="#089981",font=dict(color="white",size=11),borderpad=3)
-        st.plotly_chart(fig,use_container_width=True,config={"scrollZoom":True,"displaylogo":False,"displayModeBar":True})
+        st.plotly_chart(fig,use_container_width=True,theme=None,config={"scrollZoom":True,"displaylogo":False,"displayModeBar":True})
         with st.expander("Liquidity details & paper performance",expanded=False):
             render_liquidity(frames[selected],steps[selected],liquidity_contexts,records,selected)
     except ImportError:
