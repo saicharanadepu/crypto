@@ -140,8 +140,11 @@ def render():
     from html import escape
     st.markdown("**Multi-Timeframe Swing & Strategy Intelligence**")
     steps={"1W":604800,"1D":86400,"4H":14400,"1H":3600,"15M":900,"5M":300,"1M":60}
-    tf=st.segmented_control("Research timeframe",list(steps),default="1H",key="multi_strategy_tf") or "1H"
-    st.html('<style>.st-key-multi_strategy_tf button[aria-pressed="true"],.st-key-multi_strategy_tf [data-selected="true"]{background:#12384b!important;color:#67e8f9!important;border:1px solid #67e8f9!important;box-shadow:0 0 8px #67e8f955}</style>')
+    tf=st.session_state.setdefault("strategy_active_tf","1H")
+    for col,t in zip(st.columns(7),steps):
+        with col:
+            st.button(t,key="strategy_tf_"+t,type="primary" if t==tf else "secondary",use_container_width=True,on_click=lambda value=t: st.session_state.update({"strategy_active_tf":value}))
+    st.html('<style>'+''.join(f'.st-key-strategy_tf_{t} button {{background:{"#164052" if t==tf else "#151e2a"}!important;color:{"#67e8f9" if t==tf else "#cbd5e1"}!important;border:1px solid {"#67e8f9" if t==tf else "#394657"}!important;'+('box-shadow:0 0 8px #67e8f955;' if t==tf else '')+'}' for t in steps)+'</style>')
     def load(t):
         try:
             if t=="1W":
