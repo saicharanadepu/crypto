@@ -244,42 +244,33 @@ def render(daily, current_price=None, asset="BTC"):
     if current_price is None:
         current_price=spot_quote(asset)
     with st.container(border=True,key=f"reversal_unified_frame_{asset}"):
-        title_col, selector_col = st.columns([2,3],vertical_alignment="center")
-        title_col.markdown(f"**{asset} Reversal & Entry Intelligence**")
-        with selector_col, st.container(key="reversal_timeframe_selector"):
-            selected=st.segmented_control("Inspect timeframe",list(ALIGNMENT_FRAMES),default="4H",label_visibility="collapsed",key=f"reversal_chart_frame_v9_{asset}") or "4H"
-            # Native widget state is authoritative; JS only decorates matching buttons.
-            import streamlit.components.v1 as components
-            import json
-            components.html("""
-<script>
-(() => {
-  const selected = """ + json.dumps(selected) + """;
-  const doc = window.parent.document;
-  const scope = '.st-key-reversal_timeframe_selector';
-  const apply = () => {
-    const root = doc.querySelector(scope);
-    if (!root) return;
-    root.querySelectorAll('button,[role="radio"]').forEach(el => {
-      const label = el.textContent.trim();
-      if (!['1W','1D','12H','6H','4H','1H','30M','15M','5M','1M'].includes(label)) return;
-      el.classList.toggle('cherry-tf-active', label === selected);
-    });
-  };
-  const id = 'cherry-reversal-tf-style';
-  if (!doc.getElementById(id)) {
-    const style = doc.createElement('style');
-    style.id = id;
-    style.textContent = scope + ' .cherry-tf-active {background:#12384b!important;color:#67e8f9!important;border-color:#67e8f9!important;box-shadow:inset 0 0 0 1px #67e8f9,0 0 8px #22d3ee55!important}' + scope + ' .cherry-tf-active * {color:#67e8f9!important}';
-    doc.head.appendChild(style);
-  }
-  apply();
-  const observer = new MutationObserver(apply);
-  observer.observe(doc.body,{childList:true,subtree:true});
-  window.addEventListener('pagehide',()=>observer.disconnect(),{once:true});
-})();
-</script>""",height=0)
-
+        import json
+        st.markdown(f"**{asset} Reversal & Entry Intelligence**")
+        steps={"1W":604800,"1D":86400,"12H":43200,"6H":21600,"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"1M":60}
+        liquidity_contexts={}
+        biases={}
+        for tf,step in steps.items():
+            try:
+                liquidity_contexts[tf]=candles(step,asset)
+                biases[tf]=structure_bias(liquidity_contexts[tf])
+            except Exception:
+                biases[tf]="Unavailable"
+        selection_key=f"reversal_chart_frame_v9_{asset}"
+        if st.session_state.get(selection_key) not in steps:
+            st.session_state[selection_key]="4H"
+        cols=st.columns(len(steps),gap="small")
+        palette={"bullish":("#102d24","#86efac","↑"),"bearish":("#351d26","#fda4af","↓"),"mixed":("#30291a","#fde68a","↔")}
+        styles=[]
+        for col,(tf,bias) in zip(cols,biases.items()):
+            bg,fg,arrow=palette.get(str(bias).lower(),("#273244","#cbd5e1","–"))
+            key=f"tf_pick_{asset}_{tf}"
+            with col, st.container(key=key):
+                st.button(f"{arrow} {tf}",key=key+"_button",help=f"{tf}: {bias} (closed candles)",use_container_width=True,on_click=lambda t=tf: st.session_state.update({selection_key:t}))
+            outline="2px solid #f8fafc" if st.session_state[selection_key]==tf else f"1px solid {fg}66"
+            styles.append(f".st-key-{key} button {{background:{bg}!important;color:{fg}!important;border:{outline}!important;min-height:42px;font-weight:600}} .st-key-{key} button p {{color:{fg}!important}}")
+        st.html("<style>"+"".join(styles)+"</style>")
+        selected=st.session_state[selection_key]
+        st.caption("Closed candles · ↑ Bullish · ↓ Bearish · ↔ Mixed · – Unavailable")
         from pathlib import Path
         active=[]
         records=[]
@@ -290,7 +281,7 @@ def render(daily, current_price=None, asset="BTC"):
         except Exception as exc:
             st.warning("Paper position snapshot unavailable: "+type(exc).__name__)
         try:
-            frames={selected:candles({"1W":604800,"1D":86400,"12H":43200,"6H":21600,"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"1M":60}[selected],asset)}
+            frames={selected:liquidity_contexts[selected]}
         except Exception as e:
             st.warning(f"{selected} candles unavailable: {e}")
             return
@@ -302,22 +293,6 @@ def render(daily, current_price=None, asset="BTC"):
             groups["Long" if side==1 else "Short"]=candidates
             confirmed.extend(c for c in candidates if "Reference entry" in c)
         # Shared helpers are defined in this module to avoid deployment import races.
-        biases={}
-        steps={"1W":604800,"1D":86400,"12H":43200,"6H":21600,"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"1M":60}
-        liquidity_contexts={}
-        for tf,step in steps.items():
-            try:
-                liquidity_contexts[tf]=frames[selected] if tf==selected else candles(step,asset)
-                biases[tf]=structure_bias(liquidity_contexts[tf])
-            except Exception: biases[tf]="Unavailable"
-        st.markdown("**Multi-timeframe structure · closed candles**")
-        from html import escape as _escape
-        palette={"bullish":("#102d24","#86efac","↑"),"bearish":("#351d26","#fda4af","↓"),"mixed":("#30291a","#fde68a","↔")}
-        tiles=[]
-        for tf,bias in biases.items():
-            bg,fg,arrow=palette.get(str(bias).lower(),("#273244","#e2e8f0","–"))
-            tiles.append(f'<div style="box-sizing:border-box;min-width:0;background:{bg};border:1px solid {fg}66;border-radius:8px;padding:8px 12px;text-align:left;line-height:1.45"><div style="font-size:13px;font-weight:600;color:#f8fafc;letter-spacing:.2px">{_escape(str(tf))}</div><div style="font-size:14px;font-weight:500;color:{fg};overflow-wrap:anywhere">{arrow} {_escape(str(bias))}</div></div>')
-        st.markdown('<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px;margin:4px 0 14px;width:100%">'+''.join(tiles)+'</div>',unsafe_allow_html=True)
         for direction,candidates in groups.items():
             if any("Reference entry" in c for c in candidates):
                 st.caption(direction+" reference signals: "+alignment(selected,direction,biases))
