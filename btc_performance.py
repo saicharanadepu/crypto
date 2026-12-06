@@ -7,6 +7,8 @@ import streamlit as st
 FRAMES=("5M","15M","30M","1H","4H")
 def render(asset="BTC"):
     if asset not in ("BTC","ETH"): raise ValueError("Unsupported asset")
+    origin=asset
+    asset=st.segmented_control("Coin",["BTC","ETH"],default=origin,key=origin.lower()+"_report_coin") or origin
     prefix=asset.lower()+"_perf"
     st.subheader(f"{asset} Setup Performance & Confidence")
     st.caption(f"{asset} only • Historical replay and forward paper results are kept separate.")
