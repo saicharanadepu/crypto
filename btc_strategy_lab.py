@@ -120,8 +120,18 @@ def render():
     for label,value in r["levels"].items(): fig.add_hline(y=value,annotation_text=label)
     if name in ("Trendline","Triangle compression"):
         colors={"1W":"#c084fc","1D":"#60a5fa","4H":"#fbbf24","1H":"#34d399","15M":"#22d3ee","5M":"#f472b6","1M":"#94a3b8"}
-        enabled=st.multiselect("Top-down trendline overlays",list(frames),default=[t for t in frames if steps[t]>=steps[tf]],key="strategy_overlay_tf_"+tf)
-        show_broken=st.checkbox("Show broken historical trendlines",value=False,key="strategy_broken_"+tf)
+        st.caption("Top-down trendline overlays")
+        enabled=[]
+        for col,t in zip(st.columns(7),steps):
+            with col:
+                with st.container(key="overlay_"+tf+"_"+t):
+                    active=st.toggle(t,value=steps[t]>=steps[tf],key="overlay_toggle_"+tf+"_"+t)
+                    if active: enabled.append(t)
+                    color=colors[t]
+                    st.html(f'<style>.st-key-overlay_{tf}_{t} {{border:1px solid {color if active else "#394657"};border-radius:7px;padding:4px 8px;background:{color+"22" if active else "#151e2a"}}} .st-key-overlay_{tf}_{t} label p {{color:{color if active else "#94a3b8"}!important;font-weight:700}}</style>')
+        for t in enabled:
+            if t not in frames: frames[t]=load(t)
+        show_broken=st.checkbox("Show broken historical trendlines",value=True,key="strategy_broken_"+tf)
         for t in enabled:
             source,rs,err=frames[t]
             if source is None: continue
