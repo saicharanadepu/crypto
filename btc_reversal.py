@@ -289,12 +289,20 @@ def render(daily, current_price=None, asset="BTC"):
             accent="#34d399" if direction=="Long" else "#fb7185"
             ready=[(m,c) for m,c in zip(MODELS,candidates) if "Reference entry" in c]
             watching=sum(c["Stage"]!="WAIT" and "Reference entry" not in c for c in candidates)
+            locked_ids={str(x.get("strategy","")).split(" ",1)[0] for x in active}
+            ready=[(m,c) for m,c in ready if strategy_id(m) not in locked_ids]
             positions=[x for x in active if x.get("side")==direction]
             confirmed_ids=({strategy_id(m) for m,c in ready} | {str(x.get("strategy","")).split(" ",1)[0] for x in positions}) & {strategy_id(m) for m in MODELS}
             tiles=[]
-            for x in positions:
+            shown=set()
+            for x in sorted(positions,key=lambda x:x.get("filled_at") or 0):
+                sid=str(x.get("strategy","")).split(" ",1)[0]
+                if sid in shown: continue
+                shown.add(sid)
+                extra=sum(str(y.get("strategy","")).split(" ",1)[0]==sid for y in positions)-1
                 stamp=pd.to_datetime(x.get("filled_at"),unit="s",utc=True).tz_convert("America/Chicago")
                 meta=f'OPEN PAPER TRADE · {stamp:%m/%d %H:%M %Z} · {x.get("htf_alignment","Not classified")} · v{x.get("version","Unknown")}'
+                if extra: meta+=f" · {extra} additional legacy open trade(s) in Performance"
                 tiles.append(f'<div class="auto-trade"><b>{escape(str(x["strategy"]))}</b><small>{escape(meta)}</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(x[key]):,.2f}</b></span>' for label,key in (("ENTRY","entry"),("SL","stop"),("TARGET","tp2_price")))+'</div></div>')
             for m,c in ready:
                 c=dict(c)
