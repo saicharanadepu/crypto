@@ -33,16 +33,42 @@ def analyze(d):
         add("Trendline",{},side,"Close crossing projected confirmed pivots; breakout candidate, not retest confirmation",[tl,bl])
         vol=float(d.volume.iloc[-1]/max(d.volume.iloc[-21:-1].mean(),1e-12))
         add("Triangle compression",{},side if ts<0<bs and top>bot and vol>=1.2 else 0,"Converging pivot lines; breakout RVOL >= 1.2",[tl,bl])
-        a,b=sorted([highs[-1],lows[-1]])
-        delta=b[1]-a[1]; fib={str(k):b[1]-delta*k for k in (.382,.5,.618,.786)}
-        level=fib["0.618"]; side=1 if delta>0 and l[-1]<=level<c and c>prev else -1 if delta<0 and h[-1]>=level>c and c<prev else 0
-        add("Fibonacci",fib,side,"Confirmed swing 0.618 rejection")
     # Confirmed alternating pivots, collapsing consecutive same-side extremes.
     swings=[]
     for p in piv:
         if swings and p[2]==swings[-1][2]:
             if p[2]*p[1]>p[2]*swings[-1][1]: swings[-1]=p
         else: swings.append(p)
+    # Major swing: confirmed alternating pivots, minimum displacement and duration.
+    major=[]
+    for p in swings:
+        if not major: major.append(p); continue
+        q=major[-1]
+        if p[2]==q[2]:
+            if p[2]*(p[1]-q[1])>0: major[-1]=p
+        elif p[0]-q[0]>=5 and abs(p[1]-q[1])>=max(2.5*atr,abs(q[1])*.01):
+            major.append(p)
+    if len(major)>=2:
+        a,b=major[-2:]
+        delta=b[1]-a[1]; direction=1 if delta>0 else -1
+        fib={str(k):float(b[1]-delta*k) for k in (0,.236,.382,.5,.618,.65,.786,1)}
+        zone=sorted([fib["0.618"],fib["0.65"]])
+        after=d.iloc[b[0]+1:]
+        invalid=bool((after.low<a[1]).any() or (after.high>b[1]).any()) if direction==1 else bool((after.high>a[1]).any() or (after.low<b[1]).any())
+        touched=l[-1]<=zone[1] and h[-1]>=zone[0]
+        side=direction if not invalid and touched and (c>zone[1] and c>prev if direction==1 else c<zone[0] and c<prev) else 0
+        add("Fibonacci",fib,side,("Invalidated or extended swing" if invalid else "Major swing golden-zone rejection · "+("bullish" if direction==1 else "bearish")), [[(a[0],a[1]),(b[0],b[1])]])
+        f=out["Fibonacci"]; f["anchors"]=(a,b); f["invalid"]=invalid
+        if side:
+            stop=float(a[1]-direction*.25*atr); target=float(b[1]+delta*.272)
+            risk=direction*(c-stop)
+            if risk>0 and direction*(target-c)>=2*risk:
+                f.update(entry=c,stop=stop,target=target)
+            else:
+                f["side"]=0; f["reason"]+=" · reward/risk below 2R"
+                for key in ("entry","stop","target"): f.pop(key,None)
+    else:
+        add("Fibonacci",{},0,"No qualifying confirmed major swing")
     n=len(d)-1
     def reject(level):
         return 1 if prev>=level and l[-1]<=level<c and c>prev else -1 if prev<=level and h[-1]>=level>c and c<prev else 0
@@ -191,7 +217,16 @@ def render():
     lo=float(visible.low.min()); hi=float(visible.high.max()); pad=max((hi-lo)*.12,hi*.001)
     left=dates.iloc[max(0,len(d)-150)]; right=dates.iloc[-1]
     fig=go.Figure(go.Candlestick(x=dates.tail(250),open=d.open.tail(250),high=d.high.tail(250),low=d.low.tail(250),close=d.close.tail(250),name="BTCUSD",increasing_line_color="#089981",decreasing_line_color="#f23645"))
-    for label,value in r["levels"].items(): fig.add_hline(y=value,annotation_text=label)
+    if name=="Fibonacci" and "anchors" in r:
+        a,b=r["anchors"]
+        start=dates.iloc[a[0]]
+        for label,value in r["levels"].items():
+            fig.add_shape(type="line",x0=start,x1=right,y0=value,y1=value,line=dict(color="#b45309" if label in ("0.618","0.65") else "#64748b",width=1))
+            fig.add_annotation(x=right,y=value,text=f"{label} · {value:,.0f}",showarrow=False,xanchor="right",font=dict(color="#334155",size=10),bgcolor="#ffffff")
+        z=sorted([r["levels"]["0.618"],r["levels"]["0.65"]])
+        fig.add_shape(type="rect",x0=dates.iloc[b[0]],x1=right,y0=z[0],y1=z[1],fillcolor="#f59e0b",opacity=.15,line_width=0,layer="below")
+    else:
+        for label,value in r["levels"].items(): fig.add_hline(y=value,annotation_text=label)
     if name in ("Trendline","Triangle compression"):
         colors={"1W":"#c084fc","1D":"#60a5fa","4H":"#fbbf24","1H":"#34d399","15M":"#22d3ee","5M":"#f472b6","1M":"#94a3b8"}
         st.caption("Top-down trendline overlays")
