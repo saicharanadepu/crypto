@@ -5,6 +5,7 @@ import requests
 import pandas as pd
 from btc_strategy_lab import analyze
 from altcoin_paper import advance
+from strategy_walkforward import replay
 from altcoin_asset_intelligence import universe
 
 ROOT=Path(__file__).resolve().parent
@@ -37,6 +38,11 @@ def run():
                     current.append({"strategy":name,"timeframe":tf,"side":int(r["side"]),"reason":r["reason"],"entry":r.get("entry"),"stop":r.get("stop"),"target":r.get("target"),"source":source,"candle":int(d.timestamp.iloc[-1])})
                 advance(item,d,tf,current,source)
                 rows.extend(current)
+                backtests=item.setdefault('backtests',[])
+                if not any(x['timeframe']==tf and x['source']==source for x in backtests) and len(d)>=350:
+                    result=replay(d,warmup=250,long_only=True)
+                    backtests[:]=[x for x in backtests if x['timeframe']!=tf]
+                    backtests.extend(dict(x,timeframe=tf,source=source,holdout_start=result['holdout_start'],holdout_end=result['holdout_end']) for x in result['results'])
             except Exception as e:
                 errors.append(tf+": "+type(e).__name__)
         item.update(strategies=rows,updated_at=now(),error="; ".join(errors))
