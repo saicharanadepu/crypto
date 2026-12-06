@@ -79,8 +79,11 @@ def network():
     return x
 
 def render_super(d,cycle_table=None):
-    from btc_live_view import render as render_live
-    render_live()
+    view=st.segmented_control('Bitcoin workspace',['Overview','Market & sentiment','Cycle outlook','Strategy lab'],default='Overview',key='btc_workspace_view',label_visibility='collapsed') or 'Overview'
+    if view=='Overview':
+        from btc_live_view import render as render_live
+        render_live()
+        return
     import plotly.graph_objects as go
     from btc_dashboard import render as render_dashboard
     f,s=features(d); a=f.iloc[-1]; price=float(d.close.iloc[-1])
@@ -102,7 +105,8 @@ def render_super(d,cycle_table=None):
         after=w.loc[p:]; peak_overlay[str(start.year)]=pd.Series(after.close.to_numpy()/w.close.loc[p],index=(after.index-p).days)
     hist=pd.DataFrame(history); done=hist[hist.Complete] if len(hist) else hist
     phase="Below 200-day trend; recovery unconfirmed" if a.mayer<1 else "Above 200-day trend; macro reversal not established"
-    st.caption("[Learn technical terms →](?page=Research+Desk)")
+    if view=="Cycle outlook":
+        st.caption("[Learn technical terms →](?page=Research+Desk)")
     import streamlit.components.v1 as components
     from html import escape
     elapsed=(now-dates[-1]).days
@@ -115,10 +119,13 @@ def render_super(d,cycle_table=None):
         timing=("Window passed" if age>hi else "Within historical window" if age>=lo else "Before historical window")+f" · {len(done)} completed cycles"
         progress=max(0,min(100,100*age/max(hi,1)))
     pct=max(0,min(100,100*draw))
-    _flow_panel(f"""<style>
-    *{{box-sizing:border-box}}body{{margin:0;background:#0B1120;color:#F8FAFC;font:15px Segoe UI,Arial,sans-serif}}main{{padding:0}}h3{{margin:0;font-size:16px}}main>p{{margin:4px 0 10px;color:#D5DFEC;font-size:15px}}.grid{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}}.tile{{position:relative;overflow:hidden;border:1px solid var(--c);background:#151E2E;border-radius:15px;padding:10px 12px;min-height:88px}}.tile:after{{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#ffffff12 50%,transparent 70%);animation:sweep 4s infinite;pointer-events:none}}strong{{display:block;color:var(--c);font-size:25px;margin:5px 0}}small{{color:#D5DFEC}}.window{{margin-top:8px;border:1px solid #B5BDF9;border-radius:15px;background:#151E2E;padding:10px 12px}}.track{{height:6px;background:#334155;border-radius:8px;margin:6px 0;overflow:hidden}}.fill{{height:100%;background:linear-gradient(90deg,#60A5FA,#B5BDF9,#34d399);background-size:200% 100%;animation:flow 3s infinite linear}}.ring{{width:46px;height:46px;float:right}}.arc{{animation:reveal 1.3s ease-out}}@keyframes reveal{{from{{stroke-dasharray:0 100}}}}@keyframes sweep{{0%{{transform:translateX(-100%)}}70%,100%{{transform:translateX(100%)}}}}@keyframes flow{{to{{background-position:200% 0}}}}@media(prefers-reduced-motion:reduce){{*{{animation:none!important}}}}@media(max-width:550px){{.grid{{grid-template-columns:repeat(3,minmax(0,1fr))}}}}
-    </style><main><h3>BITCOIN CYCLE INTELLIGENCE</h3><p>{escape(phase)}</p><div class="grid"><div class="tile" style="--c:#60A5FA"><small>DAYS SINCE HALVING</small><strong>{elapsed:,}</strong><small>Since April 20, 2024</small></div><div class="tile" style="--c:#B5BDF9"><small>DAYS SINCE OBSERVED PEAK</small><strong>{age:,}</strong><small>{peak_date.date()}</small></div><div class="tile" style="--c:#fb7185"><small>CYCLE DRAWDOWN</small><svg class="ring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" fill="none" stroke="#334155" stroke-width="6"/><circle class="arc" cx="30" cy="30" r="24" fill="none" stroke="#fb7185" stroke-width="6" pathLength="100" stroke-dasharray="{pct} 100" transform="rotate(-90 30 30)"/></svg><strong>{draw:.1%}</strong><small>Daily close relative to cycle peak</small></div></div><div class="window"><small>HISTORICAL BOTTOM TIMING REFERENCE</small><strong style="--c:#B5BDF9;font-size:19px">{escape(window)}</strong><div>{escape(timing)}</div><div class="track"><div class="fill" style="width:{progress}%"></div></div><small>Progress vs. longest historical peak-to-low interval; not bottom confirmation.</small></div></main>""")
-    section=st.segmented_control("Research navigation",["Market charts","Cycle outlook","Entry & exit","Strategy lab"],default="Market charts",key="btc_research_navigation",label_visibility="collapsed") or "Market charts"
+    if view=='Cycle outlook':
+        _flow_panel(f"""<style>
+        *{{box-sizing:border-box}}body{{margin:0;background:#0B1120;color:#F8FAFC;font:15px Segoe UI,Arial,sans-serif}}main{{padding:0}}h3{{margin:0;font-size:16px}}main>p{{margin:4px 0 10px;color:#D5DFEC;font-size:15px}}.grid{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}}.tile{{position:relative;overflow:hidden;border:1px solid var(--c);background:#151E2E;border-radius:15px;padding:10px 12px;min-height:88px}}.tile:after{{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#ffffff12 50%,transparent 70%);animation:sweep 4s infinite;pointer-events:none}}strong{{display:block;color:var(--c);font-size:25px;margin:5px 0}}small{{color:#D5DFEC}}.window{{margin-top:8px;border:1px solid #B5BDF9;border-radius:15px;background:#151E2E;padding:10px 12px}}.track{{height:6px;background:#334155;border-radius:8px;margin:6px 0;overflow:hidden}}.fill{{height:100%;background:linear-gradient(90deg,#60A5FA,#B5BDF9,#34d399);background-size:200% 100%;animation:flow 3s infinite linear}}.ring{{width:46px;height:46px;float:right}}.arc{{animation:reveal 1.3s ease-out}}@keyframes reveal{{from{{stroke-dasharray:0 100}}}}@keyframes sweep{{0%{{transform:translateX(-100%)}}70%,100%{{transform:translateX(100%)}}}}@keyframes flow{{to{{background-position:200% 0}}}}@media(prefers-reduced-motion:reduce){{*{{animation:none!important}}}}@media(max-width:550px){{.grid{{grid-template-columns:repeat(3,minmax(0,1fr))}}}}
+        </style><main><h3>BITCOIN CYCLE INTELLIGENCE</h3><p>{escape(phase)}</p><div class="grid"><div class="tile" style="--c:#60A5FA"><small>DAYS SINCE HALVING</small><strong>{elapsed:,}</strong><small>Since April 20, 2024</small></div><div class="tile" style="--c:#B5BDF9"><small>DAYS SINCE OBSERVED PEAK</small><strong>{age:,}</strong><small>{peak_date.date()}</small></div><div class="tile" style="--c:#fb7185"><small>CYCLE DRAWDOWN</small><svg class="ring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" fill="none" stroke="#334155" stroke-width="6"/><circle class="arc" cx="30" cy="30" r="24" fill="none" stroke="#fb7185" stroke-width="6" pathLength="100" stroke-dasharray="{pct} 100" transform="rotate(-90 30 30)"/></svg><strong>{draw:.1%}</strong><small>Daily close relative to cycle peak</small></div></div><div class="window"><small>HISTORICAL BOTTOM TIMING REFERENCE</small><strong style="--c:#B5BDF9;font-size:19px">{escape(window)}</strong><div>{escape(timing)}</div><div class="track"><div class="fill" style="width:{progress}%"></div></div><small>Progress vs. longest historical peak-to-low interval; not bottom confirmation.</small></div></main>""")
+    section={'Market & sentiment':'Market charts','Cycle outlook':'Cycle outlook','Strategy lab':'Strategy lab'}[view]
+    if view=='Strategy lab':
+        section=st.segmented_control('Strategy research',['Entry & exit','Strategy lab'],default='Entry & exit',key='btc_strategy_view',label_visibility='collapsed') or 'Entry & exit'
     if section=="Market charts":
         render_dashboard(d,f,s)
         return
