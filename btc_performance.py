@@ -76,20 +76,21 @@ def render(asset="BTC"):
         if x["status"]=="EXPIRED": return "Expired"
         return "Pending"
     rows=[{**x,"Trade result":classify(x)} for x in rows]
-    if asset=="BTC":
+    quantity={"BTC":0.1,"ETH":10,"SOL":10,"ZEC":10}.get(asset)
+    if quantity is not None:
         for x in rows:
-            e=x.get("entry") if x["filled"] else x.get("reference_entry")
-            x["Quantity BTC"]=0.1
+            e=x.get("entry")
+            x["Quantity"]=quantity
             x["Leverage"]=10
-            x["Notional USD"]=round(.1*e,2) if isinstance(e,(int,float)) else None
-            x["Initial margin USD"]=round(.01*e,2) if isinstance(e,(int,float)) else None
-            x["Net P&L USD"]=round(.1*x["risk"]*x["net_r"],2) if isinstance(x.get("risk"),(int,float)) and isinstance(x.get("net_r"),(int,float)) else None
+            x["Notional USD"]=round(quantity*e,2) if isinstance(e,(int,float)) else None
+            x["Initial margin USD"]=round(quantity*e/10,2) if isinstance(e,(int,float)) else None
+            x["Net P&L USD"]=round(quantity*x["risk"]*x["net_r"],2) if isinstance(x.get("risk"),(int,float)) and isinstance(x.get("net_r"),(int,float)) and x["status"] in ("SL","TP2","TP3","EXPIRED") else None
         realized=[x["Net P&L USD"] for x in rows if x["Net P&L USD"] is not None]
         p1,p2,p3=st.columns(3)
-        p1.metric("Paper position","0.1 BTC · 10×")
+        p1.metric("Paper position",f"{quantity:g} {asset} · 10×")
         p2.metric(f"{timeframe} realized net P&L",f"${sum(realized):,.2f}" if realized else "—")
         p3.metric("Average net P&L",f"${sum(realized)/len(realized):,.2f}" if realized else "—")
-        st.caption("Fixed quantity per independent paper setup, including earlier records. Fees and slippage included via net R; funding, liquidation and shared capital limits not modeled.")
+        st.caption("Fixed total leveraged quantity per independent paper setup, applied retrospectively to existing records. Fees and slippage included via net R; funding, liquidation and shared capital limits not modeled.")
     st.markdown("#### P&L by timeframe and direction")
     pnl_table=[]
     for tf in (FRAMES if timeframe=="ALL" else (timeframe,)):
@@ -99,9 +100,9 @@ def render(asset="BTC"):
             resolved=[x for x in g if isinstance(x.get("net_r"),(int,float)) and x["status"] in ("SL","TP2","TP3","EXPIRED")]
             rs=[x["net_r"] for x in resolved]
             usd=[x["Net P&L USD"] for x in resolved if x.get("Net P&L USD") is not None]
-            pnl_table.append({"Timeframe":tf,"Direction":"BUY" if side=="Long" else "SHORT","Executed":len(g),"Open":sum(x["status"]=="PENDING" for x in g),"Resolved":len(resolved),"Net R":round(sum(rs),3) if rs else None,"Average R":round(sum(rs)/len(rs),3) if rs else None,**({"Net P&L USD":round(sum(usd),2) if usd else None} if asset=="BTC" else {})})
+            pnl_table.append({"Timeframe":tf,"Direction":"BUY" if side=="Long" else "SHORT","Executed":len(g),"Open":sum(x["status"]=="PENDING" for x in g),"Resolved":len(resolved),"Net R":round(sum(rs),3) if rs else None,"Average R":round(sum(rs)/len(rs),3) if rs else None,**({"Net P&L USD":round(sum(usd),2) if usd else None} if quantity is not None else {})})
     st.dataframe(pd.DataFrame(pnl_table),hide_index=True,use_container_width=True)
-    st.caption("Realized results only; open trades do not contribute to P&L. USD sizing is defined for BTC only.")
+    st.caption("Realized results only; open trades do not contribute to P&L. USD sizing is defined for BTC, ETH, SOL and ZEC.")
     def pct(a,b): return f"{a/b:.1%}" if b else "—"
     def summarize(g):
         r=[x for x in g if x["filled"] and x["status"] in ("SL","TP2","TP3","EXPIRED")]
