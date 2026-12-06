@@ -28,11 +28,35 @@ def contract_observation(c):
     block=rpc(c['rpc'],'eth_blockNumber',[])
     v=rpc(c['rpc'],'eth_call',[{'to':c['address'],'data':c['selector']},block])
     return {'Pair':c['Pair'],'Observation':c['meaning'],'Raw uint256':str(int(v,16)),'Block':int(block,16),'Source URL':c['Source URL'],'Observed UTC':now()}
+def archive_public_schedule():
+    path=ROOT/'data'/'unlock_history.json'
+    old=json.loads(path.read_text()) if path.exists() else {'records':[]}
+    records={(x['slug'],x['date']):x for x in old['records']}
+    url='https://billibo6.github.io/unlockpulse/data.json'
+    r=requests.get(url,timeout=30);r.raise_for_status()
+    feed=r.json()
+    if not isinstance(feed.get('events'),list): raise ValueError('Invalid public calendar')
+    for e in feed['events']:
+        if not all(e.get(k) for k in ('slug','sym','date')): continue
+        try:
+            t=datetime.fromisoformat(e['date'].replace('Z','+00:00'))
+            if t.tzinfo is None: continue
+        except (ValueError,TypeError): continue
+        date=t.astimezone(timezone.utc).isoformat()
+        key=(e['slug'],date)
+        docs=(e.get('verify') or {}).get('docs') or {}
+        prior=records.get(key,{})
+        records[key]={**e,'date':date,'first_seen':prior.get('first_seen',now()),'last_seen':now(),'source_url':url,'verification_status':('Disputed or uncertain' if e.get('date_unconfirmed') or e.get('data_check') or docs.get('match') in ('date_differs','amount_differs') else 'Provider document match' if docs.get('match')=='match' else 'Provider reported'),'execution_status':'Unverified'}
+    payload={'timestamp':now(),'records':list(records.values())}
+    tmp=path.with_suffix('.tmp');tmp.write_text(json.dumps(payload,allow_nan=False,indent=2));tmp.replace(path)
+
 def main():
     cfg=json.loads((ROOT/'unlock_sources.json').read_text())
     pairs=list(dict.fromkeys([p for p in (ROOT/'pairs.txt').read_text().upper().split() if re.fullmatch(r'[A-Z0-9]+USDT',p)]+['BTCUSDT','ETHUSDT','SOLUSDT','LINKUSDT','AAVEUSDT']))
     path=ROOT/'data'/'unlocks.json'; path.parent.mkdir(exist_ok=True)
     previous=json.loads(path.read_text()) if path.exists() else {}
+    try: archive_public_schedule()
+    except Exception as e: print('Public archive refresh failed:',type(e).__name__)
     events=[]; diagnostics=[]; observations=[]
     for x in cfg['official_events']:
         try: events.append(validate({**x,'Status':'Curated source; review required'},pairs))
