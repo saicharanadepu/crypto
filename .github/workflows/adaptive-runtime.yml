@@ -1,0 +1,37 @@
+name: Adaptive SMC Runtime
+on: [push, workflow_dispatch]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy pandas streamlit plotly requests
+      - run: python -m py_compile app.py btc_reversal.py eth_intelligence.py btc_performance.py
+      - name: Seven-model synthetic runtime matrix
+        run: |
+          python - <<'PY'
+          import numpy as np, pandas as pd, time
+          from btc_reversal import MODELS, detect, context_features
+          rng=np.random.default_rng(42)
+          count=0
+          start=time.perf_counter()
+          for asset in ('BTC','ETH','SOL','ZEC'):
+              for step in (60,300,900,1800,3600,14400):
+                  c=100+np.cumsum(rng.normal(0,.4,500))
+                  o=np.r_[c[0],c[:-1]]
+                  d=pd.DataFrame(dict(timestamp=np.arange(500)*step,open=o,close=c,high=np.maximum(o,c)+.2,low=np.minimum(o,c)-.2,volume=rng.uniform(10,100,500)))
+                  assert context_features(d)
+                  for model in MODELS:
+                      for side in (1,-1):
+                          r=detect(d,side,model)
+                          assert r['Stage'] in ('WAIT','SWEEP','CHOCH','BOS','RETEST')
+                          if 'Reference entry' in r:
+                              e,s,t=(r[k] for k in ('Reference entry','Stop','TP2'))
+                              assert side*(e-s)>0 and np.isclose(t-e,2*(e-s))
+                          count+=1
+          assert count==336, count
+          print(f'{count} synthetic model-side executions in {time.perf_counter()-start:.2f}s; no live feed or profitability tested')
+          PY
