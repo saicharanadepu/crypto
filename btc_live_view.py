@@ -11,16 +11,31 @@ def visual_widgets(w):
         return r.get("data",{}) if r.get("status")=="ok" else {}
     def fmt(v, pattern):
         return format(v,pattern) if isinstance(v,(int,float)) and math.isfinite(v) else "Unavailable"
-    def tile(col,label,value,color,detail):
-        col.markdown(f'<div style="border:1px solid {color};border-left:5px solid {color};border-radius:12px;padding:14px;background:rgba(120,130,150,.08);min-height:112px"><small>{escape(label)}</small><div style="font-size:1.5rem;font-weight:700;color:{color}">{escape(value)}</div><small>{escape(detail)}</small></div>',unsafe_allow_html=True)
+    def tile(col,label,value,color,detail,percent=None):
+        import streamlit.components.v1 as components
+        valid=value!="Unavailable"
+        color=color if valid else "#94a3b8"
+        ring=""
+        if valid and isinstance(percent,(int,float)) and math.isfinite(percent) and 0<=percent<=100:
+            ring=f'<svg viewBox="0 0 48 48" width="54" height="54"><circle cx="24" cy="24" r="19" fill="none" stroke="#334155" stroke-width="5"/><circle class="ring" cx="24" cy="24" r="19" fill="none" stroke="{color}" stroke-width="5" pathLength="100" stroke-dasharray="{percent} 100" transform="rotate(-90 24 24)"/></svg>'
+        components.html(f"""<style>
+        *{{box-sizing:border-box}}body{{margin:0;font:14px system-ui;color:#e2e8f0}}
+        .tile{{position:relative;overflow:hidden;border:1px solid {color};border-radius:15px;padding:15px;background:linear-gradient(130deg,#101a2d,#17263c);height:124px}}
+        .tile:after{{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,{color}18 50%,transparent 70%);transform:translateX(-100%);animation:sweep 4s infinite}}
+        .value{{font-size:clamp(18px,6vw,27px);font-weight:750;color:{color};margin:7px 0;overflow-wrap:anywhere}}
+        .row{{display:flex;justify-content:space-between;align-items:center;gap:4px}}
+        .dot{{display:inline-block;width:8px;height:8px;border-radius:50%;background:{color};animation:pulse 2s infinite}}
+        .ring{{animation:reveal 1.2s ease-out}}
+        @keyframes sweep{{70%,100%{{transform:translateX(100%)}}}}
+        @keyframes pulse{{50%{{opacity:.35;box-shadow:0 0 10px {color}}}}}
+        @keyframes reveal{{from{{stroke-dasharray:0 100}}}}
+        @media(prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
+        </style><div class="tile"><div class="row"><span>{escape(label)}</span><span class="dot" aria-hidden="true"></span></div><div class="row"><div class="value">{escape(value)}</div>{ring}</div><small>{escape(detail)}</small></div>""",height=132,scrolling=False)
     t,d,s,l,x=(data(k) for k in ("technical","dominance","sentiment","liquidity","derivatives"))
     a,b,c=st.columns(3)
     tile(a,"BTC price",("$"+fmt(t["live_price"],",.2f") if t.get("live_price") is not None else "Unavailable"),"#38bdf8","Live ticker")
-    tile(b,"BTC dominance",fmt(d.get("btc_d"),".2f")+("%" if d else ""),"#a78bfa",str(d.get("provider","Market share")))
-    tile(c,"Fear & Greed",fmt(s.get("score"),".0f"),"#f59e0b",str(s.get("classification","Unavailable")))
-    score=s.get("score")
-    if isinstance(score,(int,float)) and 0<=score<=100:
-        st.progress(float(score)/100,text="Fear & Greed index (0–100)")
+    tile(b,"BTC dominance",fmt(d.get("btc_d"),".2f")+("%" if d else ""),"#a78bfa",str(d.get("provider","Market share")),d.get("btc_d"))
+    tile(c,"Fear & Greed",fmt(s.get("score"),".0f"),"#f59e0b",str(s.get("classification","Unavailable")),s.get("score"))
     a,b,c=st.columns(3)
     tile(a,"Stablecoin supply",("$"+fmt(l["stablecoin_supply_usd"]/1e9,",.2f")+"B") if l.get("stablecoin_supply_usd") is not None else "Unavailable","#2dd4bf","Circulating USD-pegged supply")
     rate=x.get("funding_rate")
@@ -84,8 +99,10 @@ def render():
             age=time.time()-datetime.fromisoformat(d["generated_at"]).timestamp()
         except (KeyError,ValueError,TypeError,OverflowError): age=float("inf")
         if force or not 0<=age<=900 or d.get("workers",{}).get("technical",{}).get("status")!="ok":
-            with st.spinner("Refreshing market evidence…"):
+            with st.status("Refreshing market evidence…",expanded=True) as loading:
+                st.write("Checking market sources and timestamps")
                 d=live_snapshot()
+                loading.update(label="Market refresh finished",state="complete",expanded=False)
             st.caption("Source: direct public-data refresh (five-minute cache)")
         else:
             st.caption("Source: background snapshot")
@@ -108,7 +125,7 @@ def render():
             c.metric("Resistance",f"${v['resistance']:,.2f}",help="Highest high of prior 20 completed four-hour candles.")
             from institutional_v6 import assess
             decision=assess(w)
-            st.write("**"+decision["state"]+"**")
+            st.markdown("### :"+("green" if decision["state"]=="WATCH" else "red" if decision["state"]=="EXIT REVIEW" else "orange")+"["+decision["state"]+"]")
             st.caption(decision["reason"])
             if decision.get("missing"): st.warning("Missing evidence: "+", ".join(decision["missing"]))
             st.table([{"Timeframe":k,"Trend":f["trend"],"Support":f["support"],"Resistance":f["resistance"]} for k,f in v["frames"].items()])
