@@ -59,7 +59,7 @@ def render(asset="BTC"):
     if start is not None:
         rows=[x for x in rows if pd.notna(timestamp(x.get("signal_close"))) and timestamp(x["signal_close"])>=start and (end is None or timestamp(x["signal_close"])<end) and timestamp(x["signal_close"])<=now]
     if timeframe!="ALL": rows=[x for x in rows if x["timeframe"]==timeframe]
-    if st.checkbox("15-day SMC experiment",value=True,key=prefix+"_experiment"):
+    if mode=="Forward paper" and st.checkbox("15-day SMC experiment",value=True,key=prefix+"_experiment"):
         begin=pd.Timestamp("2026-12-06T04:26:00Z"); finish=pd.Timestamp("2026-12-21T04:26:00Z")
         rows=[x for x in rows if x["mode"]=="Forward paper" and pd.notna(timestamp(x.get("signal_close"))) and begin<=timestamp(x["signal_close"])<finish]
         st.caption("Experiment: Dec 5–20 Dallas time; forward paper signals only.")
@@ -67,6 +67,7 @@ def render(asset="BTC"):
         if x.get("ambiguous") or (x.get(target) and not x.get("filled")): return "Ambiguous"
         if x["filled"] and x[target]: return "Success"
         if x["filled"] and x["sl"]: return "Failure"
+        if x["status"]=="GAP": return "Data gap"
         if x["status"]=="EXPIRED": return "Expired"
         return "Pending"
     rows=[{**x,"Trade result":classify(x)} for x in rows]
@@ -74,10 +75,18 @@ def render(asset="BTC"):
     def summarize(g):
         r=[x for x in g if x["filled"] and x["status"] in ("SL","TP2","TP3","EXPIRED")]
         n=len(r)
-        counts={k:sum(x["Trade result"]==k for x in g) for k in ("Success","Failure","Pending","Expired","Ambiguous")}
+        counts={k:sum(x["Trade result"]==k for x in g) for k in ("Success","Failure","Pending","Expired","Ambiguous","Data gap")}
         decided=counts["Success"]+counts["Failure"]
         return {"Setups":len(g),**counts,"Success rate":pct(counts["Success"],decided),"Failure rate":pct(counts["Failure"],decided),"Resolved":n,"Entry %":pct(sum(bool(x["filled"]) for x in g),len(g)),**{k.upper()+" %":pct(sum(bool(x[k]) for x in r),n) for k in ("tp1","tp2","tp3","sl")},"Confidence":"Unrated" if n<30 else "Validation required"}
     total=summarize(rows)
+    pending=[x for x in rows if x["Trade result"]=="Pending"]
+    a1,a2=st.columns(2)
+    a1.metric("Pending entry",sum(not x["filled"] for x in pending))
+    a2.metric("Open paper trades",sum(bool(x["filled"]) for x in pending))
+    with st.expander("Pending and open setups",expanded=True):
+        if pending:
+            st.dataframe(pd.DataFrame([{"Strategy":x["strategy"],"Timeframe":x["timeframe"],"Direction":x["side"],"Status":"Open trade" if x["filled"] else "Pending entry","Signal time":str(timestamp(x.get("signal_close"))),"Entry":x.get("entry",x.get("reference_entry")),"SL":x.get("stop"),"TP2":x.get("tp2_price")} for x in pending]),hide_index=True,use_container_width=True)
+        else: st.caption("No recorded pending setups match these filters. Monitoring alone is not a confirmed signal.")
     with st.expander("Strategy leaderboard",expanded=True):
         ranking=[]
         for name in sorted({x["strategy"] for x in rows}):
@@ -113,7 +122,7 @@ def render(asset="BTC"):
             st.markdown("#### Strategy and direction breakdown")
             st.dataframe(pd.DataFrame([{"Strategy":s,"Direction":side,"Timeframe":tf,**summarize(g.to_dict("records"))} for (s,side,tf),g in d.groupby(["strategy","side","timeframe"])]),hide_index=True)
             st.markdown("#### Recorded outcomes")
-            outcome=st.selectbox("Trade history result",["All","Success","Failure","Pending","Expired","Ambiguous"],key=prefix+"_result")
+            outcome=st.selectbox("Trade history result",["All","Success","Failure","Pending","Expired","Ambiguous","Data gap"],key=prefix+"_result")
             if outcome!="All": d=d[d["Trade result"]==outcome].copy()
             for k in ("signal_close","filled_at","tp1_at","tp2_at","tp3_at","sl_at","resolved_at","expires_at"):
                 if k not in d: d[k]=None
