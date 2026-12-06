@@ -13,7 +13,13 @@ def candles(step, asset='BTC'):
     r.raise_for_status()
     d=pd.DataFrame(r.json()["data"]["ohlc"]).astype(float).sort_values("timestamp").drop_duplicates("timestamp")
     d=d[d.timestamp+step<=now].reset_index(drop=True)
-    if len(d)<100 or not d.timestamp.diff().dropna().eq(step).all() or now-d.timestamp.iloc[-1]>2*step: raise ValueError("Missing or stale candles")
+    if asset=="ETH" and not d.empty:
+        # Use only the latest contiguous segment; never fabricate missing bars.
+        gaps=d.index[d.timestamp.diff().ne(step)]
+        if len(gaps): d=d.loc[gaps[-1]:].reset_index(drop=True)
+    if len(d)<100: raise ValueError(f"Only {len(d)} contiguous closed candles; need 100")
+    if not d.timestamp.diff().dropna().eq(step).all(): raise ValueError("Candle gaps detected")
+    if now-d.timestamp.iloc[-1]>2*step: raise ValueError("Latest closed candle is stale")
     return d
 
 def detect(d,side):
