@@ -42,8 +42,6 @@ def cycles(d):
     return pd.DataFrame(out)
 
 def render():
-    st.subheader("BTC Macro & Cycle Intelligence")
-    st.caption("Five research sections; closed daily candles, no automatic orders.")
     try:
         with st.spinner("Loading Bitcoin history..."):
             d,source=history()
