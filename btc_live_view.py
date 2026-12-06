@@ -29,6 +29,9 @@ def visual_widgets(w):
         tile("STABLECOIN SUPPLY",fmt(supply/1e9 if isinstance(supply,(int,float)) else None,",.2f","$","B"),"#34d399","USD-pegged circulating supply"),
         tile("FUNDING RATE",fmt(x.get("funding_rate"),".4%"),"#f59e0b","Perpetual funding"),
         tile("OPEN INTEREST",fmt(x.get("open_interest_contracts"),",.0f"),"#B5BDF9","Contracts")]
+    funding=x.get("funding_rate")
+    items=[("Bitcoin","? Price trend required","#94a3b8"),("BTC dominance","? Market share change required","#94a3b8"),("Fear & Greed","▼ Fearful sentiment" if isinstance(score,(int,float)) and score<45 else "▲ Optimistic sentiment" if isinstance(score,(int,float)) and score>=55 else "● Neutral / unavailable",sentiment_color),("Stablecoin supply","? Capital flows required","#94a3b8"),("Funding","● Near neutral" if isinstance(funding,(int,float)) and abs(funding)<.0001 else "↑ Longs pay shorts" if isinstance(funding,(int,float)) and funding>0 else "↓ Shorts pay longs" if isinstance(funding,(int,float)) else "? Unavailable","#facc15"),("Open interest","? Price and OI change required","#94a3b8")]
+    interpretation="".join(f'<div class="tile" style="--c:{color}"><small>{escape(name)}</small><span style="color:{color}">{escape(reason)}</span></div>' for name,reason,color in items)
     health=[]
     operational=0
     for k in ("technical","dominance","liquidity","sentiment","derivatives"):
@@ -57,7 +60,8 @@ def visual_widgets(w):
     @media(max-width:900px){.split{grid-template-columns:1fr}.trends{grid-template-columns:repeat(3,minmax(0,1fr))}} @media(max-width:480px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trends{grid-template-columns:1fr}.terminal{padding:0}.tile,.trend{padding:10px}.ring{width:42px;height:42px}.tile strong{font-size:18px}.trend div{font-size:13px}}
     @media(prefers-reduced-motion:reduce){*{animation:none!important}}
     </style>"""
-    market_markup=css+'<div class="terminal"><h4>▥ MARKET INTELLIGENCE</h4><div class="grid">'+ "".join(cards)+'</div></div>'
+    toggle="""<button style="float:right;background:#12384b;color:#dbeafe;border:1px solid #60a5fa;border-radius:5px;cursor:pointer" onclick="var a=document.getElementById('raw-market'),b=document.getElementById('market-interpretation');a.style.display=a.style.display==='none'?'grid':'none';b.style.display=a.style.display==='none'?'grid':'none'">ⓘ Interpretation</button>"""
+    market_markup=css+'<div class="terminal"><h4>▥ MARKET INTELLIGENCE'+toggle+'</h4><div id="market-interpretation" class="grid" style="display:none">'+interpretation+'</div><div id="raw-market" class="grid">'+ "".join(cards)+'</div></div>'
     return market_markup, css+'<div class="healthbar"><b>Data health · '+str(operational)+'/5 operational</b><div class="health">'+ "".join(health)+'</div><details><summary aria-label="Research safeguards" title="Research safeguards">ⓘ</summary><p>'+escape(safeguards)+'</p></details></div>'
 
 
