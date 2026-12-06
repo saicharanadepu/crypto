@@ -16,7 +16,7 @@ def visual_widgets(w):
         if value=="Unavailable": color="#94a3b8"
         ring=""
         if isinstance(percent,(int,float)) and math.isfinite(percent) and 0<=percent<=100:
-            ring=f'<svg viewBox="0 0 80 80" class="ring"><circle cx="40" cy="40" r="34" fill="none" stroke="#334155" stroke-width="8"/><circle class="arc" cx="40" cy="40" r="34" fill="none" stroke="{color}" stroke-width="8" pathLength="100" stroke-dasharray="{percent} 100" transform="rotate(-90 40 40)"/><text x="40" y="45" text-anchor="middle" fill="{color}" font-size="15" font-weight="700">{escape(center)}</text></svg>'
+            ring=f'<svg viewBox="0 0 80 80" class="ring"><circle cx="40" cy="40" r="34" fill="none" stroke="#334155" stroke-width="8"/><circle class="arc" cx="40" cy="40" r="34" fill="none" stroke="{color}" stroke-width="8" pathLength="100" stroke-dasharray="{percent} 100" transform="rotate(-90 40 40)"/><text x="40" y="45" text-anchor="middle" fill="{color}" font-size="19" font-weight="750">{escape(center)}</text></svg>'
         return f'<div class="tile" style="--c:{color}"><small>{escape(label)}</small><div class="row"><strong>{escape(value)}</strong>{ring}</div><span>{escape(detail)}</span></div>'
     t,d,s,l,x=(data(k) for k in ("technical","dominance","sentiment","liquidity","derivatives"))
     score=s.get("score")
@@ -41,7 +41,7 @@ def visual_widgets(w):
         color="#2dd4bf" if status=="ok" else "#94a3b8"
         health.append(f'<span style="--c:{color}"><i></i>{k.title()} · {escape(status)}</span>')
     components.html("""<style>
-    *{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#e2e8f0;background:#0b1220}
+    *{box-sizing:border-box}body{margin:0;font:15px Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#f1f5f9;background:#0b1220}
     .terminal{padding:8px;border-radius:16px;background:#0b1220}.split{display:grid;grid-template-columns:3fr 2fr;gap:14px;align-items:start}.split h4{margin:0 0 10px}
     header,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
     header{margin-bottom:16px}header b{font-size:20px}header span{color:#2dd4bf;font-size:12px}
@@ -49,10 +49,10 @@ def visual_widgets(w):
     .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
     .tile,.trend{position:relative;overflow:hidden;border:1px solid var(--c);border-radius:16px;background:linear-gradient(130deg,#111b2c,#19263b);padding:12px}
     .tile{height:116px;display:flex;flex-direction:column;justify-content:space-between}
-    .tile:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#ffffff12 50%,transparent 70%);animation:sweep 4s infinite;pointer-events:none}
-    small{color:#cbd5e1;font-size:13px}.tile strong{color:var(--c);font-size:clamp(16px,1.8vw,25px);overflow-wrap:anywhere}.tile span{color:#cbd5e1;font-size:13px}
-    .ring{width:42px;height:42px;flex-shrink:0}.arc{animation:reveal 1.4s ease-out}
-    h4{font-size:13px;font-weight:500;margin:20px 0 10px}.trends{display:grid;grid-template-columns:1fr;gap:10px}.trend{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:8px}.trend div{color:var(--c);margin:0}
+    .tile:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#ffffff07 50%,transparent 70%);animation:sweep 4s infinite;pointer-events:none}
+    small{color:#f1f5f9;font-size:13px;font-weight:650;letter-spacing:.025em}.tile strong{color:var(--c);font-size:clamp(19px,2vw,28px);font-weight:750;letter-spacing:-.025em;font-variant-numeric:tabular-nums;line-height:1.2;overflow-wrap:anywhere}.tile span{color:#dbe5f1;font-size:13px;font-weight:500;line-height:1.3}
+    .ring{width:52px;height:52px;flex-shrink:0}.arc{animation:reveal 1.4s ease-out}
+    h4{font-size:14px;font-weight:700;margin:20px 0 10px}.trends{display:grid;grid-template-columns:1fr;gap:10px}.trend{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:8px}.trend div{color:var(--c);margin:0;font-size:16px;font-weight:650}
     .health{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:12px;color:#cbd5e1}.health i,header i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c,#2dd4bf);margin-right:5px;animation:pulse 2s infinite}
     @keyframes flow{to{background-position:200% 0}}@keyframes sweep{0%{transform:translateX(-100%)}70%,100%{transform:translateX(100%)}}@keyframes pulse{50%{opacity:.35}}@keyframes reveal{from{stroke-dasharray:0 100}}
     @media(max-width:900px){.split{grid-template-columns:1fr}.trends{grid-template-columns:repeat(3,minmax(0,1fr))}} @media(max-width:480px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trends{grid-template-columns:1fr}.terminal{padding:9px}.tile,.trend{padding:10px}.ring{width:42px;height:42px}.tile strong{font-size:18px}.trend div{font-size:12px}}
