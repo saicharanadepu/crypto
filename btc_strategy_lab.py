@@ -186,21 +186,10 @@ def render():
             if hit[2]==boundary and hit[1][0] is not None:
                 frames[t]=hit[1]
     if st.button("Refresh swing context",key="strategy_context_refresh"):
-        for t in ("1W","1D","4H","1H"):
-            if t not in frames: frames[t]=snapshot(t)
+        for t in steps:
+            if steps[t]>steps[tf] and t not in frames: frames[t]=snapshot(t)
     d,results,error=frames[tf]
     st.caption("Closed-candle BTCUSD research · agreement counts are not probabilities")
-    rows=[]
-    for t in dict.fromkeys(["1W","1D","4H","1H",tf]):
-        if t not in frames:
-            rows.append(f"<div><b>{t}</b><small>Refresh context to load</small></div>"); continue
-        frame,rs,err=frames[t]
-        if rs is None:
-            rows.append(f"<div><b>{t}</b><small>Data unavailable</small></div>")
-            continue
-        long=sum(v["side"]==1 for v in rs.values()); short=sum(v["side"]==-1 for v in rs.values())
-        rows.append(f'<div style="{"border-color:#67e8f9;background:#12384b" if t==tf else ""}"><b>{t}</b><small style="color:#34d399">LONG {long}</small><small style="color:#fb7185">SHORT {short}</small></div>')
-    st.html("""<style>.swing-v10{display:flex;gap:6px;flex-wrap:wrap}.swing-v10>div{flex:1;background:#0b2030;border:1px solid #31516a;border-radius:8px;padding:8px}.swing-v10 small{display:block;margin-top:3px}.strategy-v10{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.strategy-v10 article{border:1px solid var(--accent);border-radius:8px;background:#0b2030;padding:8px;min-height:65px}.strategy-v10 i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:5px}.strategy-v10 .candidate i{animation:strategyPulse 1.8s infinite}@keyframes strategyPulse{50%{box-shadow:0 0 10px var(--accent)}}.strategy-v10 small{display:block;color:#b4c8da;margin-top:5px}@media(max-width:800px){.strategy-v10{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(prefers-reduced-motion:reduce){.strategy-v10 i{animation:none!important}}</style><div class="swing-v10">"""+''.join(rows)+'</div>')
     if results is None:
         st.warning("Selected timeframe unavailable: "+error)
         st.info("Other timeframe results remain available above. Select another timeframe to inspect its strategies.")
