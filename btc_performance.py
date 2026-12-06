@@ -8,7 +8,14 @@ FRAMES=("5M","15M","30M","1H","4H")
 def render():
     st.subheader("BTC Setup Performance & Confidence")
     st.caption("Bitcoin only • Historical replay and forward paper results are kept separate.")
-    mode=st.radio("Evidence",["Forward paper","Historical replay"],horizontal=True,key="btc_perf_mode")
+    st.markdown("""<style>.st-key-btc_perf_nav button{width:100%;min-height:34px;border-radius:8px}.st-key-btc_perf_nav button[kind="primary"]{background:#12384b;color:#67e8f9;border:1px solid #22d3ee;box-shadow:inset 0 -2px #67e8f9}</style>""",unsafe_allow_html=True)
+    timeframe=st.session_state.get("btc_perf_active_tf","ALL")
+    with st.container(key="btc_perf_nav"):
+        for col,tf in zip(st.columns(6),("ALL",*FRAMES)):
+            if col.button(tf,key="btc_perf_nav_"+tf,type="primary" if tf==timeframe else "secondary",use_container_width=True):
+                st.session_state["btc_perf_active_tf"]=tf
+                st.rerun()
+    mode=st.segmented_control("Evidence",["Forward paper","Historical replay"],default="Forward paper",key="btc_perf_evidence") or "Forward paper"
     a,b,c=st.columns(3)
     period=a.selectbox("Report period",["All time","Today","Last 7 days","Last 30 days","Last 90 days","Custom"],key="btc_perf_period")
     zone=b.selectbox("Time zone",["America/Chicago","UTC","Asia/Kolkata"],key="btc_perf_zone")
@@ -44,10 +51,7 @@ def render():
     if missing: st.warning(f"{missing} records lack a valid signal timestamp; excluded from date-filtered reports.")
     if start is not None:
         rows=[x for x in rows if pd.notna(timestamp(x.get("signal_close"))) and timestamp(x["signal_close"])>=start and (end is None or timestamp(x["signal_close"])<end) and timestamp(x["signal_close"])<=now]
-    f1,f2,f3=st.columns(3)
-    target=f1.selectbox("Success target",["TP2","TP1","TP3"],key="btc_perf_target").lower()
-    timeframe=f2.selectbox("Timeframe",["ALL",*FRAMES],key="btc_perf_tf")
-    outcome=f3.selectbox("Trade history result",["All","Success","Failure","Pending","Expired","Ambiguous"],key="btc_perf_result")
+    target=st.selectbox("Success target",["TP2","TP1","TP3"],key="btc_perf_target").lower()
     if timeframe!="ALL": rows=[x for x in rows if x["timeframe"]==timeframe]
     def classify(x):
         if x.get("ambiguous") or (x.get(target) and not x.get("filled")): return "Ambiguous"
@@ -64,27 +68,37 @@ def render():
         decided=counts["Success"]+counts["Failure"]
         return {"Setups":len(g),**counts,"Success rate":pct(counts["Success"],decided),"Failure rate":pct(counts["Failure"],decided),"Resolved":n,"Entry %":pct(sum(bool(x["filled"]) for x in g),len(g)),**{k.upper()+" %":pct(sum(bool(x[k]) for x in r),n) for k in ("tp1","tp2","tp3","sl")},"Confidence":"Unrated" if n<30 else "Validation required"}
     total=summarize(rows)
-    cols=st.columns(6)
-    for c,k in zip(cols,("Setups","Success","Failure","Pending","Success rate","Failure rate")): c.metric(k,total[k])
+    from html import escape
+    cards=[]
+    for label,key,color in (("TOTAL SETUPS","Setups","#67e8f9"),("SUCCESSFUL","Success","#34d399"),("FAILED","Failure","#fb7185"),("PENDING","Pending","#fbbf24"),("SUCCESS RATE","Success rate","#34d399"),("FAILURE RATE","Failure rate","#fb7185")):
+        cards.append(f'<article style="--accent:{color}"><small>{label}</small><strong>{escape(str(total[key]))}</strong></article>')
+    st.html("""<style>.btc-perf-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.btc-perf-grid article{background:linear-gradient(135deg,#081b2b,#102638);border:1px solid #334155;border-top:2px solid var(--accent);border-radius:10px;padding:12px}.btc-perf-grid small{color:#cbd5e1;font-size:11px}.btc-perf-grid strong{display:block;color:var(--accent);font-size:26px;margin-top:6px}@media(max-width:850px){.btc-perf-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}</style><div class="btc-perf-grid">"""+''.join(cards)+"</div>")
+    decided=total["Success"]+total["Failure"]
+    if decided:
+        st.progress(total["Success"]/decided,text="Successful share of decided setups")
+    st.caption(f'{timeframe} • {target.upper()} target • {total["Expired"]} expired • {total["Ambiguous"]} ambiguous')
     st.caption("Success rate = success / (success + failure). Expired, pending and ambiguous excluded. Result filter affects history only.")
-    st.markdown("#### Consolidated performance")
     summary=pd.DataFrame([{"Timeframe":"ALL",**total}]+[{"Timeframe":tf,**summarize([x for x in rows if x["timeframe"]==tf])} for tf in FRAMES if timeframe=="ALL" or tf==timeframe])
-    st.dataframe(summary,hide_index=True,use_container_width=True)
-    st.download_button("Export consolidated summary",summary.to_csv(index=False),"btc_consolidated_summary.csv")
-    if rows:
-        d=pd.DataFrame(rows)
-        st.markdown("#### Strategy and direction breakdown")
-        st.dataframe(pd.DataFrame([{"Strategy":s,"Direction":side,"Timeframe":tf,**summarize(g.to_dict("records"))} for (s,side,tf),g in d.groupby(["strategy","side","timeframe"])]),hide_index=True)
-        st.markdown("#### Recorded outcomes")
-        if outcome!="All": d=d[d["Trade result"]==outcome].copy()
-        for k in ("signal_close","filled_at","tp1_at","tp2_at","tp3_at","sl_at","resolved_at","expires_at"):
-            if k not in d: d[k]=None
-            d[k]=d[k].map(lambda x: timestamp(x).tz_convert(zone).isoformat() if pd.notna(timestamp(x)) else None)
-        for k in ("entry","stop","tp1_price","tp2_price","tp3_price"):
-            if k not in d: d[k]=None
-        d=d.sort_values("signal_close",ascending=False,na_position="last")
-        first=["signal_close","timeframe","strategy","side","entry","stop","tp1_price","tp2_price","tp3_price","filled_at","tp1_at","tp2_at","tp3_at","sl_at","resolved_at","Trade result","status"]
-        d=d[first+[k for k in d.columns if k not in first]]
-        st.dataframe(d,hide_index=True)
-        st.download_button("Export BTC outcomes",d.to_csv(index=False),"btc_outcomes.csv")
+    with st.expander("Detailed timeframe comparison & export"):
+        st.dataframe(summary,hide_index=True,use_container_width=True)
+        st.download_button("Export consolidated summary",summary.to_csv(index=False),"btc_consolidated_summary.csv")
+    with st.expander("Trade history & strategy breakdown"):
+        if not rows: st.info("No recorded setups for the selected filters.")
+        else:
+            d=pd.DataFrame(rows)
+            st.markdown("#### Strategy and direction breakdown")
+            st.dataframe(pd.DataFrame([{"Strategy":s,"Direction":side,"Timeframe":tf,**summarize(g.to_dict("records"))} for (s,side,tf),g in d.groupby(["strategy","side","timeframe"])]),hide_index=True)
+            st.markdown("#### Recorded outcomes")
+            outcome=st.selectbox("Trade history result",["All","Success","Failure","Pending","Expired","Ambiguous"],key="btc_perf_result")
+            if outcome!="All": d=d[d["Trade result"]==outcome].copy()
+            for k in ("signal_close","filled_at","tp1_at","tp2_at","tp3_at","sl_at","resolved_at","expires_at"):
+                if k not in d: d[k]=None
+                d[k]=d[k].map(lambda x: timestamp(x).tz_convert(zone).isoformat() if pd.notna(timestamp(x)) else None)
+            for k in ("entry","stop","tp1_price","tp2_price","tp3_price"):
+                if k not in d: d[k]=None
+            d=d.sort_values("signal_close",ascending=False,na_position="last")
+            first=["signal_close","timeframe","strategy","side","entry","stop","tp1_price","tp2_price","tp3_price","filled_at","tp1_at","tp2_at","tp3_at","sl_at","resolved_at","Trade result","status"]
+            d=d[first+[k for k in d.columns if k not in first]]
+            st.dataframe(d,hide_index=True)
+            st.download_button("Export BTC outcomes",d.to_csv(index=False),"btc_outcomes.csv")
     st.caption("TP and SL rates use resolved filled setups; targets and stops may overlap. No calibrated confidence or net expectancy until validated.")
