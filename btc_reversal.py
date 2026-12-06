@@ -263,6 +263,18 @@ def render(daily, current_price=None, asset="BTC"):
             candidates=[detect(frames[selected],side,model) for model in MODELS]
             groups["Long" if side==1 else "Short"]=candidates
             confirmed.extend(c for c in candidates if "Reference entry" in c)
+        from smc_alignment import structure_bias, alignment, cost_target
+        biases={}
+        steps={"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"1M":60}
+        for tf,step in steps.items():
+            try: biases[tf]=structure_bias(frames[selected] if tf==selected else candles(step,asset))
+            except Exception: biases[tf]="Unavailable"
+        st.markdown("**Multi-timeframe structure · closed candles**")
+        for col,(tf,bias) in zip(st.columns(6),biases.items()):
+            col.metric(tf,bias)
+        for direction,candidates in groups.items():
+            if any("Reference entry" in c for c in candidates):
+                st.caption(direction+" reference signals: "+alignment(selected,direction,biases))
         st.caption(f"Automatic paper research · {len(MODELS)} models · {selected}")
         panels=[]
         for direction,candidates in groups.items():
@@ -271,7 +283,9 @@ def render(daily, current_price=None, asset="BTC"):
             watching=sum(c["Stage"]!="WAIT" and "Reference entry" not in c for c in candidates)
             tiles=[]
             for m,c in ready:
-                tiles.append(f'<div class="auto-trade"><b>{escape(m)}</b><small>{escape(str(c.get("Strategy ID",strategy_id(m))))} · Reference signal</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(c[key]):,.2f}</b></span>' for label,key in (("ENTRY","Reference entry"),("SL","Stop"),("TP · 2R","TP2")))+'</div></div>')
+                c=dict(c)
+                c["TP2"]=cost_target(float(c["Reference entry"]),float(c["Stop"]),1 if direction=="Long" else -1) or float("nan")
+                tiles.append(f'<div class="auto-trade"><b>{escape(m)}</b><small>{escape(str(c.get("Strategy ID",strategy_id(m))))} · Reference signal</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(c[key]):,.2f}</b></span>' for label,key in (("ENTRY","Reference entry"),("SL","Stop"),("TP · net 2R est.","TP2")))+'</div></div>')
             details=''.join(f'<div class="auto-detail"><span>{escape(m)}</span><b>{escape(str(c["Stage"]))}</b></div>' for m,c in zip(MODELS,candidates))
             panels.append(f'<section class="auto-panel" style="--accent:{accent}"><header><b>{direction.upper()} INTELLIGENCE</b><span class="auto-pulse"></span></header><div class="auto-summary"><strong>{len(ready)}/{len(candidates)}</strong><span>Confirmed models<br>{watching} developing · {len(candidates)-len(ready)-watching} waiting</span></div><div class="auto-track"><i style="width:{100*(len(ready)+watching)/max(1,len(candidates)):.1f}%"></i></div>'+(''.join(tiles) if tiles else '<p>Monitoring · no confirmed reference entry</p>')+f'<details><summary>All {len(candidates)} strategy statuses</summary>{details}</details></section>')
         st.html("""<style>
@@ -342,4 +356,4 @@ def render(daily, current_price=None, asset="BTC"):
         st.plotly_chart(fig,use_container_width=True)
     except ImportError:
         st.caption("Interactive chart requires Plotly.")
-    st.caption("Independent experimental entry models; strict baseline requires OB and FVG rejection with relative volume ≥1.2. Higher-timeframe alignment is not required for this experimental setup. Targets are gross 1R/2R/3R; fees, slippage and futures eligibility not verified. No orders.")
+    st.caption("Independent experimental entry models; strict baseline requires OB and FVG rejection with relative volume ≥1.2. Higher-timeframe alignment is not required for this experimental setup. Displayed targets use estimated fees and slippage; actual fills and futures eligibility not verified. No orders.")
