@@ -7,13 +7,13 @@ import streamlit as st
 
 @st.cache_data(ttl=30,show_spinner=False)
 def candles(step, asset='BTC'):
-    if asset not in ('BTC','ETH'): raise ValueError('Unsupported asset')
+    if asset not in ('BTC','ETH','SOL','ZEC'): raise ValueError('Unsupported asset')
     now=int(time.time())
     r=requests.get(f"https://www.bitstamp.net/api/v2/ohlc/{asset.lower()}usd/",params={"step":step,"limit":500,"exclude_current_candle":"true"},timeout=12)
     r.raise_for_status()
     d=pd.DataFrame(r.json()["data"]["ohlc"]).astype(float).sort_values("timestamp").drop_duplicates("timestamp")
     d=d[d.timestamp+step<=now].reset_index(drop=True)
-    if asset=="ETH" and not d.empty:
+    if asset!="BTC" and not d.empty:
         # Use only the latest contiguous segment; never fabricate missing bars.
         gaps=d.index[d.timestamp.diff().ne(step)]
         if len(gaps): d=d.loc[gaps[-1]:].reset_index(drop=True)
