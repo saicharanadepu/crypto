@@ -115,9 +115,29 @@ def render():
     dates=pd.to_datetime(d.timestamp,unit="s",utc=True)
     fig=go.Figure(go.Candlestick(x=dates,open=d.open,high=d.high,low=d.low,close=d.close))
     for label,value in r["levels"].items(): fig.add_hline(y=value,annotation_text=label)
-    for line in r["lines"]: fig.add_trace(go.Scatter(x=[dates.iloc[i] for i,v in line],y=[v for i,v in line],mode="lines"))
+    if name in ("Trendline","Triangle compression"):
+        colors={"1W":"#c084fc","1D":"#60a5fa","4H":"#fbbf24","1H":"#34d399","15M":"#22d3ee","5M":"#f472b6","1M":"#94a3b8"}
+        enabled=st.multiselect("Top-down trendline overlays",list(frames),default=[t for t in frames if steps[t]>=steps[tf]],key="strategy_overlay_tf")
+        for t in enabled:
+            source,rs,err=frames[t]
+            if source is None: continue
+            source=source.reset_index(drop=True)
+            times=pd.to_datetime(source.timestamp,unit="s",utc=True)
+            for field,kind in (("high","Resistance"),("low","Support")):
+                values=source[field].to_numpy()
+                piv=[i for i in range(3,len(values)-3) if (values[i]>max(values[i-3:i]) and values[i]>max(values[i+1:i+4])) if field=="high"] if field=="high" else [i for i in range(3,len(values)-3) if values[i]<min(values[i-3:i]) and values[i]<min(values[i+1:i+4])]
+                for a,b in list(zip(piv[:-1],piv[1:]))[-3:]:
+                    slope=(values[b]-values[a])/(b-a)
+                    end=len(values)-1
+                    projected=values[b]+slope*(end-b)
+                    closes=source.close.to_numpy()
+                    broken=any((closes[j]>values[b]+slope*(j-b) if field=="high" else closes[j]<values[b]+slope*(j-b)) for j in range(b+4,end+1))
+                    fig.add_trace(go.Scatter(x=[times.iloc[a],times.iloc[end]],y=[values[a],projected],mode="lines",name=f"{t} {kind}"+(" · broken" if broken else ""),line=dict(color=colors[t],dash="dot" if broken else "solid",width=2),opacity=.4 if broken else .9))
+        fig.update_xaxes(range=[dates.iloc[max(0,len(d)-150)],dates.iloc[-1]])
+    else:
+        for line in r["lines"]: fig.add_trace(go.Scatter(x=[dates.iloc[i] for i,v in line],y=[v for i,v in line],mode="lines"))
     if r["side"]:
         for key in ("entry","stop","target"): fig.add_hline(y=r[key],annotation_text=key,line_dash="dot")
-    fig.update_layout(template="plotly_dark",height=420,xaxis_rangeslider_visible=False,showlegend=False)
+    fig.update_layout(template="plotly_dark",height=420,xaxis_rangeslider_visible=False,showlegend=name in ("Trendline","Triangle compression"),legend=dict(orientation="h"))
     st.plotly_chart(fig,use_container_width=True)
     st.caption("Backtesting, walk-forward validation and remaining engines pending.")
