@@ -491,7 +491,17 @@ def render(daily, current_price=None, asset="BTC"):
             if overlay:
                 for side in ("BSL","SSL"):
                     native_levels.extend([p for p in sorted(levels,key=lambda p:p["distance_pct"]) if p["side"]==side and p["status"]=="Unswept" and (p["level"]>price if side=="BSL" else p["level"]<price)][:3])
-            render_chart(f,native_levels,asset,selected)
+            from smc_strategy_registry import STRATEGIES, configuration_ids
+            chart_strategies=[dict(id=sid,name=STRATEGIES[sid.split(":")[0]][0]) for sid in sorted(configuration_ids())]
+            chart_trades=[]
+            for trade in records:
+                if trade.get("timeframe")!=selected or trade.get("mode")!="Forward paper" or not trade.get("filled"): continue
+                try:
+                    vals=[float(trade[k]) for k in ("entry","stop","tp2_price")]
+                    if not all(math.isfinite(v) for v in vals): continue
+                    chart_trades.append(dict(id=str(trade["strategy"]).split(" ",1)[0],side=trade["side"],status=trade["status"],time=int(trade["filled_at"]),entry=vals[0],stop=vals[1],target=vals[2]))
+                except (KeyError,TypeError,ValueError): continue
+            render_chart(f,native_levels,asset,selected,chart_strategies,chart_trades)
         else:
             st.plotly_chart(fig,use_container_width=True,theme=None,config={"scrollZoom":True,"displaylogo":False,"displayModeBar":True,"modeBarButtonsToAdd":["drawline","drawrect","drawcircle","drawopenpath","drawclosedpath","eraseshape"]})
         with st.expander("Liquidity details & paper performance",expanded=False):
