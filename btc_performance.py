@@ -12,7 +12,7 @@ def render(asset="BTC"):
     asset=st.selectbox("Asset",assets,index=assets.index(origin),format_func=lambda x: {"BTC":"BTC — Bitcoin","ETH":"ETH — Ethereum","SOL":"SOL — Solana","ZEC":"ZEC — Zcash","XAU":"XAU — Gold"}[x],key=origin.lower()+"_report_coin_list")
     prefix=asset.lower()+"_perf"
     st.subheader(f"{asset} Setup Performance & Confidence")
-    st.caption(f"{asset} only • Historical replay and forward paper results are kept separate.")
+    st.caption(f"{asset} • Executed paper trades only. Historical replay and forward paper results are kept separate.")
     st.markdown("""<style>.st-key-btc_perf_nav button,.st-key-eth_perf_nav button{width:100%;min-height:34px;border-radius:8px}.st-key-btc_perf_nav button[kind="primary"],.st-key-eth_perf_nav button[kind="primary"]{background:#12384b;color:#67e8f9;border:1px solid #22d3ee}</style>""",unsafe_allow_html=True)
     timeframe=st.session_state.get(prefix+"_active_tf","ALL")
     with st.container(key=prefix+"_nav"):
@@ -63,6 +63,8 @@ def render(asset="BTC"):
         begin=pd.Timestamp("2026-12-06T04:26:00Z"); finish=pd.Timestamp("2026-12-21T04:26:00Z")
         rows=[x for x in rows if x["mode"]=="Forward paper" and pd.notna(timestamp(x.get("signal_close"))) and begin<=timestamp(x["signal_close"])<finish]
         st.caption("Experiment: Dec 5–20 Dallas time; forward paper signals only.")
+    # Performance measures executed paper positions only; retain unfilled signals in the collector.
+    rows=[x for x in rows if x["filled"] is True]
     def classify(x):
         if x.get("ambiguous") or (x.get(target) and not x.get("filled")): return "Ambiguous"
         if x["filled"] and x[target]: return "Success"
@@ -94,13 +96,11 @@ def render(asset="BTC"):
         return {"Setups":len(g),**counts,"Success rate":pct(counts["Success"],decided),"Failure rate":pct(counts["Failure"],decided),"Resolved":n,"Entry %":pct(sum(bool(x["filled"]) for x in g),len(g)),**{k.upper()+" %":pct(sum(bool(x[k]) for x in r),n) for k in ("tp1","tp2","tp3","sl")},"Confidence":"Unrated" if n<30 else "Validation required"}
     total=summarize(rows)
     pending=[x for x in rows if x["Trade result"]=="Pending"]
-    a1,a2=st.columns(2)
-    a1.metric("Pending entry",sum(not x["filled"] for x in pending))
-    a2.metric("Open paper trades",sum(bool(x["filled"]) for x in pending))
-    with st.expander("Pending and open setups",expanded=True):
+    st.metric("Open paper trades",len(pending))
+    with st.expander("Open paper trades",expanded=True):
         if pending:
-            st.dataframe(pd.DataFrame([{"Strategy":x["strategy"],"Timeframe":x["timeframe"],"Direction":x["side"],"Status":"Open trade" if x["filled"] else "Pending entry","Signal time":str(timestamp(x.get("signal_close"))),"Entry":x.get("entry",x.get("reference_entry")),"SL":x.get("stop"),"TP2":x.get("tp2_price")} for x in pending]),hide_index=True,use_container_width=True)
-        else: st.caption("No recorded pending setups match these filters. Monitoring alone is not a confirmed signal.")
+            st.dataframe(pd.DataFrame([{"Strategy":x["strategy"],"Timeframe":x["timeframe"],"Direction":x["side"],"Entry time":str(timestamp(x.get("filled_at"))),"Entry":x.get("entry"),"SL":x.get("stop"),"TP2":x.get("tp2_price")} for x in pending]),hide_index=True,use_container_width=True)
+        else: st.caption("No open executed paper trades match these filters.")
     with st.expander("Strategy leaderboard",expanded=True):
         ranking=[]
         for name in sorted({x["strategy"] for x in rows}):
@@ -116,7 +116,7 @@ def render(asset="BTC"):
     from html import escape
     decided=total["Success"]+total["Failure"]
     cards=[]
-    for label,key,color in (("TOTAL SETUPS","Setups","#67e8f9"),("SUCCESSFUL","Success","#34d399"),("FAILED","Failure","#fb7185"),("PENDING","Pending","#fbbf24")):
+    for label,key,color in (("TOTAL TRADES","Setups","#67e8f9"),("SUCCESSFUL","Success","#34d399"),("FAILED","Failure","#fb7185"),("OPEN TRADES","Pending","#fbbf24")):
         cards.append(f'<article style="--accent:{color}"><small>{label}</small><strong>{escape(str(total[key]))}</strong></article>')
     gauges=[]
     for label,key,color in (("SUCCESS RATE","Success","#34d399"),("FAILURE RATE","Failure","#fb7185")):
@@ -130,7 +130,7 @@ def render(asset="BTC"):
         st.dataframe(summary,hide_index=True,use_container_width=True)
         st.download_button("Export consolidated summary",summary.to_csv(index=False),f"{asset.lower()}_consolidated_summary.csv")
     with st.expander("Trade history & strategy breakdown"):
-        if not rows: st.info("No recorded setups for the selected filters.")
+        if not rows: st.info("No executed paper trades for the selected filters.")
         else:
             d=pd.DataFrame(rows)
             st.markdown("#### Strategy and direction breakdown")
