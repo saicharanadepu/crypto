@@ -226,7 +226,7 @@ def render_signal_cards(rows, selected, readiness, current_price=None, asset="BT
         st.caption(f"Bitstamp {asset}USD spot reference. Causal closed-candle structure proxies, not validated SMC or executable futures quotes.")
         st.caption("Animation is decorative; progress reflects detected stages, not probability or live tick activity.")
 
-@st.cache_data(ttl=15,show_spinner=False)
+@st.cache_data(ttl=5,show_spinner=False)
 def spot_quote(asset):
     if asset not in ("BTC","ETH","SOL","ZEC"): return None
     try:
@@ -239,6 +239,22 @@ def spot_quote(asset):
     except (requests.RequestException,ValueError,KeyError,TypeError):
         pass
     return None
+
+def paper_pnl_meter(trade, quote, direction):
+    """Gross mark-to-market return; no simulated quotes or execution changes."""
+    try:
+        entry, stop, target, price = (float(v) for v in (trade["entry"], trade["stop"], trade["tp2_price"], quote))
+        sign = 1 if direction == "Long" else -1
+        risk, reward = sign*(entry-stop), sign*(target-entry)
+        if not all(math.isfinite(v) and v > 0 for v in (entry, stop, target, price, risk, reward)):
+            raise ValueError("Invalid levels")
+        delta = sign*(price-entry)
+        ratio = delta/(reward if delta >= 0 else risk)
+        pos = 50+50*max(-1,min(1,ratio))
+        color = "#34d399" if delta > 0 else "#fb7185" if delta < 0 else "#a6bacc"
+        return f'<div style="--pnl:{color}"><div class="pnl-row"><span>Gross P&amp;L</span><b style="color:{color}">{100*delta/entry:+.2f}%</b><span>{delta/risk:+.2f}R</span></div><div class="pnl-track"><i class="pnl-fill" style="left:{min(50,pos):.2f}%;width:{abs(pos-50):.2f}%"></i><i class="pnl-dot" style="left:{pos:.2f}%"></i></div><div class="pnl-labels"><span>SL</span><span>ENTRY</span><span>TP</span></div></div>'
+    except (TypeError, ValueError, KeyError, OverflowError):
+        return '<small>Live P&amp;L unavailable</small>'
 
 def render(daily, current_price=None, asset="BTC"):
     if current_price is None:
@@ -303,46 +319,51 @@ def render(daily, current_price=None, asset="BTC"):
         from adaptive_smc_rsi import confirmations
         registered=configuration_ids()
         st.caption(f"Automatic paper research · {len(registered)} configurations · {selected} · adaptive experimental")
-        panels=[]
-        for direction,candidates in groups.items():
-            accent="#34d399" if direction=="Long" else "#fb7185"
-            ready=[(m,c) for m,c in zip(MODELS,candidates) if "Reference entry" in c]
-            watching=sum(c["Stage"]!="WAIT" and "Reference entry" not in c for c in candidates)
-            locked_ids={str(x.get("strategy","")).split(" ",1)[0] for x in active}
-            ready=[(m,c) for m,c in ready if strategy_id(m) not in locked_ids]
-            positions=[x for x in active if x.get("side")==direction]
-            confirmed_ids=({strategy_id(m) for m,c in ready} | {str(x.get("strategy","")).split(" ",1)[0] for x in positions}) & registered
-            tiles=[]
-            shown=set()
-            for x in sorted(positions,key=lambda x:x.get("filled_at") or 0):
-                sid=str(x.get("strategy","")).split(" ",1)[0]
-                if sid in shown: continue
-                shown.add(sid)
-                extra=sum(str(y.get("strategy","")).split(" ",1)[0]==sid for y in positions)-1
-                stamp=pd.to_datetime(x.get("filled_at"),unit="s",utc=True).tz_convert("America/Chicago")
-                meta=f'OPEN PAPER TRADE · {stamp:%m/%d %H:%M %Z} · {x.get("htf_alignment","Not classified")} · v{x.get("version","Unknown")}'
-                if extra: meta+=f" · {extra} additional legacy open trade(s) in Performance"
-                tiles.append(f'<div class="auto-trade"><b>{escape(str(x["strategy"]))}</b><small>{escape(meta)}</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(x[key]):,.2f}</b></span>' for label,key in (("ENTRY","entry"),("SL","stop"),("TARGET","tp2_price")))+'</div></div>')
-            for m,c in ready:
-                c=dict(c)
-                c["TP2"]=cost_target(float(c["Reference entry"]),float(c["Stop"]),1 if direction=="Long" else -1) or float("nan")
-                tiles.append(f'<div class="auto-trade"><b>{escape(m)}</b><small>{escape(str(c.get("Strategy ID",strategy_id(m))))} · Reference signal</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(c[key]):,.2f}</b></span>' for label,key in (("ENTRY","Reference entry"),("SL","Stop"),("TP · net 2R est.","TP2")))+'</div></div>')
-            details=''.join(f'<div class="auto-detail"><span>{escape(m)}</span><b>{escape(str(c["Stage"]))}</b></div>' for m,c in zip(MODELS,candidates))
-            panels.append(f'<section class="auto-panel" style="--accent:{accent}"><header><b>{direction.upper()} INTELLIGENCE</b><span class="auto-pulse"></span></header><div class="auto-summary"><strong>{len(confirmed_ids)}/{len(registered)}</strong><span>Confirmed strategies</span></div><div class="auto-track"><i style="width:{100*len(confirmed_ids)/max(1,len(registered)):.1f}%"></i></div>'+(''.join(tiles) if tiles else '<p>Monitoring · no confirmed reference entry</p>')+'</section>')
-        st.html("""<style>
-        .auto-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;color:#dce9f4;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
-        .auto-panel{background:#0c2030;border:1px solid #294456;border-top:2px solid var(--accent);border-radius:9px;padding:12px;min-width:0}
-        .auto-panel header,.auto-detail{display:flex;justify-content:space-between;align-items:center;gap:8px}
-        .auto-panel header,.auto-summary strong{color:var(--accent)}.auto-panel header b{font-size:14px;font-weight:600}.auto-trade>b{font-size:14px;font-weight:600}.auto-levels b{font-size:15px;font-weight:600}
-        .auto-pulse{width:9px;height:9px;border-radius:50%;background:var(--accent);animation:auto-pulse 1.8s infinite}
-        @keyframes auto-pulse{50%{opacity:.35;box-shadow:0 0 12px var(--accent)}}
-        .auto-summary{display:flex;align-items:center;gap:12px;margin:9px 0}.auto-summary strong{font-size:27px}.auto-summary span,.auto-panel small{color:#a6bacc;font-size:11px}
-        .auto-track{height:5px;background:#294456;border-radius:6px;overflow:hidden}.auto-track i{display:block;height:100%;background:repeating-linear-gradient(120deg,var(--accent) 0 12px,#294456 12px 17px);background-size:34px 100%;animation:auto-flow 1.5s linear infinite}
-        @keyframes auto-flow{to{background-position:34px 0}}
-        .auto-trade{border:1px solid #294456;border-radius:8px;padding:12px;margin:10px 0}.auto-trade small{display:block}.auto-levels{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}.auto-levels b{color:var(--accent)}
-        .auto-panel details{margin-top:8px}.auto-detail{padding:4px 0;border-bottom:1px solid #294456}.auto-panel p{margin:8px 0;color:#a6bacc}
-        @media(max-width:650px){.auto-grid{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.auto-pulse,.auto-track i{animation:none}}
-        </style><div class="auto-grid">"""+''.join(panels)+"</div>")
+        @st.fragment(run_every=5)
+        def directional_panels():
+            quote=spot_quote(asset)
+            panels=[]
+            for direction,candidates in groups.items():
+                accent="#34d399" if direction=="Long" else "#fb7185"
+                ready=[(m,c) for m,c in zip(MODELS,candidates) if "Reference entry" in c]
+                watching=sum(c["Stage"]!="WAIT" and "Reference entry" not in c for c in candidates)
+                locked_ids={str(x.get("strategy","")).split(" ",1)[0] for x in active}
+                ready=[(m,c) for m,c in ready if strategy_id(m) not in locked_ids]
+                positions=[x for x in active if x.get("side")==direction]
+                confirmed_ids=({strategy_id(m) for m,c in ready} | {str(x.get("strategy","")).split(" ",1)[0] for x in positions}) & registered
+                tiles=[]
+                shown=set()
+                for x in sorted(positions,key=lambda x:x.get("filled_at") or 0):
+                    sid=str(x.get("strategy","")).split(" ",1)[0]
+                    if sid in shown: continue
+                    shown.add(sid)
+                    extra=sum(str(y.get("strategy","")).split(" ",1)[0]==sid for y in positions)-1
+                    stamp=pd.to_datetime(x.get("filled_at"),unit="s",utc=True).tz_convert("America/Chicago")
+                    meta=f'OPEN PAPER TRADE · {stamp:%m/%d %H:%M %Z} · {x.get("htf_alignment","Not classified")} · v{x.get("version","Unknown")}'
+                    if extra: meta+=f" · {extra} additional legacy open trade(s) in Performance"
+                    tiles.append(f'<div class="auto-trade"><b>{escape(str(x["strategy"]))}</b><small>{escape(meta)}</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(x[key]):,.2f}</b></span>' for label,key in (("ENTRY","entry"),("SL","stop"),("TARGET","tp2_price")))+'</div>'+paper_pnl_meter(x, quote, direction)+'</div>')
+                for m,c in ready:
+                    c=dict(c)
+                    c["TP2"]=cost_target(float(c["Reference entry"]),float(c["Stop"]),1 if direction=="Long" else -1) or float("nan")
+                    tiles.append(f'<div class="auto-trade"><b>{escape(m)}</b><small>{escape(str(c.get("Strategy ID",strategy_id(m))))} · Reference signal</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(c[key]):,.2f}</b></span>' for label,key in (("ENTRY","Reference entry"),("SL","Stop"),("TP · net 2R est.","TP2")))+'</div></div>')
+                details=''.join(f'<div class="auto-detail"><span>{escape(m)}</span><b>{escape(str(c["Stage"]))}</b></div>' for m,c in zip(MODELS,candidates))
+                panels.append(f'<section class="auto-panel" style="--accent:{accent}"><header><b>{direction.upper()} INTELLIGENCE</b><span class="auto-pulse"></span></header><div class="auto-summary"><strong>{len(confirmed_ids)}/{len(registered)}</strong><span>Confirmed strategies</span></div><div class="auto-track"><i style="width:{100*len(confirmed_ids)/max(1,len(registered)):.1f}%"></i></div>'+(''.join(tiles) if tiles else '<p>Monitoring · no confirmed reference entry</p>')+'</section>')
+            st.html("""<style>
+            .auto-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;color:#dce9f4;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+            .auto-panel{background:#0c2030;border:1px solid #294456;border-top:2px solid var(--accent);border-radius:9px;padding:12px;min-width:0}
+            .auto-panel header,.auto-detail{display:flex;justify-content:space-between;align-items:center;gap:8px}
+            .auto-panel header,.auto-summary strong{color:var(--accent)}.auto-panel header b{font-size:14px;font-weight:600}.auto-trade>b{font-size:14px;font-weight:600}.auto-levels b{font-size:15px;font-weight:600}
+            .auto-pulse{width:9px;height:9px;border-radius:50%;background:var(--accent);animation:auto-pulse 1.8s infinite}
+            @keyframes auto-pulse{50%{opacity:.35;box-shadow:0 0 12px var(--accent)}}
+            .auto-summary{display:flex;align-items:center;gap:12px;margin:9px 0}.auto-summary strong{font-size:27px}.auto-summary span,.auto-panel small{color:#a6bacc;font-size:11px}
+            .auto-track{height:5px;background:#294456;border-radius:6px;overflow:hidden}.auto-track i{display:block;height:100%;background:repeating-linear-gradient(120deg,var(--accent) 0 12px,#294456 12px 17px);background-size:34px 100%;animation:auto-flow 1.5s linear infinite}
+            @keyframes auto-flow{to{background-position:34px 0}}
+            .auto-trade{border:1px solid #294456;border-radius:8px;padding:12px;margin:10px 0}.auto-trade small{display:block}.auto-levels{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}.auto-levels b{color:var(--accent)}
+            .pnl-row{display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-top:7px;color:#a6bacc}.pnl-track{height:4px;position:relative;background:linear-gradient(90deg,#54303c 50%,#20483f 50%);border-radius:4px;margin:5px 0}.pnl-track:after{content:"";position:absolute;left:50%;height:8px;top:-2px;border-left:1px solid #a6bacc}.pnl-fill{position:absolute;height:4px;border-radius:4px;background:repeating-linear-gradient(120deg,var(--pnl) 0 6px,#ffffff55 6px 9px);background-size:18px 100%;animation:auto-flow 1.5s linear infinite}.pnl-dot{position:absolute;top:-2px;width:8px;height:8px;border-radius:50%;transform:translateX(-50%);background:var(--pnl);box-shadow:0 0 5px var(--pnl)}.pnl-labels{display:flex;justify-content:space-between;font-size:9px;color:#a6bacc}@media(prefers-reduced-motion:reduce){.pnl-fill{animation:none}}
+            .auto-panel details{margin-top:8px}.auto-detail{padding:4px 0;border-bottom:1px solid #294456}.auto-panel p{margin:8px 0;color:#a6bacc}
+            @media(max-width:650px){.auto-grid{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.auto-pulse,.auto-track i{animation:none}}
+            </style><div class="auto-grid">"""+''.join(panels)+"</div>")
+        directional_panels()
         st.caption("Open paper trades use stored execution prices; reference signals are new setup observations, not confirmed fills.")
         with st.expander("Market context & setup diagnostics"):
             st.json(context_features(frames[selected]))
