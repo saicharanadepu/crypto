@@ -6,9 +6,10 @@ from html import escape
 import streamlit as st
 
 @st.cache_data(ttl=30,show_spinner=False)
-def candles(step):
+def candles(step, asset='BTC'):
+    if asset not in ('BTC','ETH'): raise ValueError('Unsupported asset')
     now=int(time.time())
-    r=requests.get("https://www.bitstamp.net/api/v2/ohlc/btcusd/",params={"step":step,"limit":500,"exclude_current_candle":"true"},timeout=12)
+    r=requests.get(f"https://www.bitstamp.net/api/v2/ohlc/{asset.lower()}usd/",params={"step":step,"limit":500,"exclude_current_candle":"true"},timeout=12)
     r.raise_for_status()
     d=pd.DataFrame(r.json()["data"]["ohlc"]).astype(float).sort_values("timestamp").drop_duplicates("timestamp")
     d=d[d.timestamp+step<=now].reset_index(drop=True)
@@ -77,7 +78,7 @@ def detect(d,side):
     return out
 
 
-def render_signal_cards(rows, selected, readiness, current_price=None):
+def render_signal_cards(rows, selected, readiness, current_price=None, asset="BTC"):
     css = """<style>
     .v8-tf{display:inline-block;padding:4px 10px;border:1px solid #67e8f9;border-radius:7px;background:#12384b;color:#67e8f9;font-weight:750;box-shadow:0 0 10px #22d3ee55;font-size:13px}.v8-tfbar{display:flex;align-items:center;gap:8px;margin:8px 0 12px;color:#b4c8da}.v8-unified{border:0;border-radius:0;background:#0a1c2c;padding:4px;color:#e2edf9}.v8-unified .v8-shared{display:block;border:0;border-bottom:1px solid #31516a;border-radius:0;padding:2px 4px 4px;margin:0}.v8-unified .v8-card{border:0;border-radius:0;padding:6px;background:transparent}.v8-unified .v8-card+ .v8-card{border-left:1px solid #31516a}.v8-unified .v8-center{margin:3px 0}.v8-unified .v8-radar{width:48px;height:48px}.v8-unified .v8-steps{margin:4px 0}.v8-unified .v8-card p{margin:4px 0}.v8-unified .v8-card details{margin-top:6px}@media(max-width:750px){.v8-unified .v8-card+ .v8-card{border-left:0;border-top:1px solid #31516a}}.v8-signals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;font-family:system-ui;color:#e2edf9}
     .v8-card{border:1px solid var(--c);border-radius:14px;padding:16px;background:radial-gradient(ellipse at top right,color-mix(in srgb,var(--c) 12%,transparent),transparent 65%),#0a1c2c;min-width:0}
@@ -128,19 +129,19 @@ def render_signal_cards(rows, selected, readiness, current_price=None):
     header=f'<div class="v8-shared"><div class="v8-summary-grid">{summary_html}</div></div>'
     st.html(css+'<section class="v8-unified">'+header+'<div class="v8-signals">'+''.join(cards)+'</div></section>')
     with st.expander("Signal methodology and data source"):
-        st.caption("Bitstamp BTCUSD spot reference. Causal closed-candle structure proxies, not validated SMC or executable futures quotes.")
+        st.caption(f"Bitstamp {asset}USD spot reference. Causal closed-candle structure proxies, not validated SMC or executable futures quotes.")
         st.caption("Animation is decorative; progress reflects detected stages, not probability or live tick activity.")
 
-def render(daily, current_price=None):
-    with st.container(border=True,key="reversal_unified_frame"):
+def render(daily, current_price=None, asset="BTC"):
+    with st.container(border=True,key=f"reversal_unified_frame_{asset}"):
         title_col, selector_col = st.columns([2,3],vertical_alignment="center")
-        title_col.markdown("**BTC Reversal & Entry Intelligence**")
+        title_col.markdown(f"**{asset} Reversal & Entry Intelligence**")
         try:
-            frames={name:candles(step) for name,step in [("4H",14400),("1H",3600),("15M",900)]}
+            frames={name:candles(step,asset) for name,step in [("4H",14400),("1H",3600),("15M",900)]}
         except Exception as e:
             st.warning("Intraday data unavailable: "+str(e)); return
         with selector_col, st.container(key="reversal_timeframe_selector"):
-            selected=st.segmented_control("Inspect timeframe",["4H","1H","30M","15M","5M","1M"],default="4H",label_visibility="collapsed",key="reversal_chart_frame_v9") or "4H"
+            selected=st.segmented_control("Inspect timeframe",["4H","1H","30M","15M","5M","1M"],default="4H",label_visibility="collapsed",key=f"reversal_chart_frame_v9_{asset}") or "4H"
             # Native widget state is authoritative; JS only decorates matching buttons.
             import streamlit.components.v1 as components
             import json
@@ -175,7 +176,7 @@ def render(daily, current_price=None):
 
         if selected in ("30M","5M","1M"):
             try:
-                frames[selected]=candles({"30M":1800,"5M":300,"1M":60}[selected])
+                frames[selected]=candles({"30M":1800,"5M":300,"1M":60}[selected],asset)
             except Exception as e:
                 st.warning(f"{selected} candles unavailable: {e}")
                 return
@@ -189,12 +190,12 @@ def render(daily, current_price=None):
             bias=(daily.close.iloc[-1]>daily.close.rolling(20).mean().iloc[-1]) if side==1 else (daily.close.iloc[-1]<daily.close.rolling(20).mean().iloc[-1])
             ready=bias and a["Stage"] in ("BOS","RETEST") and b["Stage"] in ("BOS","RETEST") and c["Stage"]=="RETEST" and "Reference entry" in c
             readiness[a["Direction"]]=c if ready else None
-        render_signal_cards(rows,selected,readiness,current_price)
+        render_signal_cards(rows,selected,readiness,current_price,asset)
     try:
         import plotly.graph_objects as go
         f=frames[selected].tail(160)
         dates=pd.to_datetime(f.timestamp,unit="s",utc=True)
-        fig=go.Figure(go.Candlestick(x=dates,open=f.open,high=f.high,low=f.low,close=f.close,name="BTCUSD"))
+        fig=go.Figure(go.Candlestick(x=dates,open=f.open,high=f.high,low=f.low,close=f.close,name=f"{asset}USD"))
         for row in rows:
             if row["Timeframe"]!=selected or row["Stage"]=="WAIT": continue
             color="#34d399" if row["Direction"]=="Long" else "#fb7185"
