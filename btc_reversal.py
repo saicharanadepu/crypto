@@ -5,7 +5,7 @@ import time
 from html import escape
 import streamlit as st
 
-@st.cache_data(ttl=300,show_spinner=False)
+@st.cache_data(ttl=30,show_spinner=False)
 def candles(step):
     now=int(time.time())
     r=requests.get("https://www.bitstamp.net/api/v2/ohlc/btcusd/",params={"step":step,"limit":500,"exclude_current_candle":"true"},timeout=12)
@@ -109,7 +109,7 @@ def render_signal_cards(rows, selected, readiness, current_price=None):
             if key in ("Timeframe","Direction","Stage"): continue
             evidence.append(f'<div><small>{escape(key)}</small><b>{escape(str(value))}</b></div>')
         next_text=("Liquidity sweep","CHoCH proxy","BOS proxy","OB + FVG retest with volume","Multi-timeframe alignment","Research candidate")[n]
-        status="ENTRY CONFIRMED · 15M" if ready else "WAIT"
+        status="ENTRY CONFIRMED · 15M" if ready and selected=="15M" else "STRUCTURE ONLY" if selected in ("5M","1M") else "WAIT"
         trade_html=""
         if ready:
             trade_html='<div class="v8-trade">'+ "".join(f'<div><small>{label}</small><b style="color:{accent}">${plan[key]:,.2f}</b></div>' for label,key,accent in (("ENTRY · 15M","Reference entry","#67e8f9"),("STOP LOSS","Stop","#fb7185"),("TP1 · 1R","TP1","#34d399"),("TP2 · 2R","TP2","#34d399"),("TP3 · 3R","TP3","#34d399")))+'</div><small>Research reference levels · not execution quotes</small>'
@@ -119,11 +119,13 @@ def render_signal_cards(rows, selected, readiness, current_price=None):
     summaries=[]
     for direction in ("Long","Short"):
         plan=readiness.get(direction)
+        if not plan: continue
         accent="#34d399" if direction=="Long" else "#fb7185"
         name=("Bullish" if direction=="Long" else "Bearish")+" SMC reversal · 15M OB + FVG retest" if plan else direction+" · awaiting confirmation"
         levels="".join(f'<div><small>{label}</small><b style="color:{color}">{format(plan[key],",.2f") if plan else "Pending"}</b></div>' for label,key,color in (("Entry · USD","Reference entry","#67e8f9"),("SL · USD","Stop","#fb7185"),("TP1 · USD","TP1","#34d399"),("TP2 · USD","TP2","#34d399"),("TP3 · USD","TP3","#34d399")))
         summaries.append(f'<div class="v8-summary"><b style="color:{accent}">{name}</b><div class="v8-trade">{levels}</div></div>')
-    header=f'<div class="v8-shared"><div><small>CURRENT BTC · SPOT</small><strong>{current_text}</strong></div><div class="v8-summary-grid">{"".join(summaries)}</div></div>'
+    summary_html="".join(summaries) or '<small>No confirmed entry · monitoring structure</small>'
+    header=f'<div class="v8-shared"><div><small>CURRENT BTC · SPOT</small><strong>{current_text}</strong></div><div class="v8-summary-grid">{summary_html}</div></div>'
     st.html(css+header+'<div class="v8-signals">'+''.join(cards)+'</div>')
     with st.expander("Signal methodology and data source"):
         st.caption("Bitstamp BTCUSD spot reference. Causal closed-candle structure proxies, not validated SMC or executable futures quotes.")
@@ -135,6 +137,13 @@ def render(daily, current_price=None):
         frames={name:candles(step) for name,step in [("4H",14400),("1H",3600),("15M",900)]}
     except Exception as e:
         st.warning("Intraday data unavailable: "+str(e)); return
+    selected=st.segmented_control("Inspect timeframe",["4H","1H","15M","5M","1M"],default="4H",key="reversal_chart_frame_v9") or "4H"
+    if selected in ("5M","1M"):
+        try:
+            frames[selected]=candles(300 if selected=="5M" else 60)
+        except Exception as e:
+            st.warning(f"{selected} candles unavailable: {e}")
+            return
     rows=[]
     readiness={}
     for side in (1,-1):
@@ -145,7 +154,6 @@ def render(daily, current_price=None):
         bias=(daily.close.iloc[-1]>daily.close.rolling(20).mean().iloc[-1]) if side==1 else (daily.close.iloc[-1]<daily.close.rolling(20).mean().iloc[-1])
         ready=bias and a["Stage"] in ("BOS","RETEST") and b["Stage"] in ("BOS","RETEST") and c["Stage"]=="RETEST" and "Reference entry" in c
         readiness[a["Direction"]]=c if ready else None
-    selected=st.segmented_control("Inspect timeframe",list(frames),default="4H",key="reversal_chart_frame_v8") or "4H"
     render_signal_cards(rows,selected,readiness,current_price)
     try:
         import plotly.graph_objects as go
@@ -162,4 +170,4 @@ def render(daily, current_price=None):
         st.plotly_chart(fig,use_container_width=True)
     except ImportError:
         st.caption("Interactive chart requires Plotly.")
-    st.caption("Daily trend filter, 4H/1H structural alignment, 15M OB and FVG rejection with relative volume ≥1.2. Targets are gross 1R/2R/3R; fees, slippage and futures eligibility not verified. No orders.")
+    st.caption("5M and 1M are inspection-only; entry confirmation remains on 15M. Daily trend filter, 4H/1H structural alignment, 15M OB and FVG rejection with relative volume ≥1.2. Targets are gross 1R/2R/3R; fees, slippage and futures eligibility not verified. No orders.")
