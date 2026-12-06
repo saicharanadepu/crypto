@@ -20,7 +20,8 @@ def render():
     period=a.selectbox("Report period",["All time","Today","Last 7 days","Last 30 days","Last 90 days","Custom"],key="btc_perf_period")
     zone=b.selectbox("Time zone",["America/Chicago","UTC","Asia/Kolkata"],key="btc_perf_zone")
     now=pd.Timestamp.now(tz=zone)
-    c.caption("Report generated: "+now.strftime("%Y-%m-%d %H:%M:%S %Z"))
+    target=c.selectbox("Success target",["TP2","TP1","TP3"],key="btc_perf_target").lower()
+    st.caption("Report generated: "+now.strftime("%Y-%m-%d %H:%M:%S %Z"))
     start=end=None
     if period=="Custom":
         dates=st.date_input("Signal date range",value=(now.date()-pd.Timedelta(days=7),now.date()),key="btc_perf_dates")
@@ -39,7 +40,7 @@ def render():
         if len({x["setup_id"] for x in rows})!=len(rows): raise ValueError("Duplicate setup IDs")
     except FileNotFoundError:
         rows=[]
-        st.info("Outcome store not connected yet. No measured performance available.")
+        st.caption("● Outcome recording not connected · awaiting data")
     except (ValueError,OSError,TypeError):
         st.error("Outcome store invalid or unavailable; statistics withheld.")
         return
@@ -51,7 +52,6 @@ def render():
     if missing: st.warning(f"{missing} records lack a valid signal timestamp; excluded from date-filtered reports.")
     if start is not None:
         rows=[x for x in rows if pd.notna(timestamp(x.get("signal_close"))) and timestamp(x["signal_close"])>=start and (end is None or timestamp(x["signal_close"])<end) and timestamp(x["signal_close"])<=now]
-    target=st.selectbox("Success target",["TP2","TP1","TP3"],key="btc_perf_target").lower()
     if timeframe!="ALL": rows=[x for x in rows if x["timeframe"]==timeframe]
     def classify(x):
         if x.get("ambiguous") or (x.get(target) and not x.get("filled")): return "Ambiguous"
@@ -69,14 +69,16 @@ def render():
         return {"Setups":len(g),**counts,"Success rate":pct(counts["Success"],decided),"Failure rate":pct(counts["Failure"],decided),"Resolved":n,"Entry %":pct(sum(bool(x["filled"]) for x in g),len(g)),**{k.upper()+" %":pct(sum(bool(x[k]) for x in r),n) for k in ("tp1","tp2","tp3","sl")},"Confidence":"Unrated" if n<30 else "Validation required"}
     total=summarize(rows)
     from html import escape
-    cards=[]
-    for label,key,color in (("TOTAL SETUPS","Setups","#67e8f9"),("SUCCESSFUL","Success","#34d399"),("FAILED","Failure","#fb7185"),("PENDING","Pending","#fbbf24"),("SUCCESS RATE","Success rate","#34d399"),("FAILURE RATE","Failure rate","#fb7185")):
-        cards.append(f'<article style="--accent:{color}"><small>{label}</small><strong>{escape(str(total[key]))}</strong></article>')
-    st.html("""<style>.btc-perf-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.btc-perf-grid article{background:linear-gradient(135deg,#081b2b,#102638);border:1px solid #334155;border-top:2px solid var(--accent);border-radius:10px;padding:12px}.btc-perf-grid small{color:#cbd5e1;font-size:11px}.btc-perf-grid strong{display:block;color:var(--accent);font-size:26px;margin-top:6px}@media(max-width:850px){.btc-perf-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}</style><div class="btc-perf-grid">"""+''.join(cards)+"</div>")
     decided=total["Success"]+total["Failure"]
-    if decided:
-        st.progress(total["Success"]/decided,text="Successful share of decided setups")
-    st.caption(f'{timeframe} • {target.upper()} target • {total["Expired"]} expired • {total["Ambiguous"]} ambiguous')
+    cards=[]
+    for label,key,color in (("TOTAL SETUPS","Setups","#67e8f9"),("SUCCESSFUL","Success","#34d399"),("FAILED","Failure","#fb7185"),("PENDING","Pending","#fbbf24")):
+        cards.append(f'<article style="--accent:{color}"><small>{label}</small><strong>{escape(str(total[key]))}</strong></article>')
+    gauges=[]
+    for label,key,color in (("SUCCESS RATE","Success","#34d399"),("FAILURE RATE","Failure","#fb7185")):
+        value=100*total[key]/decided if decided else 0
+        display=f"{value:.1f}%" if decided else "—"
+        gauges.append(f'<article class="gauge" style="--accent:{color}"><small>{label}</small><svg viewBox="0 0 120 120" role="img" aria-label="{label}: {display}"><circle cx="60" cy="60" r="46" fill="none" stroke="#26394a" stroke-width="9"/><circle class="arc" cx="60" cy="60" r="46" fill="none" stroke="{color}" stroke-width="9" pathLength="100" stroke-dasharray="{value} 100" stroke-linecap="round" transform="rotate(-90 60 60)"/><text x="60" y="65" text-anchor="middle" fill="{color}" font-size="22" font-weight="700">{display}</text></svg><small>{decided} decided setups</small></article>')
+    st.html("""<style>.btc-perf-terminal{background:#0b1726;border:1px solid #294456;border-radius:14px;padding:14px;color:#e2e8f0;font-family:inherit}.btc-perf-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:12px;color:#94a3b8}.btc-perf-head b{color:#67e8f9;letter-spacing:.08em}.btc-perf-body{display:grid;grid-template-columns:1fr 1fr;gap:12px}.btc-perf-counts,.btc-perf-gauges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.btc-perf-terminal article{background:linear-gradient(135deg,#102638,#0c1c2d);border:1px solid #294456;border-radius:10px;padding:12px;min-width:0}.btc-perf-terminal small{display:block;color:#a8b9cc;font-size:11px;letter-spacing:.04em}.btc-perf-terminal strong{display:block;color:var(--accent);font-size:29px;margin-top:5px}.btc-perf-terminal .gauge{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center}.btc-perf-terminal svg{width:110px;max-width:100%;height:auto;margin:4px auto}.btc-perf-terminal .arc{animation:btcPerfReveal .7s ease-out}@keyframes btcPerfReveal{from{stroke-dasharray:0 100}}.btc-perf-foot{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;color:#a8b9cc;font-size:12px}@media(max-width:700px){.btc-perf-body{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.btc-perf-terminal .arc{animation:none}}</style>"""+f'<section class="btc-perf-terminal"><header class="btc-perf-head"><b>OUTCOME INTELLIGENCE</b><span>{escape(timeframe)} · {escape(target.upper())}</span></header><div class="btc-perf-body"><div class="btc-perf-counts">'+''.join(cards)+'</div><div class="btc-perf-gauges">'+''.join(gauges)+f'</div></div><footer class="btc-perf-foot"><span>Expired: {total["Expired"]}</span><span>Ambiguous: {total["Ambiguous"]}</span><span>Confidence: {escape(total["Confidence"])}</span></footer></section>')
     st.caption("Success rate = success / (success + failure). Expired, pending and ambiguous excluded. Result filter affects history only.")
     summary=pd.DataFrame([{"Timeframe":"ALL",**total}]+[{"Timeframe":tf,**summarize([x for x in rows if x["timeframe"]==tf])} for tf in FRAMES if timeframe=="ALL" or tf==timeframe])
     with st.expander("Detailed timeframe comparison & export"):
