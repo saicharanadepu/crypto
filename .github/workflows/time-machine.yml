@@ -1,0 +1,46 @@
+name: Time Machine Validation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - btc_strategy_lab.py
+      - btc_reversal.py
+      - strategy_walkforward.py
+      - .github/workflows/time-machine.yml
+  schedule:
+    - cron: '17 8 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: time-machine-validation
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy pandas streamlit plotly requests
+      - run: python -m py_compile btc_strategy_lab.py btc_reversal.py strategy_walkforward.py
+      - name: Synthetic engine smoke test (not historical performance)
+        run: |
+          python - <<'PY'
+          import numpy as np
+          import pandas as pd
+          from btc_strategy_lab import analyze, NAMES
+          rng=np.random.default_rng(42)
+          c=40000+np.cumsum(rng.normal(0,200,700))
+          o=np.r_[c[0],c[:-1]]
+          d=pd.DataFrame(dict(timestamp=1700000000+np.arange(len(c))*3600,open=o,high=np.maximum(o,c)+100,low=np.minimum(o,c)-100,close=c,volume=rng.uniform(10,100,len(c))))
+          r=analyze(d)
+          assert set(r)==set(NAMES)
+          for v in r.values():
+              assert v["side"] in (-1,0,1)
+          from strategy_walkforward import replay
+          result=replay(d)
+          assert len(result["results"])==len(NAMES)
+          print("Synthetic smoke test complete; no historical profitability inference.")
+          PY
