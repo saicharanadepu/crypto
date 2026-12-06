@@ -159,10 +159,6 @@ def render(daily, current_price=None, asset="BTC"):
     with st.container(border=True,key=f"reversal_unified_frame_{asset}"):
         title_col, selector_col = st.columns([2,3],vertical_alignment="center")
         title_col.markdown(f"**{asset} Reversal & Entry Intelligence**")
-        try:
-            frames={name:candles(step,asset) for name,step in [("4H",14400),("1H",3600),("15M",900)]}
-        except Exception as e:
-            st.warning("Intraday data unavailable: "+str(e)); return
         with selector_col, st.container(key="reversal_timeframe_selector"):
             selected=st.segmented_control("Inspect timeframe",["4H","1H","30M","15M","5M","1M"],default="4H",label_visibility="collapsed",key=f"reversal_chart_frame_v9_{asset}") or "4H"
             # Native widget state is authoritative; JS only decorates matching buttons.
@@ -197,12 +193,11 @@ def render(daily, current_price=None, asset="BTC"):
 })();
 </script>""",height=0)
 
-        if selected in ("30M","5M","1M"):
-            try:
-                frames[selected]=candles({"30M":1800,"5M":300,"1M":60}[selected],asset)
-            except Exception as e:
-                st.warning(f"{selected} candles unavailable: {e}")
-                return
+        try:
+            frames={selected:candles({"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"1M":60}[selected],asset)}
+        except Exception as e:
+            st.warning(f"{selected} candles unavailable: {e}")
+            return
         rows=[]
         readiness={}
         for side in (1,-1):
