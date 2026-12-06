@@ -254,7 +254,8 @@ h2,h3 {font-weight:700;letter-spacing:-.025em;line-height:1.35}
 [data-testid="stSidebar"] [data-testid="stExpander"] summary {font-size:14px;font-weight:600}
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {font-size:12px;overflow-wrap:anywhere}
 </style>""",unsafe_allow_html=True)
-st.markdown('<div class="hero"><div class="eyebrow">CRYPTO RESEARCH PLATFORM &nbsp; / &nbsp; 2029</div><h1>Crypto Wealth Intelligence</h1><p>Market intelligence, technical opportunities and long-term investment research — in one workspace.</p></div>',unsafe_allow_html=True)
+import streamlit.components.v1 as cherry_components
+cherry_components.html("""<style>body{margin:0;background:#0b1220;color:#e2e8f0;font:14px system-ui}main{padding:22px;background:linear-gradient(120deg,#101a2d,#19263b);border:1px solid #475569;border-radius:16px}header{display:flex;justify-content:space-between;gap:10px;color:#2dd4bf;font-size:12px;letter-spacing:1px}h1{font-size:clamp(22px,4vw,36px);margin:12px 0}p{color:#cbd5e1;margin:8px 0}.flow{height:5px;border-radius:8px;background:linear-gradient(90deg,#38bdf8,#a78bfa,#2dd4bf,#38bdf8);background-size:200% 100%;animation:flow 3s linear infinite;margin-top:16px}@keyframes flow{to{background-position:200% 0}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style><main><header><b>CHERRY CRYPTO / 2029</b><span>RESEARCH TERMINAL</span></header><h1>Crypto Wealth Intelligence</h1><p>Market intelligence · Technical opportunities · Portfolio research</p><div class="flow"></div></main>""",height=185,scrolling=True)
 st.caption('Spot research only • Closed-candle screening • No automatic execution')
 from market_alerts import render_alerts
 render_alerts()
@@ -334,7 +335,12 @@ except Exception as exc:
     st.sidebar.caption(f'Background snapshot unavailable: {exc}')
 if bg:
     age=(pd.Timestamp.now(tz='UTC')-pd.Timestamp(bg[1])).total_seconds()/3600
-    st.caption(f'Background scan: {bg[1]} | Age: {age:.1f} hours | Coverage: {(bg[0].Signal!="NO DATA").sum()}/{len(pairs)}')
+    from html import escape as cherry_escape
+    covered=int((bg[0].Signal!="NO DATA").sum())
+    coverage=100*covered/max(1,len(pairs))
+    status="STALE" if age>5 or age<0 else "WITHIN FRESHNESS LIMIT"
+    color="#fbbf24" if status=="STALE" else "#2dd4bf"
+    cherry_components.html(f"""<style>body{{margin:0;background:#0b1220;color:#e2e8f0;font:13px system-ui}}main{{padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}article{{background:#172235;border:1px solid #475569;border-radius:12px;padding:12px}}strong{{display:block;font-size:20px;margin:8px 0;color:#38bdf8}}small{{color:#cbd5e1}}.track{{height:5px;background:#334155;border-radius:5px;overflow:hidden}}.fill{{height:100%;background:#2dd4bf;animation:reveal 1s ease-out}}@keyframes reveal{{from{{opacity:.2}}}}@media(prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style><main><article><small>BACKGROUND SCANNER</small><strong style="color:{color}">{status}</strong><small>Five-hour freshness limit</small></article><article><small>SNAPSHOT AGE</small><strong>{age:.1f} hours</strong><small>{cherry_escape(str(bg[1]))}</small></article><article><small>MARKET COVERAGE</small><strong>{covered}/{len(pairs)}</strong><div class="track"><div class="fill" style="width:{min(100,coverage):.2f}%"></div></div><small>{coverage:.1f}%</small></article></main>""",height=155,scrolling=True)
     if age>5: st.warning('Background results are stale. Check scheduled workflow status.')
 else:
     st.info('No saved market snapshot yet. Use Scan live market to retrieve data now, or run the background workflow.')
