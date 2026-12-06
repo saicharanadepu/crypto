@@ -255,8 +255,8 @@ def paper_history_stats(records, sid, direction, timeframe):
     other = len(trades) - passed - failed - opened
     rate = f"{100*passed/(passed+failed):.1f}%" if passed+failed else "—"
     return (f'<div class="history-strip" title="Retained forward paper history; selected timeframe and side. Pass = TP2, fail = SL.">'
-            f'<span>Executed <b>{len(trades)}</b></span><span>Pass <b style="color:#34d399">{passed}</b></span>'
-            f'<span>Fail <b style="color:#fb7185">{failed}</b></span><span>Open <b>{opened}</b></span>'
+            f'<span>Executed <b>{len(trades)}</b></span><span>Pass <b style="color:#00ff00">{passed}</b></span>'
+            f'<span>Fail <b style="color:#ff0000">{failed}</b></span><span>Open <b>{opened}</b></span>'
             f'<span>Win rate <b>{rate}</b></span>' + (f'<span>Other <b>{other}</b></span>' if other else '') + '</div>')
 
 def paper_pnl_meter(trade, quote, direction):
@@ -270,7 +270,7 @@ def paper_pnl_meter(trade, quote, direction):
         delta = sign*(price-entry)
         ratio = delta/(reward if delta >= 0 else risk)
         pos = 50+50*max(-1,min(1,ratio))
-        color = "#34d399" if delta > 0 else "#fb7185" if delta < 0 else "#a6bacc"
+        color = "#00ff00" if delta > 0 else "#ff0000" if delta < 0 else "#a6bacc"
         return f'<div style="--pnl:{color}"><div class="pnl-row"><span>Gross P&amp;L</span><b style="color:{color}">{100*delta/entry:+.2f}%</b><span>{delta/risk:+.2f}R</span></div><div class="pnl-track"><i class="pnl-fill" style="left:{min(50,pos):.2f}%;width:{abs(pos-50):.2f}%"></i><i class="pnl-dot" style="left:{pos:.2f}%"></i></div><div class="pnl-labels"><span>SL</span><span>ENTRY</span><span>TP</span></div></div>'
     except (TypeError, ValueError, KeyError, OverflowError):
         return '<small>Live P&amp;L unavailable</small>'
@@ -343,7 +343,7 @@ def render(daily, current_price=None, asset="BTC"):
             quote=spot_quote(asset)
             panels=[]
             for direction,candidates in groups.items():
-                accent="#34d399" if direction=="Long" else "#fb7185"
+                accent="#00ff00" if direction=="Long" else "#ff0000"
                 ready=[(m,c) for m,c in zip(MODELS,candidates) if "Reference entry" in c]
                 watching=sum(c["Stage"]!="WAIT" and "Reference entry" not in c for c in candidates)
                 locked_ids={str(x.get("strategy","")).split(" ",1)[0] for x in active}
@@ -399,15 +399,15 @@ def render(daily, current_price=None, asset="BTC"):
         prior_high=f.high.shift(1).rolling(20).max()
         prior_low=f.low.shift(1).rolling(20).min()
         for mask,levels,wicks,label,color in (
-            ((f.high>prior_high)&(f.close<prior_high),prior_high,f.high,"BSL Sweep","#fb7185"),
-            ((f.low<prior_low)&(f.close>prior_low),prior_low,f.low,"SSL Sweep","#34d399")):
+            ((f.high>prior_high)&(f.close<prior_high),prior_high,f.high,"BSL Sweep","#ff0000"),
+            ((f.low<prior_low)&(f.close>prior_low),prior_low,f.low,"SSL Sweep","#00ff00")):
             positions=[i for i,hit in enumerate(mask) if hit][-1:]
             for i in positions:
                 y=float(levels.iloc[i])
                 x=dates.iloc[i]
                 fig.add_trace(go.Scatter(x=[x],y=[float(wicks.iloc[i])],mode="markers",marker=dict(color=color,size=12,symbol="circle",opacity=.85,line=dict(color="#0c1726",width=1.5)),hovertemplate=f"{label}<br>Swept level: {y:,.2f}<br>Wick: {float(wicks.iloc[i]):,.2f}<extra></extra>",showlegend=False))
         for direction,candidates in groups.items():
-            color="#34d399" if direction=="Long" else "#fb7185"
+            color="#00ff00" if direction=="Long" else "#ff0000"
             for row in candidates[:1]:
                 if row["Stage"]=="WAIT": continue
                 for key,label in (("CHoCH level","CHoCH"),("BOS level","BOS")):
