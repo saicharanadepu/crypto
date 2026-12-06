@@ -9,8 +9,8 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install numpy pandas streamlit plotly requests
-      - run: python -m py_compile app.py btc_reversal.py eth_intelligence.py btc_performance.py
-      - name: Seven-model synthetic runtime matrix
+      - run: python -m py_compile app.py btc_reversal.py smc_advanced.py smc_strategy_registry.py eth_intelligence.py btc_performance.py
+      - name: Eighteen-model synthetic runtime matrix
         run: |
           python - <<'PY'
           import numpy as np, pandas as pd, time
@@ -32,6 +32,6 @@ jobs:
                               e,s,t=(r[k] for k in ('Reference entry','Stop','TP2'))
                               assert side*(e-s)>0 and np.isclose(t-e,2*(e-s))
                           count+=1
-          assert count==336, count
+          assert count==864, count
           print(f'{count} synthetic model-side executions in {time.perf_counter()-start:.2f}s; no live feed or profitability tested')
           PY
