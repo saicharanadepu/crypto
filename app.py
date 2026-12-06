@@ -344,6 +344,7 @@ try:
 except Exception as exc:
     bg=None
     st.sidebar.caption(f'Background snapshot unavailable: {exc}')
+st.session_state['background_health'] = {'label':'Market scanner unavailable','color':'#f87171'}
 if bg:
     age=(pd.Timestamp.now(tz='UTC')-pd.Timestamp(bg[1])).total_seconds()/3600
     from html import escape as cherry_escape
@@ -352,12 +353,13 @@ if bg:
     status="STALE" if age>5 or age<0 else "WITHIN FRESHNESS LIMIT"
     color="#fbbf24" if status=="STALE" else "#2dd4bf"
     if st.session_state.get('main_navigation','Overview')=='BTC Intelligence':
-        if status=='STALE': st.caption(f'⚠ Background market scan delayed · {age:.1f} hours old')
+        st.session_state['background_health'] = {'label': f'Market scanner delayed · {age:.1f}h' if status=='STALE' else f'Market scanner fresh · {age:.1f}h', 'color': color}
     else:
         cherry_components.html(f"""<style>body{{margin:0;background:#0b1220;color:#e2e8f0;font:13px system-ui}}main{{padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}article{{background:#172235;border:1px solid #475569;border-radius:12px;padding:12px}}strong{{display:block;font-size:20px;margin:8px 0;color:#38bdf8}}small{{color:#cbd5e1}}.track{{height:5px;background:#334155;border-radius:5px;overflow:hidden}}.fill{{height:100%;background:#2dd4bf;animation:reveal 1s ease-out}}@keyframes reveal{{from{{opacity:.2}}}}@media(prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style><main><article><small>BACKGROUND SCANNER</small><strong style="color:{color}">{status}</strong><small>{ "Scheduled scan overdue — check workflow" if status=="STALE" else "Five-hour freshness limit" }</small></article><article><small>SNAPSHOT AGE</small><strong>{age:.1f} hours</strong><small>{cherry_escape(str(bg[1]))}</small></article><article><small>MARKET COVERAGE</small><strong>{covered}/{len(pairs)}</strong><div class="track"><div class="fill" style="width:{min(100,coverage):.2f}%"></div></div><small>{coverage:.1f}%</small></article></main>""",height=155,scrolling=True)
     if age>5 and st.session_state.get('main_navigation','Overview')!='BTC Intelligence': st.warning('Background results are stale. Check scheduled workflow status.')
 else:
-    st.info('No saved market snapshot yet. Use Scan live market to retrieve data now, or run the background workflow.')
+    if st.session_state.get('main_navigation','Overview')!='BTC Intelligence':
+        st.info('No saved market snapshot yet. Use Scan live market to retrieve data now, or run the background workflow.')
 if 'result' in st.session_state:
     df,stamp=st.session_state['result']
     if st.session_state.get('main_navigation','Overview')!='BTC Intelligence': st.caption(f'Source: {st.session_state["provider"]} | Scan UTC: {stamp}')
