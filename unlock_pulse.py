@@ -168,6 +168,46 @@ def historical_archive():
     r.raise_for_status()
     return r.json()
 
+def explain_impact(study,event,prices):
+    import altair as alt
+    def get(phase,h,col):
+        x=study[(study.Phase==phase)&(study.Hours==h)][col]
+        return None if x.empty or pd.isna(x.iloc[0]) else float(x.iloc[0])
+    def fmt(x): return "Unavailable" if x is None else f"{x:+.2f}%"
+    pre=get("Before",24,"Coin return %")
+    available=[h for h in (24,48,72,168) if get("After",h,"Coin return %") is not None]
+    h=max(available) if available else None
+    post=get("After",h,"Coin return %") if h else None
+    btc=get("After",h,"BTC return %") if h else None
+    excess=get("After",h,"Excess return pp") if h else None
+    a,b,c,d=st.columns(4)
+    a.metric("24h before",fmt(pre));b.metric(f"{h}h after" if h else "After unlock",fmt(post));c.metric("BTC same window",fmt(btc));d.metric("Relative impact","Unavailable" if excess is None else f"{excess:+.2f} pp")
+    lines=[f"{event.Symbol} unlock reference: {event['Unlock UTC']}. Schedule status: {event['Date status']}."]
+    if pre is not None: lines.append(f"In the 24 hours before the event, the coin {'rose' if pre>=0 else 'fell'} by {abs(pre):.2f} percent.")
+    if post is not None: lines.append(f"In the {h} hours after the event, the coin {'rose' if post>=0 else 'fell'} by {abs(post):.2f} percent.")
+    if excess is not None: lines.append(f"It {'outperformed' if excess>=0 else 'underperformed'} Bitcoin by {abs(excess):.2f} percentage points over that same window. This is relative performance, not proof of unlock causation.")
+    if h!=168: lines.append("The full seven-day post-event window is unavailable; this is a preliminary assessment.")
+    for col in ("Unlock USD","Float impact %"):
+        value=event.get(col)
+        if value is not None and pd.notna(value): lines.append(f"Reported {col}: {value}.")
+    lines.append("Actual token sales and causal price impact are not established by candle data. A single event cannot validate an entry model.")
+    narrative=" ".join(lines)
+    st.markdown("#### What happened and why it matters")
+    st.write(narrative)
+    st.download_button("Download explanation",narrative,"unlock_explanation.txt",key="unlock_explanation_download")
+    st.markdown("#### Coin versus Bitcoin — event returns")
+    chart=study.melt(id_vars=["Phase","Hours"],value_vars=["Coin return %","BTC return %"],var_name="Asset",value_name="Return").dropna(subset=["Return"])
+    chart["Window"]=chart.Phase+" "+chart.Hours.astype(str)+"h"
+    st.altair_chart(alt.Chart(chart).mark_bar().encode(x=alt.X("Window:N",sort=["Before 168h","Before 72h","Before 48h","Before 24h","After 24h","After 48h","After 72h","After 168h"]),xOffset="Asset:N",y="Return:Q",color="Asset:N",tooltip=["Window","Asset","Return"]),use_container_width=True)
+    if not prices.empty:
+        t=event["Unlock UTC"]
+        p=prices[(prices.Time>=t-pd.Timedelta(days=7))&(prices.Time<=min(t+pd.Timedelta(days=7),pd.Timestamp.now(tz="UTC")))].copy()
+        p["Hours"]=(p.Time-t).dt.total_seconds()/3600
+        line=alt.Chart(p).mark_line().encode(x=alt.X("Hours:Q",title="Hours relative to unlock"),y=alt.Y("Close:Q",scale=alt.Scale(zero=False)),tooltip=["Time","Close","Volume"])
+        rule=alt.Chart(pd.DataFrame({"Hours":[0]})).mark_rule(color="orange",strokeDash=[5,3]).encode(x="Hours:Q")
+        st.altair_chart((line+rule).properties(title="Price action — orange line marks unlock reference"),use_container_width=True)
+    return narrative
+
 def historical_report(history,scope,search,selected_date=None):
     st.markdown("### Historical Unlock Event Analyzer")
     st.caption("UTC dates. Provider schedules are not proof of executed unlocks. Date-only records use midnight UTC as an analysis proxy.")
@@ -205,13 +245,14 @@ def historical_report(history,scope,search,selected_date=None):
     if not st.checkbox("I checked token identity and event date; analyze as a research hypothesis",key="unlock_history_confirm_"+str(day)+str(event.Symbol)): return
     try:
         study,prices=event_study(str(event.Symbol).upper()+"USDT",event["Unlock UTC"])
-        st.metric("Observed pattern",pattern(study))
-        st.dataframe(study.round(3),hide_index=True)
+        explain_impact(study,event,prices)
+        st.caption("Seven-day pattern: "+pattern(study))
+        with st.expander("Detailed return calculations"):
+            st.dataframe(study.round(3),hide_index=True)
         if not prices.empty:
             t=event["Unlock UTC"]
             p=prices[(prices.Time>=t-pd.Timedelta(days=7))&(prices.Time<=min(t+pd.Timedelta(days=7),pd.Timestamp.now(tz="UTC")))].copy()
             p["Hours from unlock"]=(p.Time-t).dt.total_seconds()/3600
-            st.line_chart(p.set_index("Hours from unlock")["Close"])
             st.bar_chart(p.set_index("Hours from unlock")["Volume"])
             st.caption("Hourly quote volume (USDT), not directional buying/selling volume. Hour 0 is the event reference.")
             models=pd.DataFrame(entry_models(prices,t))
