@@ -68,12 +68,24 @@ def render(asset="BTC"):
     rows=[{**x,"Trade result":classify(x)} for x in rows]
     def pct(a,b): return f"{a/b:.1%}" if b else "—"
     def summarize(g):
-        r=[x for x in g if x["filled"] and x["status"] in ("SL","TP3","EXPIRED")]
+        r=[x for x in g if x["filled"] and x["status"] in ("SL","TP2","TP3","EXPIRED")]
         n=len(r)
         counts={k:sum(x["Trade result"]==k for x in g) for k in ("Success","Failure","Pending","Expired","Ambiguous")}
         decided=counts["Success"]+counts["Failure"]
         return {"Setups":len(g),**counts,"Success rate":pct(counts["Success"],decided),"Failure rate":pct(counts["Failure"],decided),"Resolved":n,"Entry %":pct(sum(bool(x["filled"]) for x in g),len(g)),**{k.upper()+" %":pct(sum(bool(x[k]) for x in r),n) for k in ("tp1","tp2","tp3","sl")},"Confidence":"Unrated" if n<30 else "Validation required"}
     total=summarize(rows)
+    with st.expander("Strategy leaderboard",expanded=True):
+        ranking=[]
+        for name in sorted({x["strategy"] for x in rows}):
+            group=[x for x in rows if x["strategy"]==name]
+            resolved=[x["net_r"] for x in group if isinstance(x.get("net_r"),(int,float))]
+            wins=sum(v for v in resolved if v>0); losses=-sum(v for v in resolved if v<0)
+            ranking.append({"Strategy":name,**summarize(group),"Net R":round(sum(resolved),2) if resolved else None,"Expectancy R":round(sum(resolved)/len(resolved),3) if resolved else None,"Profit factor":round(wins/losses,2) if losses else None,"Rank eligible":len(resolved)>=30})
+        if ranking:
+            board=pd.DataFrame(ranking).sort_values(["Rank eligible","Expectancy R"],ascending=False,na_position="last")
+            st.dataframe(board,use_container_width=True,hide_index=True)
+            st.caption("Provisional ranking by net expectancy; minimum 30 cost-adjusted outcomes. Not out-of-sample validation.")
+        else: st.caption("Awaiting recorded outcomes; no winning strategy established.")
     from html import escape
     decided=total["Success"]+total["Failure"]
     cards=[]
