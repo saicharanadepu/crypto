@@ -23,7 +23,7 @@ def candles(step, asset='BTC'):
     if now-d.timestamp.iloc[-1]>2*step: raise ValueError("Latest closed candle is stale")
     return d
 
-MODELS=('Strict','Early reversal','Momentum','FVG retest','OB retest','Sequential retest')
+MODELS=('Strict','Early reversal','Momentum','FVG retest','OB retest','Sequential retest','Continuation')
 
 def detect(d,side,model='Strict'):
     if model not in MODELS: raise ValueError('Unknown entry model')
@@ -34,11 +34,17 @@ def detect(d,side,model='Strict'):
     h,l,c,o=q.high,q.low,q.close,q.open
     atr=pd.concat([h-l,(h-c.shift()).abs(),(l-c.shift()).abs()],axis=1).max(axis=1).rolling(14).mean()
     rv=q.volume/q.volume.shift().rolling(20).median()
+    adaptive=rv.shift(1).rolling(60,min_periods=20).quantile(.65).clip(1.0,2.0)
     state=None; events=[]
     for i in range(25,len(q)):
         if state and (i-state["start"]>80 or l.iloc[i]<state["extreme"]):
             state=None
         if state is None:
+            if model=="Continuation":
+                ceiling=h.iloc[i-20:i].max()
+                if c.iloc[i]>ceiling and c.iloc[i]-o.iloc[i]>.7*atr.iloc[i] and c.iloc[i]>c.iloc[i-20:i].mean() and c.iloc[i-1]>c.iloc[i-20]:
+                    state={"start":i,"swept":ceiling,"extreme":l.iloc[i-10:i].min(),"level":ceiling,"stage":"BOS","bos_i":i,"bos_level":ceiling,"events":[("Continuation BOS",i)]}
+                continue
             floor=l.iloc[i-20:i].min()
             if l.iloc[i]<floor and c.iloc[i]>floor:
                 state={"start":i,"swept":floor,"extreme":l.iloc[i],"level":h.iloc[i-10:i].max(),"stage":"SWEEP","events":[("Sweep",i)]}
@@ -60,7 +66,7 @@ def detect(d,side,model='Strict'):
                 opposite=[j for j in range(max(state["break_i"],i-10),i) if c.iloc[j]<o.iloc[j]]
                 if opposite:
                     j=opposite[-1]; state["ob"]=(l.iloc[j],h.iloc[j])
-                if model=="Momentum" and rv.iloc[i]>=1.2:
+                if model=="Momentum" and rv.iloc[i]>=adaptive.iloc[i]:
                     state.update(stage="RETEST",entry_i=i,entry=c.iloc[i],stop=state["extreme"]-.2*atr.iloc[i])
                     state["events"].append(("Momentum",i))
         elif stage=="BOS":
@@ -77,6 +83,9 @@ def detect(d,side,model='Strict'):
                     if k in state and c.iloc[i]<state[k][0]: seen.discard(k)
                 seen.update(rejected)
             valid=(model=="Strict" and len(zones)==2 and all(l.iloc[i]<=z[1] and h.iloc[i]>=z[0] and c.iloc[i]>z[1] for z in zones) and c.iloc[i]>o.iloc[i] and rv.iloc[i]>=1.2) or (model=="FVG retest" and "fvg" in rejected) or (model=="OB retest" and "ob" in rejected) or (model=="Sequential retest" and state.get("rejected")=={"ob","fvg"} and bool(rejected) and rv.iloc[i]>=1.2)
+            if model=="Continuation":
+                level=state["bos_level"]
+                valid=l.iloc[i]<=level and c.iloc[i]>level and c.iloc[i]>o.iloc[i] and rv.iloc[i]>=adaptive.iloc[i]
             if valid:
                 state.update(stage="RETEST",entry_i=i,entry=c.iloc[i],stop=state["extreme"]-.2*atr.iloc[i])
                 state["events"].append(("OB + FVG rejection" if model=="Strict" else model,i))
@@ -85,6 +94,7 @@ def detect(d,side,model='Strict'):
     if not state: return {"Direction":"Long" if side==1 else "Short","Stage":"WAIT"}
     out={"Direction":"Long" if side==1 else "Short","Stage":state["stage"],"Sweep price":side*state["extreme"],"Events":", ".join(x[0] for x in state["events"])}
     out["Model"]=model
+    out["Adaptive RVOL threshold"]=round(float(adaptive.iloc[-1]),2) if pd.notna(adaptive.iloc[-1]) else None
     out["Swept level"]=side*state["swept"]
     out["Invalidation"]=side*state["extreme"]
     out["Sweep UTC"]=pd.to_datetime(q.timestamp.iloc[state["start"]],unit="s",utc=True)
@@ -104,6 +114,28 @@ def detect(d,side,model='Strict'):
             out.update({"Reference entry":side*entry,"Stop":side*state["stop"],"TP1":side*(entry+risk),"TP2":side*(entry+2*risk),"TP3":side*(entry+3*risk),"Signal UTC":str(pd.to_datetime(q.timestamp.iloc[state["entry_i"]],unit="s",utc=True))})
     return out
 
+
+def context_features(d):
+    c,h,l,o,v=(d[k] for k in ("close","high","low","open","volume"))
+    tr=pd.concat([h-l,(h-c.shift()).abs(),(l-c.shift()).abs()],axis=1).max(axis=1)
+    atr=tr.rolling(14).mean()
+    efficiency=abs(c.iloc[-1]-c.iloc[-21])/max(float(c.diff().abs().tail(20).sum()),1e-12)
+    regime="Trending" if efficiency>=.45 else "Range" if efficiency<=.25 else "Mixed"
+    lo,hi=float(l.tail(50).min()),float(h.tail(50).max())
+    location=(float(c.iloc[-1])-lo)/max(hi-lo,1e-12)
+    prior_hi=h.iloc[-21:-1].max(); prior_lo=l.iloc[-21:-1].min()
+    sfp="Bearish" if h.iloc[-1]>prior_hi and c.iloc[-1]<prior_hi else "Bullish" if l.iloc[-1]<prior_lo and c.iloc[-1]>prior_lo else "None"
+    rv=v/v.shift().rolling(20).median()
+    absorption=bool(rv.iloc[-1]>=1.5 and abs(c.iloc[-1]-o.iloc[-1])<=.25*atr.iloc[-1])
+    delta=c.diff(); gain=delta.clip(lower=0).rolling(14).mean(); loss=(-delta.clip(upper=0)).rolling(14).mean()
+    rsi=100*gain/(gain+loss)
+    # Window extrema proxy, not confirmed pivot divergence.
+    divergence="Bullish proxy" if l.iloc[-1]<l.iloc[-21:-1].min() and rsi.iloc[-1]>rsi.iloc[-21:-1].min() else "Bearish proxy" if h.iloc[-1]>h.iloc[-21:-1].max() and rsi.iloc[-1]<rsi.iloc[-21:-1].max() else "None"
+    inverse="None"
+    for j in range(max(2,len(d)-50),len(d)-1):
+        if l.iloc[j]>h.iloc[j-2] and c.iloc[-2]>=h.iloc[j-2] and c.iloc[-1]<h.iloc[j-2]: inverse="Bearish gap break proxy"
+        if h.iloc[j]<l.iloc[j-2] and c.iloc[-2]<=l.iloc[j-2] and c.iloc[-1]>l.iloc[j-2]: inverse="Bullish gap break proxy"
+    return {"Regime":regime,"Range location":"Premium" if location>.5 else "Discount" if location<.5 else "Equilibrium","SFP":sfp,"iFVG":inverse,"Absorption proxy":"Detected" if absorption else "None","RSI divergence":divergence}
 
 def render_signal_cards(rows, selected, readiness, current_price=None, asset="BTC"):
     css = """<style>
@@ -229,6 +261,9 @@ def render(daily, current_price=None, asset="BTC"):
             ready=c["Stage"]=="RETEST" and "Reference entry" in c
             readiness[c["Direction"]]=c if ready else None
         render_signal_cards(rows,selected,readiness,current_price,asset)
+        with st.expander("Market context & setup diagnostics"):
+            st.json(context_features(frames[selected]))
+            st.caption("Experimental context proxies; not entry requirements or calibrated probabilities.")
     try:
         import plotly.graph_objects as go
         f=frames[selected].tail(160)
