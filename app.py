@@ -62,21 +62,24 @@ for col, (destination, glyph, label) in zip(st.columns(6), [('Overview','▦','M
 import streamlit.components.v1 as cherry_components
 btc_page_header=st.session_state.get('main_navigation','Overview')=='BTC Intelligence'
 header_title="Bitcoin Intelligence" if btc_page_header else "Crypto Wealth Intelligence"
-st.markdown("""<style>.cherry-page-hero{box-sizing:border-box;padding:12px 16px;margin:0;background:linear-gradient(120deg,#101827,#1C293D);border:1px solid #475569;border-radius:16px;color:#F8FAFC}.cherry-page-hero .brandline{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#34d399;font-size:12px;letter-spacing:1px}.cherry-page-hero h1{font-size:clamp(24px,3vw,30px);padding:0;margin:6px 0;color:#F8FAFC!important}.cherry-page-hero .flow{height:4px;border-radius:8px;background:linear-gradient(90deg,#60A5FA,#B5BDF9,#34d399,#60A5FA);background-size:200% 100%;animation:cherryHeaderFlow 3s linear infinite;margin-top:6px}@keyframes cherryHeaderFlow{to{background-position:200% 0}}@media(prefers-reduced-motion:reduce){.cherry-page-hero .flow{animation:none}}</style>""",unsafe_allow_html=True)
+st.markdown("""<style>.cherry-page-hero{box-sizing:border-box;padding:8px 16px;margin:0;background:linear-gradient(120deg,#101827,#1C293D);border:1px solid #475569;border-radius:16px;color:#F8FAFC}.cherry-page-hero .brandline{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#34d399;font-size:12px;letter-spacing:1px}.cherry-page-hero h1{font-size:clamp(22px,2.5vw,27px);padding:0;margin:3px 0;color:#F8FAFC!important}.cherry-page-hero .flow{height:4px;border-radius:8px;background:linear-gradient(90deg,#60A5FA,#B5BDF9,#34d399,#60A5FA);background-size:200% 100%;animation:cherryHeaderFlow 3s linear infinite;margin-top:6px}@keyframes cherryHeaderFlow{to{background-position:200% 0}}@media(prefers-reduced-motion:reduce){.cherry-page-hero .flow{animation:none}}</style>""",unsafe_allow_html=True)
 st.markdown(f'<div class="cherry-page-hero"><div class="brandline"><b>CHERRY CRYPTO / 2029</b><span>RESEARCH TERMINAL</span></div><h1>{header_title}</h1><div class="flow"></div></div>',unsafe_allow_html=True)
 from market_alerts import render_alerts
 if st.session_state.get('main_navigation','Overview')=='BTC Intelligence':
-    with st.container(border=True):
-        title_col, refresh_col, alerts_col=st.columns([5,2,2],vertical_alignment="center")
+    with st.container():
+        title_col, refresh_col, alerts_col, settings_col=st.columns([5,1.5,2,1.5],vertical_alignment="center")
         title_col.caption("Auto-check: 60s · Spot research only")
         if refresh_col.button("↻ Refresh BTC",key="btc_top_refresh"):
             st.session_state["btc_toolbar_refresh"]=True
         with alerts_col:
             render_alerts()
 else:
-    st.caption('Spot research only • Closed-candle screening • No automatic execution')
-    render_alerts()
-with st.expander('Settings & market scanner'):
+    title_col, alerts_col, settings_col=st.columns([6,2,1.5],vertical_alignment='center')
+    title_col.caption('Spot research only • Closed-candle screening • No automatic execution')
+    with alerts_col:
+        render_alerts()
+settings_menu=settings_col.popover('⚙ Settings',use_container_width=True)
+with settings_menu:
     with st.expander('Data settings'):
         provider=st.selectbox('Public data provider',[AUTO,*PROVIDERS])
         if st.button('Test API connection'):
@@ -123,7 +126,8 @@ def scan_status():
         st.session_state['provider']=result[2]
         st.session_state['worker_stamp']=result[1]
         st.rerun()
-with st.expander('Market scan controls'):
+with settings_menu:
+    st.markdown('**Market scanner**')
     scan_status()
 @st.cache_data(ttl=300,show_spinner=False)
 def background_snapshot():
@@ -139,8 +143,8 @@ def background_snapshot():
     stamp=pd.Timestamp(data['timestamp'])
     if stamp.tzinfo is None or stamp>pd.Timestamp.now(tz='UTC'): raise ValueError('Invalid snapshot timestamp')
     return frame,stamp.isoformat()
-with st.expander('Background data controls'):
-    refresh_background=st.button('Refresh background results')
+with settings_menu:
+    refresh_background=st.button('Refresh background results',use_container_width=True)
 if refresh_background:
     background_snapshot.clear()
     st.session_state.pop('result',None)
