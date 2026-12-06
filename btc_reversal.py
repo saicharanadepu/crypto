@@ -308,12 +308,12 @@ def render(daily, current_price=None, asset="BTC"):
             except Exception: biases[tf]="Unavailable"
         st.markdown("**Multi-timeframe structure · closed candles**")
         from html import escape as _escape
-        palette={"bullish":("#123a2b","#4ade80","↑"),"bearish":("#401f29","#fb7185","↓"),"mixed":("#3b321c","#facc15","↔")}
+        palette={"bullish":("#102d24","#86efac","↑"),"bearish":("#351d26","#fda4af","↓"),"mixed":("#30291a","#fde68a","↔")}
         tiles=[]
         for tf,bias in biases.items():
-            bg,fg,arrow=palette.get(str(bias).lower(),("#273244","#cbd5e1","–"))
-            tiles.append(f'<div style="background:{bg};color:{fg};border:1px solid {fg}44;border-radius:6px;padding:4px 8px;text-align:center;font-size:12px;line-height:1.3;white-space:nowrap"><strong>{_escape(str(tf))}</strong> · {arrow} {_escape(str(bias))}</div>')
-        st.markdown('<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:5px;margin-bottom:8px">'+''.join(tiles)+'</div>',unsafe_allow_html=True)
+            bg,fg,arrow=palette.get(str(bias).lower(),("#273244","#e2e8f0","–"))
+            tiles.append(f'<div style="box-sizing:border-box;min-width:0;background:{bg};border:1px solid {fg}66;border-radius:8px;padding:8px 12px;text-align:left;line-height:1.45"><div style="font-size:13px;font-weight:700;color:#f8fafc;letter-spacing:.2px">{_escape(str(tf))}</div><div style="font-size:15px;font-weight:600;color:{fg};overflow-wrap:anywhere">{arrow} {_escape(str(bias))}</div></div>')
+        st.markdown('<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px;margin:4px 0 14px;width:100%">'+''.join(tiles)+'</div>',unsafe_allow_html=True)
         for direction,candidates in groups.items():
             if any("Reference entry" in c for c in candidates):
                 st.caption(direction+" reference signals: "+alignment(selected,direction,biases))
