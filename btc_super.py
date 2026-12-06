@@ -83,6 +83,9 @@ def render_super(d,cycle_table=None):
     if view=='Overview':
         from btc_live_view import render as render_live
         render_live()
+        st.divider()
+        from btc_reversal import render as render_reversal
+        render_reversal(d)
         return
     import plotly.graph_objects as go
     from btc_dashboard import render as render_dashboard
@@ -125,7 +128,7 @@ def render_super(d,cycle_table=None):
         </style><main><h3>BITCOIN CYCLE INTELLIGENCE</h3><p>{escape(phase)}</p><div class="grid"><div class="tile" style="--c:#60A5FA"><small>DAYS SINCE HALVING</small><strong>{elapsed:,}</strong><small>Since April 20, 2024</small></div><div class="tile" style="--c:#B5BDF9"><small>DAYS SINCE OBSERVED PEAK</small><strong>{age:,}</strong><small>{peak_date.date()}</small></div><div class="tile" style="--c:#fb7185"><small>CYCLE DRAWDOWN</small><svg class="ring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" fill="none" stroke="#334155" stroke-width="6"/><circle class="arc" cx="30" cy="30" r="24" fill="none" stroke="#fb7185" stroke-width="6" pathLength="100" stroke-dasharray="{pct} 100" transform="rotate(-90 30 30)"/></svg><strong>{draw:.1%}</strong><small>Daily close relative to cycle peak</small></div></div><div class="window"><small>HISTORICAL BOTTOM TIMING REFERENCE</small><strong style="--c:#B5BDF9;font-size:19px">{escape(window)}</strong><div>{escape(timing)}</div><div class="track"><div class="fill" style="width:{progress}%"></div></div><small>Progress vs. longest historical peak-to-low interval; not bottom confirmation.</small></div></main>""")
     section={'Market & sentiment':'Market charts','Cycle outlook':'Cycle outlook','Strategy lab':'Strategy lab'}[view]
     if view=='Strategy lab':
-        section=st.segmented_control('Strategy research',['Entry & exit','Backtesting'],default='Entry & exit',key='btc_strategy_view',label_visibility='collapsed') or 'Entry & exit'
+        section='Backtesting'
     if section=="Market charts":
         render_dashboard(d,f,s)
         return
@@ -214,10 +217,6 @@ def render_super(d,cycle_table=None):
         with st.expander("Detailed scenario & historical analog data"):
             components.html("""<style>body{margin:0;background:#0B1120;color:#F8FAFC;font:15px Segoe UI,Arial,sans-serif}details{padding:16px;border:1px solid #38bdf8;border-radius:14px;background:linear-gradient(135deg,#081b2b,#0b293d)}summary{cursor:pointer;color:#B5BDF9;font-weight:600}h4{margin:18px 0 8px}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:10px;text-align:right;white-space:nowrap;border-bottom:1px solid #334155}th{background:#243247;color:#D5DFEC;font-size:13px}th:first-child,td:first-child{text-align:left}tr:hover td{background:#334155}.muted,small{color:#B8C5D6}</style><div style="padding:12px"><h4>Conditional stress scenarios</h4><div class="scroll"><table><thead><tr><th>Peak drawdown</th><th>Scenario price</th><th>Change from latest</th></tr></thead><tbody>"""+''.join(stress_rows)+'</tbody></table></div><h4>Historical analog outcomes</h4><div class="scroll"><table><thead><tr><th>Days</th><th>Samples</th><th>P10</th><th>Median</th><th>P90</th><th>Rise &gt;5%</th><th>Fall &gt;5%</th><th>Range</th></tr></thead><tbody>'+''.join(analog_rows)+'</tbody></table></div><p><small>— Insufficient evidence: fewer than ten historical matches or unavailable data. Historical frequencies are not calibrated probabilities.</small></p></div>',height=650,scrolling=False)
         st.markdown("[Wells Fargo cycle research](https://www.wellsfargoadvisors.com/research-analysis/reports/digital-assets/bitcoin-halving-cycle.htm) · [Glassnode halving comparison](https://studio.glassnode.com/charts/197cb424-ca19-4fc4-65d7-e4eec0ef7665) · [Galaxy cycle research](https://www.galaxy.com/insights/research/bitcoin-four-year-cycle-where-is-the-bottom)")
-    elif section=="Entry & exit":
-        st.write("Macro timing alone does not confirm a reversal.")
-        from btc_reversal import render as render_reversal
-        render_reversal(d)
     else:
         from btc_cycle_v3 import render as render_cycle_v3
         render_cycle_v3(d,cycle_table)
