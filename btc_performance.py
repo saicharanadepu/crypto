@@ -1,0 +1,42 @@
+"""Read-only BTC report; no fabricated results or local ephemeral writes."""
+import json
+from pathlib import Path
+import pandas as pd
+import streamlit as st
+
+FRAMES=("5M","15M","30M","1H","4H")
+def render():
+    st.subheader("BTC Setup Performance & Confidence")
+    st.caption("Bitcoin only • Historical replay and forward paper results are kept separate.")
+    mode=st.radio("Evidence",["Forward paper","Historical replay"],horizontal=True,key="btc_perf_mode")
+    path=Path(__file__).with_name("data")/"btc_setup_outcomes.json"
+    try:
+        raw=json.loads(path.read_text())
+        if not isinstance(raw,list): raise ValueError("Expected list")
+        required={"setup_id","pair","timeframe","strategy","side","mode","filled","tp1","tp2","tp3","sl","status"}
+        if any(not isinstance(x,dict) or not required.issubset(x) for x in raw): raise ValueError("Invalid outcome schema")
+        rows=[x for x in raw if x["pair"] in ("BTCUSD","BTCUSDT") and x["mode"]==mode and x["timeframe"] in FRAMES]
+        if len({x["setup_id"] for x in rows})!=len(rows): raise ValueError("Duplicate setup IDs")
+    except FileNotFoundError:
+        rows=[]
+        st.info("Outcome store not connected yet. No measured performance available.")
+    except (ValueError,OSError,TypeError):
+        st.error("Outcome store invalid or unavailable; statistics withheld.")
+        return
+    def pct(a,b): return f"{a/b:.1%}" if b else "—"
+    def summarize(g):
+        r=[x for x in g if x["filled"] and x["status"] in ("SL","TP3","EXPIRED")]
+        n=len(r)
+        return {"Setups":len(g),"Resolved":n,"Entry %":pct(sum(bool(x["filled"]) for x in g),len(g)),**{k.upper()+" %":pct(sum(bool(x[k]) for x in r),n) for k in ("tp1","tp2","tp3","sl")},"Confidence":"Unrated" if n<30 else "Validation required"}
+    total=summarize(rows)
+    cols=st.columns(5)
+    for c,k in zip(cols,("Setups","Resolved","Entry %","TP2 %","SL %")): c.metric(k,total[k])
+    st.dataframe(pd.DataFrame([{"Timeframe":tf,**summarize([x for x in rows if x["timeframe"]==tf])} for tf in FRAMES]),hide_index=True,use_container_width=True)
+    if rows:
+        d=pd.DataFrame(rows)
+        st.markdown("#### Strategy and direction breakdown")
+        st.dataframe(pd.DataFrame([{"Strategy":s,"Direction":side,"Timeframe":tf,**summarize(g.to_dict("records"))} for (s,side,tf),g in d.groupby(["strategy","side","timeframe"])]),hide_index=True)
+        st.markdown("#### Recorded outcomes")
+        st.dataframe(d,hide_index=True)
+        st.download_button("Export BTC outcomes",d.to_csv(index=False),"btc_outcomes.csv")
+    st.caption("TP and SL rates use resolved filled setups; targets and stops may overlap. No calibrated confidence or net expectancy until validated.")
