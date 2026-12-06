@@ -114,7 +114,7 @@ def render_signal_cards(rows, selected, readiness, current_price=None):
         if ready:
             trade_html='<div class="v8-trade">'+ "".join(f'<div><small>{label}</small><b style="color:{accent}">${plan[key]:,.2f}</b></div>' for label,key,accent in (("ENTRY · 15M","Reference entry","#67e8f9"),("STOP LOSS","Stop","#fb7185"),("TP1 · 1R","TP1","#34d399"),("TP2 · 2R","TP2","#34d399"),("TP3 · 3R","TP3","#34d399")))+'</div><small>Research reference levels · not execution quotes</small>'
         title="BULLISH SETUP" if direction=="Long" else "BEARISH SETUP"
-        cards.append(f'<article class="v8-card" style="--c:{color}"><div class="v8-head"><span>{title} <span class="v8-tf">{escape(selected)}</span></span><span class="v8-status">{status}</span></div><div class="v8-center"><div><small>LIQUIDITY SWEEP · {selected}</small><div class="v8-price">{price_text}</div><small>Closed-candle structure</small></div><div class="v8-radar"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" fill="none" stroke="{color}" stroke-width="4" stroke-dasharray="{n*54} 270" transform="rotate(-90 50 50)"/></svg><b>{n}/5</b></div></div><div class="v8-steps">{"".join(steps)}</div><div class="v8-bar"><div class="v8-fill" style="width:{n*20}%"></div></div><p>{next_text}</p><details><summary>Inspect signal evidence</summary><div class="v8-evidence">{"".join(evidence) or "No active setup"}</div></details></article>')
+        cards.append(f'<article class="v8-card" style="--c:{color}"><div class="v8-head"><span>{title}</span><span class="v8-status">{status}</span></div><div class="v8-center"><div><small>LIQUIDITY SWEEP · {selected}</small><div class="v8-price">{price_text}</div><small>Closed-candle structure</small></div><div class="v8-radar"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" fill="none" stroke="{color}" stroke-width="4" stroke-dasharray="{n*54} 270" transform="rotate(-90 50 50)"/></svg><b>{n}/5</b></div></div><div class="v8-steps">{"".join(steps)}</div><div class="v8-bar"><div class="v8-fill" style="width:{n*20}%"></div></div><p>{next_text}</p><details><summary>Inspect signal evidence</summary><div class="v8-evidence">{"".join(evidence) or "No active setup"}</div></details></article>')
     current_text=f"${current_price:,.2f}" if current_price is not None else "Unavailable"
     summaries=[]
     for direction in ("Long","Short"):
@@ -126,7 +126,7 @@ def render_signal_cards(rows, selected, readiness, current_price=None):
         summaries.append(f'<div class="v8-summary"><b style="color:{accent}">{name}</b><div class="v8-trade">{levels}</div></div>')
     summary_html="".join(summaries) or '<small>No confirmed entry · monitoring structure</small>'
     header=f'<div class="v8-shared"><div><small>CURRENT BTC · SPOT</small><strong>{current_text}</strong></div><div class="v8-summary-grid">{summary_html}</div></div>'
-    st.html(css+f'<div class="v8-tfbar">ACTIVE TIMEFRAME <span class="v8-tf">{escape(selected)}</span></div>'+header+'<div class="v8-signals">'+''.join(cards)+'</div>')
+    st.html(css+header+'<div class="v8-signals">'+''.join(cards)+'</div>')
     with st.expander("Signal methodology and data source"):
         st.caption("Bitstamp BTCUSD spot reference. Causal closed-candle structure proxies, not validated SMC or executable futures quotes.")
         st.caption("Animation is decorative; progress reflects detected stages, not probability or live tick activity.")
@@ -137,8 +137,10 @@ def render(daily, current_price=None):
         frames={name:candles(step) for name,step in [("4H",14400),("1H",3600),("15M",900)]}
     except Exception as e:
         st.warning("Intraday data unavailable: "+str(e)); return
-    st.markdown("""<style>div[data-testid="stSegmentedControl"] button[aria-pressed="true"]{background:#12384b!important;color:#67e8f9!important;border-color:#67e8f9!important;box-shadow:0 0 10px #22d3ee55}</style>""",unsafe_allow_html=True)
-    selected=st.segmented_control("Inspect timeframe",["4H","1H","15M","5M","1M"],default="4H",key="reversal_chart_frame_v9") or "4H"
+    with st.container(key="reversal_timeframe_selector"):
+        selected=st.segmented_control("Inspect timeframe",["4H","1H","15M","5M","1M"],default="4H",key="reversal_chart_frame_v9") or "4H"
+        active_index=("4H","1H","15M","5M","1M").index(selected)+1
+        st.markdown(f"""<style>.st-key-reversal_timeframe_selector [data-testid="stSegmentedControl"] button:nth-of-type({active_index}), .st-key-reversal_timeframe_selector [data-testid="stSegmentedControl"] button[aria-pressed="true"], .st-key-reversal_timeframe_selector [data-testid="stSegmentedControl"] button[aria-checked="true"] {{background:#12384b!important;color:#67e8f9!important;border-color:#67e8f9!important;box-shadow:inset 0 0 0 1px #67e8f9,0 0 10px #22d3ee55}} .st-key-reversal_timeframe_selector [data-testid="stSegmentedControl"] button:nth-of-type({active_index}) * {{color:#67e8f9!important}}</style>""",unsafe_allow_html=True)
     if selected in ("5M","1M"):
         try:
             frames[selected]=candles(300 if selected=="5M" else 60)
