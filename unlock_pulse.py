@@ -42,6 +42,32 @@ def event_study(symbol,event):
             btc=100*(v/u-1) if u and v else None
             rows.append({"Phase":phase,"Hours":h,"Coin return %":ret,"BTC return %":btc,"Excess return pp":ret-btc if ret is not None and btc is not None else None})
     return pd.DataFrame(rows),a
+def pattern(study):
+    a=study[(study.Phase=="Before")&(study.Hours==168)]["Excess return pp"].iloc[0]
+    b=study[(study.Phase=="After")&(study.Hours==168)]["Excess return pp"].iloc[0]
+    if pd.isna(a) or pd.isna(b): return "Incomplete"
+    if a>2 and b<-2: return "Pre-rally / post-decline"
+    if a<-2 and b>2: return "Post-unlock recovery"
+    if a<-2 and b<-2: return "Persistent weakness"
+    if a>2 and b>2: return "Persistent strength"
+    return "Mixed / limited impact"
+
+@st.cache_data(ttl=300,show_spinner=False)
+def technical(symbol):
+    from btc_reversal import detect, MODELS
+    r=requests.get("https://api.binance.com/api/v3/klines",params={"symbol":symbol,"interval":"15m","limit":500},timeout=15)
+    r.raise_for_status()
+    raw=pd.DataFrame(r.json())
+    d=pd.DataFrame({"timestamp":pd.to_numeric(raw[0])//1000,"open":pd.to_numeric(raw[1]),"high":pd.to_numeric(raw[2]),"low":pd.to_numeric(raw[3]),"close":pd.to_numeric(raw[4]),"volume":pd.to_numeric(raw[5])})
+    d=d[pd.to_numeric(raw[6])<pd.Timestamp.now(tz="UTC").timestamp()*1000].reset_index(drop=True)
+    results=[]
+    for model in MODELS:
+        for side in (1,-1):
+            out=detect(d,side,model)
+            if "Reference entry" in out:
+                results.append({"Strategy":model,**out})
+    return results
+
 def render(horizon,scope,search):
     st.markdown('#### Unlock Pulse — public calendar')
     st.caption('Source: [Unlock Pulse](https://billibo6.github.io/unlockpulse/) · third-party schedules, not independently verified · maximum 60-day coverage.')
@@ -73,8 +99,31 @@ def render(horizon,scope,search):
     if horizon>60: st.warning('Selected window exceeds this source’s 60-day coverage.')
     st.metric('Matching provider events',len(d))
     st.caption('Ticker matches are provisional; confirm token identity and disputed dates before use.')
-    st.dataframe(d,hide_index=True,use_container_width=True,column_config={'Source':st.column_config.LinkColumn('Source'),'Unlock USD':st.column_config.NumberColumn(format='dollar'),'Float impact %':st.column_config.NumberColumn(format='%.2f')})
+    selection=st.dataframe(d,hide_index=True,use_container_width=True,on_select='rerun',selection_mode='single-row',key='unlock_event_selection',column_config={'Source':st.column_config.LinkColumn('Source'),'Unlock USD':st.column_config.NumberColumn(format='dollar'),'Float impact %':st.column_config.NumberColumn(format='%.2f')})
     if d.empty: st.info('No matching events in this feed; not proof of no unlocks.')
+    if selection.selection.rows:
+        chosen=d.iloc[selection.selection.rows[0]]
+        st.markdown("#### Selected coin research")
+        st.write(chosen["Symbol"],chosen["Unlock UTC"],chosen["Date status"])
+        st.caption("Confirm exact token identity before running ticker-based research. Signals are technical observations, not unlock predictions.")
+        if st.checkbox("I verified the token identity",key="unlock_identity_"+str(chosen.Symbol)):
+            if st.button("Analyze historical patterns and current SMC"):
+                past=history[(history.Symbol==chosen.Symbol)&(history["Date status"]=="Provider reported")].drop_duplicates("Unlock UTC").sort_values("Unlock UTC",ascending=False).head(10)
+                studies=[]
+                for event in past.itertuples(index=False,name=None):
+                    row=dict(zip(past.columns,event))
+                    try:
+                        result,_=event_study(str(chosen.Symbol).upper()+"USDT",row["Unlock UTC"])
+                        studies.append({"Event":row["Unlock UTC"],"Pattern":pattern(result)})
+                    except Exception: studies.append({"Event":row["Unlock UTC"],"Pattern":"Data unavailable"})
+                if studies: st.dataframe(pd.DataFrame(studies),hide_index=True)
+                else: st.info("No historical events available for this token.")
+                try:
+                    signals=technical(str(chosen.Symbol).upper()+"USDT")
+                    if signals: st.dataframe(pd.DataFrame(signals),hide_index=True)
+                    else: st.info("No confirmed 15-minute technical reference signals.")
+                except Exception as e: st.warning("Technical data unavailable: "+type(e).__name__)
+                st.caption("Research only. No paper execution or validated unlock strategy ranking yet.")
 
     with st.expander("Historical unlock impact research",expanded=True):
         st.caption("Provider-reported historical events only. Ticker identity and event date must be confirmed before interpreting results.")
