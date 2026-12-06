@@ -63,6 +63,9 @@ def render(asset="BTC"):
         begin=pd.Timestamp("2026-12-06T04:26:00Z"); finish=pd.Timestamp("2026-12-21T04:26:00Z")
         rows=[x for x in rows if x["mode"]=="Forward paper" and pd.notna(timestamp(x.get("signal_close"))) and begin<=timestamp(x["signal_close"])<finish]
         st.caption("Experiment: Dec 5–20 Dallas time; forward paper signals only.")
+    st.caption(f"Stored records: {len(raw) if 'raw' in locals() else 0} · Matching {timeframe} signals: {len(rows)} · Filled: {sum(x['filled'] is True for x in rows)} · Unfilled: {sum(not x['filled'] for x in rows)}")
+    if not rows:
+        st.info("No stored signals match the current timeframe, evidence and date filters. Select ALL timeframes to inspect other recorded trades. Live reference signals are not proof of a recorded fill.")
     # Performance measures executed paper positions only; retain unfilled signals in the collector.
     rows=[x for x in rows if x["filled"] is True]
     direction=st.segmented_control("Trade direction",["ALL","BUY","SHORT"],default="ALL",key=prefix+"_direction") or "ALL"
