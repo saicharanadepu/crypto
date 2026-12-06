@@ -41,7 +41,7 @@ def visual_widgets(w):
     safeguards="BTC dominance alone does not establish altcoin rotation. News is not configured in this engine. No calibrated probabilities or automatic trade execution."
     css="""<style>
     *{box-sizing:border-box}body{margin:0;font:15px "Segoe UI",Arial,sans-serif;color:#F8FAFC;background:#0B1120}
-    .terminal{padding:0;border-radius:16px;background:#0B1120}.split{display:grid;grid-template-columns:3fr 2fr;gap:14px;align-items:start}.split h4{margin:0 0 10px}
+    .terminal{padding:12px;border-radius:14px;background:#151E2E;border:1px solid #60A5FA;height:100%;display:flex;flex-direction:column;gap:10px}.terminal h4{margin:0;padding:4px 0 10px;border-bottom:1px solid #334155;font-size:16px}.terminal .grid{flex:1;grid-auto-rows:1fr}.terminal .tile{height:auto;min-height:112px}.split{display:grid;grid-template-columns:3fr 2fr;gap:14px;align-items:start}.split h4{margin:0 0 10px}
     header,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
     header{margin-bottom:16px}header b{font-size:20px}header span{color:#34d399;font-size:13px}
     .flow{height:6px;border-radius:8px;background:linear-gradient(90deg,#60A5FA,#B5BDF9,#34d399,#60A5FA);background-size:200% 100%;animation:flow 3s linear infinite;margin-bottom:18px}
@@ -57,8 +57,8 @@ def visual_widgets(w):
     @media(max-width:900px){.split{grid-template-columns:1fr}.trends{grid-template-columns:repeat(3,minmax(0,1fr))}} @media(max-width:480px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trends{grid-template-columns:1fr}.terminal{padding:0}.tile,.trend{padding:10px}.ring{width:42px;height:42px}.tile strong{font-size:18px}.trend div{font-size:13px}}
     @media(prefers-reduced-motion:reduce){*{animation:none!important}}
     </style>"""
-    _flow_panel(css+'<div class="terminal"><h4 style="margin:0 0 10px">MARKET INTELLIGENCE</h4><div class="grid">'+ "".join(cards)+'</div></div>')
-    return css+'<div class="healthbar"><b>Data health · '+str(operational)+'/5 operational</b><div class="health">'+ "".join(health)+'</div><details><summary aria-label="Research safeguards" title="Research safeguards">ⓘ</summary><p>'+escape(safeguards)+'</p></details></div>'
+    market_markup=css+'<div class="terminal"><h4>▥ MARKET INTELLIGENCE</h4><div class="grid">'+ "".join(cards)+'</div></div>'
+    return market_markup, css+'<div class="healthbar"><b>Data health · '+str(operational)+'/5 operational</b><div class="health">'+ "".join(health)+'</div><details><summary aria-label="Research safeguards" title="Research safeguards">ⓘ</summary><p>'+escape(safeguards)+'</p></details></div>'
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -123,9 +123,8 @@ def render():
         if w.get("dominance",{}).get("status")!="ok":
             refreshed=live_dominance()
             w["dominance"]=refreshed
-        left,right=st.columns([1,1],gap="small")
-        with left:
-            health_markup=visual_widgets(w)
+        market_markup,health_markup=visual_widgets(w)
+        decision_markup=None
         t=w.get("technical",{})
         if t.get("status")=="ok" and t["data"].get("model")=="swing_v52":
             v=t["data"]
@@ -142,17 +141,17 @@ def render():
                 lo,hi,price=float(f["support"]),float(f["resistance"]),float(v["live_price"])
                 pos=max(0,min(100,100*(price-lo)/(hi-lo))) if hi>lo else 50
                 rows.append(f'<section><div class="line"><b>{key}</b><b style="color:{tc}">{escape({"bullish":"▲ ","bearish":"▼ ","mixed":"◆ "}.get(trend,"")+trend.title())}</b></div><div class="line labels"><span>Support · ${lo:,.2f}</span><span>Resistance · ${hi:,.2f}</span></div><div class="track"><i style="left:{pos:.2f}%"></i></div><small>Live price: ${price:,.2f} · {"Below support" if price<lo else "Above resistance" if price>hi else "Within range"}</small></section>')
-            with right:
-                _flow_panel("""<style>
+            decision_markup="""<style>
             *{box-sizing:border-box}body{margin:0;background:#0B1120;color:#F8FAFC;font:15px Segoe UI,Arial,sans-serif}
-            main{padding:12px;border:1px solid var(--c);border-radius:14px;background:#151E2E;margin:0}.head{padding:0 0 10px;border-bottom:1px solid #334155}.head strong{font-size:15px;color:var(--c)}.head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.signal{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--c);border-radius:20px;padding:5px 10px}.head details{flex-basis:100%;font-size:15px;color:#D5DFEC}.head small{display:block;margin-top:5px;font-size:15px}
-            .grid{display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px}section{padding:7px 10px;border:1px solid #334155;border-radius:10px;background:#101827}
-            .line{display:flex;justify-content:space-between;gap:8px}.labels{font-size:14px;margin-top:4px;flex-wrap:wrap;color:#D5DFEC}.track{height:8px;background:linear-gradient(90deg,#34d399,#B8C5D6,#fb7185);border-radius:8px;position:relative;margin:6px 5px}.track i{position:absolute;top:-4px;width:15px;height:15px;border:2px solid white;background:#60A5FA;border-radius:50%;transform:translateX(-50%);animation:pulse 2s infinite}small{color:#F8FAFC;font-size:15px}.note{margin-top:10px;color:#D5DFEC;font-size:15px}@keyframes pulse{50%{box-shadow:0 0 10px #60A5FA}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}@media(max-width:600px){.grid{grid-template-columns:1fr}}
-            </style><main style="--c:"""+color+'"><div class="head"><b>INSTITUTIONAL DECISION CENTER</b><strong class="signal">'+escape({"WATCH":"↑ Entry watch","EXIT REVIEW":"↓ Exit review","WAIT":"◷ Wait"}.get(state,state))+'</strong><details><summary>Signal methodology</summary><small>'+escape(decision["reason"])+'</small></details></div><div class="grid">'+''.join(rows)+'</div><div class="note">Trend alignment uses completed candles and 20/50-period averages. Range markers show live price relative to historical levels, not an entry signal.</div></main>')
+            main{padding:12px;border:1px solid #60A5FA;border-radius:14px;background:#151E2E;margin:0;height:100%;display:flex;flex-direction:column}.head>b{font-size:16px}.head{padding:0 0 10px;border-bottom:1px solid #334155}.head strong{font-size:15px;color:var(--c)}.head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.signal{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--c);border-radius:20px;padding:5px 10px}.head details{flex-basis:100%;font-size:15px;color:#D5DFEC}.head small{display:block;margin-top:5px;font-size:15px}
+            .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px;flex:1}section{padding:7px 10px;border:1px solid #334155;border-radius:10px;background:#101827}
+            .line{display:flex;justify-content:space-between;gap:8px}.labels{font-size:14px;margin-top:4px;flex-wrap:wrap;color:#D5DFEC}.track{height:8px;background:linear-gradient(90deg,#34d399,#B8C5D6,#fb7185);border-radius:8px;position:relative;margin:6px 5px}.track i{position:absolute;top:-4px;width:15px;height:15px;border:2px solid white;background:#60A5FA;border-radius:50%;transform:translateX(-50%);animation:pulse 2s infinite}small{color:#F8FAFC;font-size:15px}.note{margin-top:10px;color:#D5DFEC;font-size:15px}@keyframes pulse{50%{box-shadow:0 0 10px #60A5FA}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}@media(max-width:1100px){.grid{grid-template-columns:1fr}}
+            </style><main style="--c:"""+color+'"><div class="head"><b>INSTITUTIONAL DECISION CENTER</b><strong class="signal">'+escape({"WATCH":"↑ Entry watch","EXIT REVIEW":"↓ Exit review","WAIT":"◷ Wait"}.get(state,state))+'</strong><details><summary>Signal methodology</summary><small>'+escape(decision["reason"])+'</small></details></div><div class="grid">'+''.join(rows)+'</div><div class="note">Trend alignment uses completed candles and 20/50-period averages. Range markers show live price relative to historical levels, not an entry signal.</div></main>'
             if decision.get("missing"): st.warning("Missing evidence: "+", ".join(decision["missing"]))
             if d.get("new_alert"): st.info("New swing alignment state in latest scan.")
         else:
-            with right: st.warning("Technical scenario unavailable.")
+            decision_markup='<style>main{padding:16px;color:#F8FAFC}</style><main>Technical scenario unavailable.</main>'
+        _paired_panels(market_markup,decision_markup)
         _flow_panel(health_markup)
         st.markdown("""<style>[data-testid="stExpander"] details > summary{background:#151E2E!important;color:#F8FAFC!important}[data-testid="stExpander"] details > summary p{color:#F8FAFC!important;font-weight:600}</style>""",unsafe_allow_html=True)
         with st.expander("Detailed source evidence"):
@@ -180,3 +179,11 @@ def _flow_panel(markup):
     css, body = markup.split("</style>", 1)
     css = css.split("<style>", 1)[1].replace("body{", ":scope{")
     st.html('<style>@scope (.cherry-flow-panel) {' + css + '}</style><div class="cherry-flow-panel">' + body + '</div>')
+
+
+def _paired_panels(market, decision):
+    def scoped(markup, name):
+        css, body = markup.split("</style>", 1)
+        css = css.split("<style>", 1)[1].replace("body{", ":scope{")
+        return '<style>@scope (.'+name+') {'+css+'}</style><div class="'+name+'">'+body+'</div>'
+    st.html('<style>.cherry-overview-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch}.cherry-overview-pair>div{min-width:0}@media(max-width:1000px){.cherry-overview-pair{grid-template-columns:1fr}}</style><div class="cherry-overview-pair">'+scoped(market,"cherry-market-panel")+scoped(decision,"cherry-decision-panel")+'</div>')
