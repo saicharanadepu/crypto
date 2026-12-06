@@ -6,7 +6,7 @@ def summarize(df):
     counts=valid.Signal.value_counts()
     return {"tracked":int(df.Pair.nunique()),"covered":len(valid),"rally":int(counts.get("RALLY WATCH",0)),"reversal":int(counts.get("REVERSAL WATCH",0)),"exit":int(counts.get("EXIT REVIEW",0))}
 
-def render(df,mode):
+def render(df,mode=None):
     import streamlit as st
     st.subheader("Market Command Center")
     a=summarize(df)
@@ -18,7 +18,8 @@ def render(df,mode):
         return
     st.bar_chart(pd.Series({"Rally watch":a["rally"],"Reversal watch":a["reversal"],"Exit review":a["exit"]}))
     st.caption("Counts describe the scanned universe, not the entire crypto market. Check snapshot age above.")
-    if mode=="Beginner":
+    with st.expander("Understand market signals"):
         st.info("Rally watch means potential momentum; reversal watch means a possible recovery; exit review means downside risk. None is a confirmed entry.")
     st.write("**Altcoin rotation:** Not confirmed by signal counts alone. Compare BTC trend, BTC dominance, USDT dominance and altcoin relative strength in BTC Intelligence.")
-    if mode=="Research": st.json(a)
+    with st.expander("Detailed research counts"):
+        st.json(a)
