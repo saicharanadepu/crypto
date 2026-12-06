@@ -72,7 +72,7 @@ if st.session_state.get('main_navigation','Overview')=='BTC Intelligence':
     with st.container(key="btc_compact_toolbar"):
         title_col, refresh_col, alerts_col, settings_col=st.columns([5,1.5,2,1.5],vertical_alignment="center")
         with title_col:
-            st.segmented_control("Bitcoin workspace",["Overview","Market & sentiment","Cycle outlook","Strategy lab"],default="Overview",key="btc_workspace_view",label_visibility="collapsed")
+            st.segmented_control("Bitcoin workspace",["Overview","Market & sentiment","Cycle outlook","Strategy lab","Performance"],default="Overview",key="btc_workspace_view",label_visibility="collapsed")
         if refresh_col.button("↻ Refresh BTC",key="btc_top_refresh"):
             st.session_state["btc_toolbar_refresh"]=True
         with alerts_col:
