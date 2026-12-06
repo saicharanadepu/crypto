@@ -256,17 +256,21 @@ def render(daily, current_price=None, asset="BTC"):
         except Exception as e:
             st.warning(f"{selected} candles unavailable: {e}")
             return
-        model=st.selectbox("Paper entry model",MODELS,key=f"reversal_model_{asset}")
         rows=[]
         readiness={}
+        confirmed=[]
         for side in (1,-1):
-            results={name:detect(frame,side,model) for name,frame in frames.items()}
-            for name,r in results.items():
-                rows.append({"Timeframe":name,**{k:v for k,v in r.items() if k not in ("Reference entry","Stop","TP1","TP2","TP3")}})
-            c=results[selected]
-            ready=c["Stage"]=="RETEST" and "Reference entry" in c
-            readiness[c["Direction"]]=c if ready else None
+            candidates=[detect(frames[selected],side,model) for model in MODELS]
+            confirmed.extend(c for c in candidates if "Reference entry" in c)
+            baseline=candidates[0]
+            rows.append({"Timeframe":selected,**baseline})
+            readiness[baseline["Direction"]]=baseline if "Reference entry" in baseline else None
+        st.caption(f"Automatic research · {len(MODELS)} models · {selected} · baseline structure below")
         render_signal_cards(rows,selected,readiness,current_price,asset)
+        if confirmed:
+            st.dataframe(pd.DataFrame(confirmed)[["Strategy ID","Model","Direction","Reference entry","Stop","TP2"]],hide_index=True,use_container_width=True)
+        else:
+            st.caption("No confirmed paper setups across the selected timeframe.")
         with st.expander("Market context & setup diagnostics"):
             st.json(context_features(frames[selected]))
             st.caption("Experimental context proxies; not entry requirements or calibrated probabilities.")
