@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 from btc_reversal import MODELS, detect, candles
 from smc_strategy_registry import strategy_id
-from smc_alignment import structure_bias, alignment, cost_target
+from btc_reversal import structure_bias, alignment, cost_target
 
 FRAMES={"1M":60,"5M":300,"15M":900,"30M":1800,"1H":3600,"4H":14400}
 ASSETS=("BTC","ETH","SOL","ZEC")
