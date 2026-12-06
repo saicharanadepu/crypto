@@ -152,7 +152,6 @@ def render():
             if d.get("new_alert"): st.info("New swing alignment state in latest scan.")
         else: st.warning("Technical scenario unavailable.")
         with st.expander("Detailed source evidence"):
-            import json
             rows=[]
             for name, evidence in w.items():
                 if not isinstance(evidence, dict): continue
