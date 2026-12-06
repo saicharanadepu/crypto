@@ -19,20 +19,24 @@ def candles(step):
     if len(d)<50 or not d.timestamp.diff().dropna().eq(step).all() or time.time()-d.timestamp.iloc[-1]>2*step: raise ValueError("Incomplete or stale candles")
     return d
 
-def render():
-    st.subheader("Ξ Ethereum Intelligence")
-    view=st.segmented_control("Ethereum workspace",["Overview","Market & sentiment","Cycle outlook","Strategy lab","Performance"],default="Overview",key="eth_workspace") or "Overview"
+def render(asset="ETH"):
+    names={"ETH":"Ethereum","SOL":"Solana","ZEC":"Zcash","XAU":"Gold"}
+    st.subheader(names[asset]+" Intelligence")
+    view=st.segmented_control("Asset workspace",["Overview","Market & sentiment","Cycle outlook","Strategy lab","Performance"],default="Overview",key=asset.lower()+"_workspace") or "Overview"
     if view=="Performance":
         from btc_performance import render as render_performance
-        render_performance(asset="ETH")
+        render_performance(asset=asset)
         return
     if view!="Overview":
-        st.info(view+" is awaiting Ethereum-specific implementation and validation. Bitcoin results are not reused.")
+        st.info(view+" is awaiting asset-specific implementation and validation. Bitcoin results are not reused.")
+        return
+    if asset=="XAU":
+        st.info("Gold requires a verified session-aware XAU/USD feed. Signals withheld until connected.")
         return
     from btc_reversal import candles as reversal_candles, render as render_reversal
     try:
-        daily=reversal_candles(86400,"ETH")
+        daily=reversal_candles(86400,asset)
     except (requests.RequestException,ValueError,KeyError,TypeError):
-        st.warning("ETH daily context unavailable; reversal confirmation withheld.")
+        st.warning(f"{asset} daily context unavailable; reversal confirmation withheld.")
         return
-    render_reversal(daily,asset="ETH")
+    render_reversal(daily,asset=asset)
