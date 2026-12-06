@@ -1,11 +1,11 @@
 [theme]
 base = "dark"
-primaryColor = "#67E8F9"
-backgroundColor = "#071E26"
-secondaryBackgroundColor = "#102E38"
-textColor = "#EFFAFA"
+primaryColor = "#60A5FA"
+backgroundColor = "#0B1120"
+secondaryBackgroundColor = "#151E2E"
+textColor = "#F8FAFC"
 font = "sans serif"
-borderColor = "#28505C"
-dataframeBorderColor = "#28505C"
-dataframeHeaderBackgroundColor = "#17434E"
+borderColor = "#334155"
+dataframeBorderColor = "#334155"
+dataframeHeaderBackgroundColor = "#23334B"
 showWidgetBorder = true
