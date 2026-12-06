@@ -36,7 +36,7 @@ def run():
         if time.monotonic()>deadline: break
         item=state["assets"].setdefault(symbol,{})
         rows=[]; errors=[]
-        for tf,step in (("1h",3600),("4h",14400),("1d",86400)):
+        for tf,step in (("15m",900),("30m",1800),("1h",3600),("4h",14400),("1d",86400)):
             try:
                 d,source=candles(symbol,tf,step)
                 current=[]
@@ -45,7 +45,7 @@ def run():
                 advance(item,d,tf,current,source)
                 rows.extend(current)
                 backtests=item.setdefault('backtests',[])
-                if not any(x['timeframe']==tf and x['source']==source for x in backtests) and len(d)>=350:
+                if tf in ('1h','4h','1d') and not any(x['timeframe']==tf and x['source']==source for x in backtests) and len(d)>=350:
                     result=replay(d,warmup=250,long_only=True)
                     backtests[:]=[x for x in backtests if x['timeframe']!=tf]
                     backtests.extend(dict(x,timeframe=tf,source=source,holdout_start=result['holdout_start'],holdout_end=result['holdout_end']) for x in result['results'])
