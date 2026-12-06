@@ -65,6 +65,9 @@ def render(asset="BTC"):
         st.caption("Experiment: Dec 5–20 Dallas time; forward paper signals only.")
     # Performance measures executed paper positions only; retain unfilled signals in the collector.
     rows=[x for x in rows if x["filled"] is True]
+    direction=st.segmented_control("Trade direction",["ALL","BUY","SHORT"],default="ALL",key=prefix+"_direction") or "ALL"
+    if direction!="ALL":
+        rows=[x for x in rows if x["side"]==("Long" if direction=="BUY" else "Short")]
     def classify(x):
         if x.get("ambiguous") or (x.get(target) and not x.get("filled")): return "Ambiguous"
         if x["filled"] and x[target]: return "Success"
@@ -84,9 +87,21 @@ def render(asset="BTC"):
         realized=[x["Net P&L USD"] for x in rows if x["Net P&L USD"] is not None]
         p1,p2,p3=st.columns(3)
         p1.metric("Paper position","0.1 BTC · 10×")
-        p2.metric("Realized net P&L",f"${sum(realized):,.2f}" if realized else "—")
+        p2.metric(f"{timeframe} realized net P&L",f"${sum(realized):,.2f}" if realized else "—")
         p3.metric("Average net P&L",f"${sum(realized)/len(realized):,.2f}" if realized else "—")
         st.caption("Fixed quantity per independent paper setup, including earlier records. Fees and slippage included via net R; funding, liquidation and shared capital limits not modeled.")
+    st.markdown("#### P&L by timeframe and direction")
+    pnl_table=[]
+    for tf in (FRAMES if timeframe=="ALL" else (timeframe,)):
+        for side in ("Long","Short"):
+            if direction!="ALL" and side!=("Long" if direction=="BUY" else "Short"): continue
+            g=[x for x in rows if x["timeframe"]==tf and x["side"]==side]
+            resolved=[x for x in g if isinstance(x.get("net_r"),(int,float)) and x["status"] in ("SL","TP2","TP3","EXPIRED")]
+            rs=[x["net_r"] for x in resolved]
+            usd=[x["Net P&L USD"] for x in resolved if x.get("Net P&L USD") is not None]
+            pnl_table.append({"Timeframe":tf,"Direction":"BUY" if side=="Long" else "SHORT","Executed":len(g),"Open":sum(x["status"]=="PENDING" for x in g),"Resolved":len(resolved),"Net R":round(sum(rs),3) if rs else None,"Average R":round(sum(rs)/len(rs),3) if rs else None,**({"Net P&L USD":round(sum(usd),2) if usd else None} if asset=="BTC" else {})})
+    st.dataframe(pd.DataFrame(pnl_table),hide_index=True,use_container_width=True)
+    st.caption("Realized results only; open trades do not contribute to P&L. USD sizing is defined for BTC only.")
     def pct(a,b): return f"{a/b:.1%}" if b else "—"
     def summarize(g):
         r=[x for x in g if x["filled"] and x["status"] in ("SL","TP2","TP3","EXPIRED")]
@@ -103,11 +118,11 @@ def render(asset="BTC"):
         else: st.caption("No open executed paper trades match these filters.")
     with st.expander("Strategy leaderboard",expanded=True):
         ranking=[]
-        for name in sorted({x["strategy"] for x in rows}):
-            group=[x for x in rows if x["strategy"]==name]
+        for tf,side,name in sorted({(x["timeframe"],x["side"],x["strategy"]) for x in rows}):
+            group=[x for x in rows if (x["timeframe"],x["side"],x["strategy"])==(tf,side,name)]
             resolved=[x["net_r"] for x in group if isinstance(x.get("net_r"),(int,float))]
             wins=sum(v for v in resolved if v>0); losses=-sum(v for v in resolved if v<0)
-            ranking.append({"Strategy":name,**summarize(group),"Net R":round(sum(resolved),2) if resolved else None,"Expectancy R":round(sum(resolved)/len(resolved),3) if resolved else None,"Profit factor":round(wins/losses,2) if losses else None,"Net P&L USD":round(sum(x["Net P&L USD"] for x in group if x.get("Net P&L USD") is not None),2) if any(x.get("Net P&L USD") is not None for x in group) else None,"Rank eligible":len(resolved)>=30})
+            ranking.append({"Timeframe":tf,"Direction":"BUY" if side=="Long" else "SHORT","Strategy":name,**summarize(group),"Net R":round(sum(resolved),2) if resolved else None,"Expectancy R":round(sum(resolved)/len(resolved),3) if resolved else None,"Profit factor":round(wins/losses,2) if losses else None,"Net P&L USD":round(sum(x["Net P&L USD"] for x in group if x.get("Net P&L USD") is not None),2) if any(x.get("Net P&L USD") is not None for x in group) else None,"Rank eligible":len(resolved)>=30})
         if ranking:
             board=pd.DataFrame(ranking).sort_values(["Rank eligible","Expectancy R"],ascending=False,na_position="last")
             st.dataframe(board,use_container_width=True,hide_index=True)
