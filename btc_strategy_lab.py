@@ -113,11 +113,14 @@ def render():
             col.metric(key.title(),f"${r[key]:,.2f}")
         st.caption("Illustrative research levels at signal close; generic ATR stop and 2R target except SMC. No execution.")
     dates=pd.to_datetime(d.timestamp,unit="s",utc=True)
-    fig=go.Figure(go.Candlestick(x=dates,open=d.open,high=d.high,low=d.low,close=d.close))
+    visible=d.tail(150)
+    lo=float(visible.low.min()); hi=float(visible.high.max()); pad=max((hi-lo)*.12,hi*.001)
+    left=dates.iloc[max(0,len(d)-150)]; right=dates.iloc[-1]
+    fig=go.Figure(go.Candlestick(x=dates,open=d.open,high=d.high,low=d.low,close=d.close,name="BTCUSD",increasing_line_color="#089981",decreasing_line_color="#f23645"))
     for label,value in r["levels"].items(): fig.add_hline(y=value,annotation_text=label)
     if name in ("Trendline","Triangle compression"):
         colors={"1W":"#c084fc","1D":"#60a5fa","4H":"#fbbf24","1H":"#34d399","15M":"#22d3ee","5M":"#f472b6","1M":"#94a3b8"}
-        enabled=st.multiselect("Top-down trendline overlays",list(frames),default=[t for t in frames if steps[t]>=steps[tf]],key="strategy_overlay_tf")
+        enabled=st.multiselect("Top-down trendline overlays",list(frames),default=[t for t in frames if steps[t]>=steps[tf]],key="strategy_overlay_tf_"+tf)
         for t in enabled:
             source,rs,err=frames[t]
             if source is None: continue
@@ -132,12 +135,22 @@ def render():
                     projected=values[b]+slope*(end-b)
                     closes=source.close.to_numpy()
                     broken=any((closes[j]>values[b]+slope*(j-b) if field=="high" else closes[j]<values[b]+slope*(j-b)) for j in range(b+4,end+1))
-                    fig.add_trace(go.Scatter(x=[times.iloc[a],times.iloc[end]],y=[values[a],projected],mode="lines",name=f"{t} {kind}"+(" · broken" if broken else ""),line=dict(color=colors[t],dash="dot" if broken else "solid",width=2),opacity=.4 if broken else .9))
+                    start=times.iloc[a]
+                    finish=right
+                    if finish<=start: continue
+                    start=max(start,left)
+                    if start>=finish: continue
+                    y0=values[a]+slope*((start-times.iloc[a]).total_seconds()/steps[t])
+                    y1=values[a]+slope*((finish-times.iloc[a]).total_seconds()/steps[t])
+                    if min(y0,y1)>hi+pad or max(y0,y1)<lo-pad: continue
+                    fig.add_trace(go.Scatter(x=[start,finish],y=[y0,y1],mode="lines",name=f"{t} {kind}"+(" · broken" if broken else ""),line=dict(color=colors[t],dash="dot" if broken else "solid",width=2),opacity=.4 if broken else .9))
         fig.update_xaxes(range=[dates.iloc[max(0,len(d)-150)],dates.iloc[-1]])
     else:
         for line in r["lines"]: fig.add_trace(go.Scatter(x=[dates.iloc[i] for i,v in line],y=[v for i,v in line],mode="lines"))
     if r["side"]:
         for key in ("entry","stop","target"): fig.add_hline(y=r[key],annotation_text=key,line_dash="dot")
-    fig.update_layout(template="plotly_dark",height=420,xaxis_rangeslider_visible=False,showlegend=name in ("Trendline","Triangle compression"),legend=dict(orientation="h"))
+    fig.update_layout(template="plotly_white",paper_bgcolor="#ffffff",plot_bgcolor="#ffffff",font=dict(color="#263238"),margin=dict(l=12,r=65,t=20,b=35),height=480,xaxis_rangeslider_visible=False,showlegend=name in ("Trendline","Triangle compression"),legend=dict(orientation="h"))
+    fig.update_xaxes(range=[left,right],gridcolor="#e8edf2")
+    fig.update_yaxes(range=[lo-pad,hi+pad],side="right",gridcolor="#e8edf2",fixedrange=False)
     st.plotly_chart(fig,use_container_width=True)
     st.caption("Backtesting, walk-forward validation and remaining engines pending.")
