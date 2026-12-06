@@ -240,7 +240,7 @@ def spot_quote(asset):
         pass
     return None
 
-def paper_history_stats(records, sid, direction, timeframe):
+def paper_history_counts(records, sid, direction, timeframe):
     """Lifetime retained forward-paper fills for one configuration, side and timeframe."""
     unique = {}
     for row in records:
@@ -253,9 +253,13 @@ def paper_history_stats(records, sid, direction, timeframe):
     failed = sum(t.get("status") == "SL" for t in trades)
     opened = sum(t.get("status") == "PENDING" for t in trades)
     other = len(trades) - passed - failed - opened
+    return len(trades), passed, failed, opened, other
+
+def paper_history_stats(records, sid, direction, timeframe):
+    executed, passed, failed, opened, other = paper_history_counts(records, sid, direction, timeframe)
     rate = f"{100*passed/(passed+failed):.1f}%" if passed+failed else "—"
     return (f'<div class="history-strip" title="Retained forward paper history; selected timeframe and side. Pass = TP2, fail = SL.">'
-            f'<span>Executed <b>{len(trades)}</b></span><span>Pass <b style="color:#34d399">{passed}</b></span>'
+            f'<span>Executed <b>{executed}</b></span><span>Pass <b style="color:#34d399">{passed}</b></span>'
             f'<span>Fail <b style="color:#fb7185">{failed}</b></span><span>Open <b>{opened}</b></span>'
             f'<span>Win rate <b>{rate}</b></span>' + (f'<span>Other <b>{other}</b></span>' if other else '') + '</div>')
 
@@ -360,6 +364,10 @@ def render(daily, current_price=None, asset="BTC"):
                 positions=[x for x in active if x.get("side")==direction]
                 confirmed_ids=({strategy_id(m) for m,c in ready} | {str(x.get("strategy","")).split(" ",1)[0] for x in positions}) & registered
                 tiles=[]
+                def rank(sid):
+                    _, passed, failed, _, _ = paper_history_counts(records, sid, direction, selected)
+                    closed = passed + failed
+                    return (closed > 0, passed / closed if closed else 0, closed)
                 shown=set()
                 for x in sorted(positions,key=lambda x:x.get("filled_at") or 0):
                     sid=str(x.get("strategy","")).split(" ",1)[0]
@@ -369,14 +377,14 @@ def render(daily, current_price=None, asset="BTC"):
                     stamp=pd.to_datetime(x.get("filled_at"),unit="s",utc=True).tz_convert("America/Chicago")
                     meta=f'OPEN PAPER TRADE · {stamp:%m/%d %H:%M %Z} · {x.get("htf_alignment","Not classified")} · v{x.get("version","Unknown")}'
                     if extra: meta+=f" · {extra} additional legacy open trade(s) in Performance"
-                    tiles.append(f'<div class="auto-trade"><div class="auto-trade-head"><b>{escape(str(x["strategy"]))}</b>{paper_history_stats(records, sid, direction, selected)}</div><small>{escape(meta)}</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(x[key]):,.2f}</b></span>' for label,key in (("ENTRY","entry"),("SL","stop"),("TARGET","tp2_price")))+'</div>'+paper_pnl_meter(x, quote, direction, asset)+'</div>')
+                    tiles.append((rank(sid), f'<div class="auto-trade"><div class="auto-trade-head"><b>{escape(str(x["strategy"]))}</b>{paper_history_stats(records, sid, direction, selected)}</div><small>{escape(meta)}</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(x[key]):,.2f}</b></span>' for label,key in (("ENTRY","entry"),("SL","stop"),("TARGET","tp2_price")))+'</div>'+paper_pnl_meter(x, quote, direction, asset)+'</div>'))
                 for m,c in ready:
                     c=dict(c)
                     c["TP2"]=cost_target(float(c["Reference entry"]),float(c["Stop"]),1 if direction=="Long" else -1) or float("nan")
                     ref_trade={"entry":c["Reference entry"],"stop":c["Stop"],"tp2_price":c["TP2"]}
-                    tiles.append(f'<div class="auto-trade"><div class="auto-trade-head"><b>{escape(m)}</b>{paper_history_stats(records, strategy_id(m), direction, selected)}</div><small>{escape(str(c.get("Strategy ID",strategy_id(m))))} · Reference signal · mark-to-market only, not a filled trade</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(c[key]):,.2f}</b></span>' for label,key in (("ENTRY","Reference entry"),("SL","Stop"),("TP · net 2R est.","TP2")))+'</div>'+paper_pnl_meter(ref_trade, quote, direction, asset, "Reference P&amp;L")+'</div>')
+                    tiles.append((rank(strategy_id(m)), f'<div class="auto-trade"><div class="auto-trade-head"><b>{escape(m)}</b>{paper_history_stats(records, strategy_id(m), direction, selected)}</div><small>{escape(str(c.get("Strategy ID",strategy_id(m))))} · Reference signal · mark-to-market only, not a filled trade</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(c[key]):,.2f}</b></span>' for label,key in (("ENTRY","Reference entry"),("SL","Stop"),("TP · net 2R est.","TP2")))+'</div>'+paper_pnl_meter(ref_trade, quote, direction, asset, "Reference P&amp;L")+'</div>'))
                 details=''.join(f'<div class="auto-detail"><span>{escape(m)}</span><b>{escape(str(c["Stage"]))}</b></div>' for m,c in zip(MODELS,candidates))
-                panels.append(f'<section class="auto-panel" style="--accent:{accent}"><header><b>{direction.upper()} INTELLIGENCE</b><span class="auto-pulse"></span></header><div class="auto-summary"><strong>{len(confirmed_ids)}/{len(registered)}</strong><span>Confirmed strategies</span></div><div class="auto-track"><i style="width:{100*len(confirmed_ids)/max(1,len(registered)):.1f}%"></i></div>'+(''.join(tiles) if tiles else '<p>Monitoring · no confirmed reference entry</p>')+'</section>')
+                panels.append(f'<section class="auto-panel" style="--accent:{accent}"><header><b>{direction.upper()} INTELLIGENCE</b><span class="auto-pulse"></span></header><div class="auto-summary"><strong>{len(confirmed_ids)}/{len(registered)}</strong><span>Confirmed strategies</span></div><div class="auto-track"><i style="width:{100*len(confirmed_ids)/max(1,len(registered)):.1f}%"></i></div>'+(''.join(html for _, html in sorted(tiles, key=lambda item: item[0], reverse=True)) if tiles else '<p>Monitoring · no confirmed reference entry</p>')+'</section>')
             st.html("""<style>
             .auto-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;color:#dce9f4;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
             .auto-panel{background:#0c2030;border:1px solid #294456;border-top:2px solid var(--accent);border-radius:9px;padding:12px;min-width:0}
