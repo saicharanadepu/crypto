@@ -22,7 +22,7 @@ def candles(step):
 def render(asset="ETH"):
     names={"ETH":"Ethereum","SOL":"Solana","ZEC":"Zcash","XAU":"Gold"}
     st.subheader(names[asset]+" Intelligence")
-    view=st.segmented_control("Asset workspace",["Overview","Market & sentiment","Cycle outlook","Strategy lab","Performance"],default="Overview",key=asset.lower()+"_workspace") or "Overview"
+    view=st.segmented_control("Asset workspace",["Overview","Strategy lab","Performance"],default="Overview",key=asset.lower()+"_workspace") or "Overview"
     if view=="Performance":
         from btc_performance import render as render_performance
         render_performance(asset=asset)
@@ -33,6 +33,18 @@ def render(asset="ETH"):
     if asset=="XAU":
         st.info("Gold requires a verified session-aware XAU/USD feed. Signals withheld until connected.")
         return
+    from btc_live_view import live_dominance
+    try:
+        result=live_dominance()
+        data=result.get("data",{})
+        if result.get("status")!="ok" or not -60<=time.time()-float(data["source_time"])<=1800:
+            raise ValueError("Dominance unavailable or stale")
+        a,b=st.columns(2)
+        a.metric("BTC dominance",f'{float(data["btc_d"]):.2f}%')
+        b.metric("Non-BTC market share",f'{100-float(data["btc_d"]):.2f}%')
+        st.caption("Shared crypto context · "+str(data["provider"])+" · "+pd.to_datetime(data["source_time"],unit="s",utc=True).strftime("%H:%M UTC")+" · Non-BTC share includes stablecoins; not an entry signal.")
+    except (ValueError,KeyError,TypeError,requests.RequestException):
+        st.caption("BTC dominance unavailable; no inferred market direction.")
     from btc_reversal import candles as reversal_candles, render as render_reversal
     try:
         daily=reversal_candles(86400,asset)
