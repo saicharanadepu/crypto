@@ -141,10 +141,11 @@ def render(asset="BTC"):
             for k in ("signal_close","filled_at","tp1_at","tp2_at","tp3_at","sl_at","resolved_at","expires_at"):
                 if k not in d: d[k]=None
                 d[k]=d[k].map(lambda x: timestamp(x).tz_convert(zone).isoformat() if pd.notna(timestamp(x)) else None)
-            for k in ("entry","stop","tp1_price","tp2_price","tp3_price"):
+            for k in ("reference_entry","entry","stop","tp1_price","tp2_price","tp3_price","exit_price","exit_reason","net_r"):
                 if k not in d: d[k]=None
             d=d.sort_values("signal_close",ascending=False,na_position="last")
-            first=["signal_close","timeframe","strategy","side","entry","stop","tp1_price","tp2_price","tp3_price","filled_at","tp1_at","tp2_at","tp3_at","sl_at","resolved_at","Trade result","status"]
+            first=["signal_close","timeframe","strategy","side","reference_entry","entry","stop","tp2_price","exit_price","exit_reason","Trade result","net_r","filled_at","resolved_at","status","tp1_price","tp3_price","tp1_at","tp2_at","tp3_at","sl_at"]
+            if "Net P&L USD" in d: first.insert(11,"Net P&L USD")
             d=d[first+[k for k in d.columns if k not in first]]
             st.dataframe(d,hide_index=True)
             st.download_button(f"Export {asset} outcomes",d.to_csv(index=False),f"{asset.lower()}_outcomes.csv")
