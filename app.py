@@ -27,7 +27,7 @@ st.markdown("""<style>
 .stApp,[data-testid="stHeader"]{background:#0B1120;color:#F8FAFC;font-family:"Segoe UI",Arial,sans-serif}
 .stApp button,.stApp input,.stApp textarea,.stApp select{font-family:"Segoe UI",Arial,sans-serif}
 [data-testid="stSidebar"]{background:#101827;border-right:1px solid #334155}
-[data-testid="stMainBlockContainer"]{max-width:1680px;width:100%;padding:3rem clamp(12px,1.5vw,24px) 2rem}
+[data-testid="stMainBlockContainer"]{max-width:1680px;width:100%;padding:2rem clamp(12px,1.5vw,24px) 1rem}
 [data-testid="stVerticalBlock"],[data-testid="stHorizontalBlock"]{gap:10px}
 h1,h2,h3,.section-heading{color:#F8FAFC;font-weight:700;letter-spacing:0}
 [data-testid="stMarkdownContainer"] p,[data-testid="stWidgetLabel"] p{font-size:15px;line-height:1.45;color:#F8FAFC}
@@ -44,7 +44,7 @@ h1,h2,h3,.section-heading{color:#F8FAFC;font-weight:700;letter-spacing:0}
 [data-testid="stTable"] th,[data-testid="stTable"] td{padding:8px 12px;border-bottom:1px solid #334155;color:#F8FAFC}[data-testid="stTable"] th{background:#23334B}
 [data-testid="stDataFrame"],[data-testid="stPlotlyChart"]{border:1px solid #334155;border-radius:10px;overflow:hidden}
 .brand-lockup{display:flex;align-items:center;gap:12px;padding:8px 0 14px;border-bottom:1px solid #334155}.brand-symbol{width:44px;height:44px;flex:0 0 44px;border-radius:10px;background:#23334B;display:flex;align-items:center;justify-content:center}.brand-name{font-size:19px;font-weight:700;color:#F8FAFC}.brand-subtitle{font-size:11px;color:#B8C5D6}
-[class*="st-key-nav_"] button{width:100%;justify-content:center;min-height:44px;text-align:center;font-weight:600}
+[class*="st-key-nav_"] button{width:100%;justify-content:center;min-height:34px;text-align:center;font-weight:600}
 [class*="st-key-nav_"] button p{font-size:15px}
 a{color:#60A5FA}
 @media(max-width:800px){[data-testid="stHorizontalBlock"]{flex-wrap:wrap}[data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{flex:1 1 220px;min-width:0}}
@@ -62,7 +62,7 @@ for col, (destination, glyph, label) in zip(st.columns(6), [('Overview','▦','M
 import streamlit.components.v1 as cherry_components
 btc_page_header=st.session_state.get('main_navigation','Overview')=='BTC Intelligence'
 header_title="Bitcoin Intelligence" if btc_page_header else "Crypto Wealth Intelligence"
-st.markdown("""<style>.cherry-page-hero{box-sizing:border-box;padding:12px 18px;margin:0;background:radial-gradient(ellipse at 90% 100%,#10405b 0%,transparent 55%),linear-gradient(120deg,#061827,#09283c);border:1px solid #38bdf8;border-radius:16px;color:#F8FAFC}.cherry-page-hero .brandline{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#22d3ee;font-size:13px;letter-spacing:1px}.cherry-page-hero h1{font-size:clamp(24px,2.8vw,34px);padding:0;margin:3px 0;color:#F8FAFC!important}.cherry-page-hero .flow{height:4px;border-radius:8px;background:linear-gradient(90deg,#60A5FA,#B5BDF9,#34d399,#60A5FA);background-size:200% 100%;animation:cherryHeaderFlow 3s linear infinite;margin-top:6px}@keyframes cherryHeaderFlow{to{background-position:200% 0}}@media(prefers-reduced-motion:reduce){.cherry-page-hero .flow{animation:none}}</style>""",unsafe_allow_html=True)
+st.markdown("""<style>.cherry-page-hero{box-sizing:border-box;padding:5px 12px;margin:0;background:radial-gradient(ellipse at 90% 100%,#10405b 0%,transparent 55%),linear-gradient(120deg,#061827,#09283c);border:1px solid #38bdf8;border-radius:16px;color:#F8FAFC}.cherry-page-hero .brandline{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#22d3ee;font-size:13px;letter-spacing:1px}.cherry-page-hero h1{font-size:clamp(19px,2vw,25px);padding:0;margin:3px 0;color:#F8FAFC!important}.cherry-page-hero .flow{height:4px;border-radius:8px;background:linear-gradient(90deg,#60A5FA,#B5BDF9,#34d399,#60A5FA);background-size:200% 100%;animation:cherryHeaderFlow 3s linear infinite;margin-top:3px}@keyframes cherryHeaderFlow{to{background-position:200% 0}}@media(prefers-reduced-motion:reduce){.cherry-page-hero .flow{animation:none}}</style>""",unsafe_allow_html=True)
 st.markdown(f'<div class="cherry-page-hero"><div class="brandline"><b>CHERRY CRYPTO / 2029</b><span>RESEARCH TERMINAL</span></div><h1>{"₿ " if btc_page_header else ""}{header_title}</h1><div class="flow"></div></div>',unsafe_allow_html=True)
 from market_alerts import render_alerts
 if st.session_state.get('main_navigation','Overview')=='BTC Intelligence':
@@ -220,7 +220,7 @@ if section=="BTC Intelligence":
     [data-testid="stSidebar"] hr{border-color:#334155!important}
     [data-testid="stSidebar"] [data-testid="stVerticalBlock"]{gap:.65rem}
     [data-testid="stSidebar"] [class*="brand"]{color:#F8FAFC!important}
-    [data-testid="stMainBlockContainer"]{padding:3rem clamp(12px,1.5vw,24px) 2rem!important;max-width:1680px!important;width:100%!important;margin-inline:auto!important;box-sizing:border-box}
+    [data-testid="stMainBlockContainer"]{padding:2rem clamp(12px,1.5vw,24px) 1rem!important;max-width:1680px!important;width:100%!important;margin-inline:auto!important;box-sizing:border-box}
     [data-testid="stMain"] [data-testid="stVerticalBlock"]{gap:10px}
     [data-testid="stMain"] [data-testid="stHorizontalBlock"]{gap:10px}
     [data-testid="stMain"] [data-testid="stColumn"]{min-width:0}
