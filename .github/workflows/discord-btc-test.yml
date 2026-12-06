@@ -12,8 +12,8 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: |
           python - <<'PY'
-          import os, json, urllib.request, urllib.parse
-          url = os.environ.get("DISCORD_WEBHOOK_URL", "")
+          import os, json, urllib.request, urllib.parse, urllib.error
+          url = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
           parsed = urllib.parse.urlsplit(url)
           if parsed.scheme != "https" or parsed.hostname != "discord.com" or not parsed.path.startswith("/api/webhooks/"):
               raise SystemExit("Missing or invalid Discord webhook configuration")
@@ -22,6 +22,10 @@ jobs:
           try:
               with urllib.request.urlopen(request, timeout=15) as response:
                   print("Discord delivery accepted:", response.status)
-          except Exception:
-              raise SystemExit("Discord delivery failed; check webhook configuration")
+          except urllib.error.HTTPError as exc:
+              raise SystemExit(f"Discord HTTP status: {exc.code}") from None
+          except urllib.error.URLError as exc:
+              raise SystemExit(f"Discord network error: {type(exc.reason).__name__}") from None
+          except Exception as exc:
+              raise SystemExit(f"Discord delivery error: {type(exc).__name__}") from None
           PY
