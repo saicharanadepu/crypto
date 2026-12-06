@@ -255,12 +255,14 @@ h2,h3 {font-weight:700;letter-spacing:-.025em;line-height:1.35}
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {font-size:12px;overflow-wrap:anywhere}
 </style>""",unsafe_allow_html=True)
 import streamlit.components.v1 as cherry_components
-cherry_components.html("""<style>body{margin:0;background:#0b1220;color:#e2e8f0;font:14px system-ui}main{padding:22px;background:linear-gradient(120deg,#101a2d,#19263b);border:1px solid #475569;border-radius:16px}header{display:flex;justify-content:space-between;gap:10px;color:#2dd4bf;font-size:12px;letter-spacing:1px}h1{font-size:clamp(22px,4vw,36px);margin:12px 0}p{color:#cbd5e1;margin:8px 0}.flow{height:5px;border-radius:8px;background:linear-gradient(90deg,#38bdf8,#a78bfa,#2dd4bf,#38bdf8);background-size:200% 100%;animation:flow 3s linear infinite;margin-top:16px}@keyframes flow{to{background-position:200% 0}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style><main><header><b>CHERRY CRYPTO / 2029</b><span>RESEARCH TERMINAL</span></header><h1>Crypto Wealth Intelligence</h1><p>Market intelligence · Technical opportunities · Portfolio research</p><div class="flow"></div></main>""",height=185,scrolling=True)
+btc_page_header=st.session_state.get('main_navigation','Overview')=='BTC Intelligence'
+header_title="Bitcoin Intelligence" if btc_page_header else "Crypto Wealth Intelligence"
+st.markdown("""<style>.cherry-page-hero{box-sizing:border-box;padding:18px 24px;margin:0 0 8px;background:linear-gradient(120deg,#101a2d,#19263b);border:1px solid #475569;border-radius:16px;color:#e2e8f0}.cherry-page-hero .brandline{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#2dd4bf;font-size:12px;letter-spacing:1px}.cherry-page-hero h1{font-size:clamp(24px,3vw,36px);margin:8px 0;color:#e2e8f0!important}.cherry-page-hero .flow{height:4px;border-radius:8px;background:linear-gradient(90deg,#38bdf8,#a78bfa,#2dd4bf,#38bdf8);background-size:200% 100%;animation:cherryHeaderFlow 3s linear infinite;margin-top:12px}@keyframes cherryHeaderFlow{to{background-position:200% 0}}@media(prefers-reduced-motion:reduce){.cherry-page-hero .flow{animation:none}}</style>""",unsafe_allow_html=True)
+st.markdown(f'<div class="cherry-page-hero"><div class="brandline"><b>CHERRY CRYPTO / 2029</b><span>RESEARCH TERMINAL</span></div><h1>{header_title}</h1><div class="flow"></div></div>',unsafe_allow_html=True)
 from market_alerts import render_alerts
 if st.session_state.get('main_navigation','Overview')=='BTC Intelligence':
     with st.container(border=True):
         title_col, refresh_col, alerts_col=st.columns([2,1,1])
-        title_col.markdown("**Bitcoin Intelligence**")
         title_col.caption("Auto-check: 60s · Spot research only")
         if refresh_col.button("↻ Refresh BTC",key="btc_top_refresh"):
             st.session_state["btc_toolbar_refresh"]=True
@@ -406,7 +408,7 @@ if section=="BTC Intelligence":
     [data-testid="stSidebar"] hr{border-color:#334155!important}
     [data-testid="stSidebar"] [data-testid="stVerticalBlock"]{gap:.65rem}
     [data-testid="stSidebar"] [class*="brand"]{color:#e2e8f0!important}
-    [data-testid="stMainBlockContainer"]{padding-top:1.25rem!important;max-width:1500px}
+    [data-testid="stMainBlockContainer"]{padding-top:4rem!important;max-width:1500px}
     [data-testid="stMain"] [data-testid="stVerticalBlock"]{gap:.65rem}
     [data-testid="stMain"] [data-testid="stAlert"]{background:#302719!important;border:1px solid #a16207;border-radius:10px}
     [data-testid="stMain"] [data-testid="stAlert"] p{color:#fde68a!important}
