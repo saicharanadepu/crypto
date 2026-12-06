@@ -51,7 +51,11 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None):
     cursor_path=Path("data/smc_scan_cursors.json")
     cursors=json.loads(cursor_path.read_text()) if cursor_path.exists() else {}
     last=cursors.get(cursor_key)
+    recovery_key=cursor_key+":recovery_v1"
+    recovering=not replay and tf in ("15M","30M","1H","4H") and not cursors.get(recovery_key)
+    existing={(x["strategy"],x["side"],x["signal_close"]) for x in rows if x["timeframe"]==tf and x["mode"]==mode}
     experiment_start=int(pd.Timestamp("2026-12-06T04:26:00Z").timestamp())
+    if recovering: last=experiment_start-step-1
     if not replay and last is None: last=experiment_start-step-1
     indices=range(99,len(d)) if replay else [i for i in range(99,len(d)) if int(d.timestamp.iloc[i])>(last if last is not None else int(d.timestamp.iloc[-1])-step)]
     if not replay and last is not None and int(d.timestamp.iloc[99])>last+step:
@@ -74,11 +78,14 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None):
                 biases={k:structure_bias(v[v.timestamp+FRAMES[k]<=stamp]) for k,v in (contexts or {}).items() if FRAMES[k]>step}
                 classification=alignment(tf,direction,biases)
                 key=hashlib.sha256(f"{asset}:{tf}:{sid}:{version}:{direction}:{stamp}:{mode}".encode()).hexdigest()
-                if key in seen: continue
-                row=dict(setup_id=key,pair=asset+"USD",timeframe=tf,strategy=sid+" "+model,version=version,htf_alignment=classification,htf_biases=biases,side=direction,mode=mode,signal_close=stamp,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
-                rows.append(row); active.append(row); seen.add(key)
+                identity=(sid+" "+model,direction,stamp)
+                if key in seen or identity in existing or (not replay and stamp<experiment_start): continue
+                row=dict(setup_id=key,pair=asset+"USD",timeframe=tf,strategy=sid+" "+model,version=version,recovered=bool(recovering),htf_alignment=classification,htf_biases=biases,side=direction,mode=mode,signal_close=stamp,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
+                rows.append(row); active.append(row); seen.add(key); existing.add(identity)
     if not replay and len(indices):
+        if recovering: cursors[recovery_key]=True
         cursors[cursor_key]=int(d.timestamp.iloc[-1])
+        print(f"{cursor_key}: scanned {len(indices)} candles; recovered={recovering}; stored={sum(x['timeframe']==tf and x['mode']==mode for x in rows)}")
         cursor_path.parent.mkdir(exist_ok=True)
         cursor_path.write_text(json.dumps(cursors,indent=2))
 def main():
