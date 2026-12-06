@@ -152,5 +152,20 @@ def render():
             if d.get("new_alert"): st.info("New swing alignment state in latest scan.")
         else: st.warning("Technical scenario unavailable.")
         with st.expander("Detailed source evidence"):
-            st.json(w)
+            import json
+            from datetime import datetime, timezone
+            rows=[]
+            for name, evidence in w.items():
+                if not isinstance(evidence, dict): continue
+                data=evidence.get("data") or {}
+                if not isinstance(data, dict): data={}
+                stamp=data.get("source_time")
+                try:
+                    updated=datetime.fromtimestamp(float(stamp), timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+                except (ValueError, TypeError, OverflowError, OSError):
+                    updated="Not reported"
+                status=str(evidence.get("status","unavailable"))
+                rows.append({"Source":name.title(),"Status":("🟢 " if status=="ok" else "🟡 " if status=="stale" else "🔴 ")+status.upper(),"Provider":data.get("provider") or evidence.get("provider") or "Not reported","Updated":updated})
+            st.dataframe(rows,hide_index=True,use_container_width=True)
+            st.download_button("Download raw source evidence",json.dumps(w,indent=2,default=str),file_name="btc_source_evidence.json",mime="application/json",key="btc_evidence_download")
     except (ValueError,KeyError,TypeError) as e: st.warning("Invalid research snapshot: "+str(e))
