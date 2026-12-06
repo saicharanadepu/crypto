@@ -56,6 +56,9 @@ requested=aliases.get(requested,requested)
 st.session_state['main_navigation']=requested if requested in valid_pages else 'Overview'
 def navigate(dest):
     st.session_state['main_navigation']=dest
+    if dest=='BTC Intelligence' and 'asset_workspace_selection' in st.session_state:
+        dest=st.session_state['asset_workspace_selection']+' Intelligence'
+        st.session_state['main_navigation']=dest
     st.query_params['page']=dest
 for col, (destination, glyph, label) in zip(st.columns(6), [('Overview','▦','Market Command Center'),('BTC Intelligence','₿','Asset Intelligence'),('Altcoin Rotation','◎','Altcoin Rotation'),('Opportunities','↗','Opportunity Scanner'),('My Portfolio','▣','My Portfolio'),('Research Desk','⌘','Research & Learning')]):
     col.button(f'{glyph}   {label}',key='nav_'+destination,use_container_width=True,type='primary' if st.session_state['main_navigation']==destination or (destination=='BTC Intelligence' and st.session_state['main_navigation'] in ('ETH Intelligence','SOL Intelligence','ZEC Intelligence','XAU Intelligence')) else 'secondary',on_click=navigate,args=(destination,))
@@ -63,10 +66,12 @@ asset_pages={"BTC Intelligence":"BTC","ETH Intelligence":"ETH","SOL Intelligence
 active_page=st.session_state.get("main_navigation")
 if active_page in asset_pages:
     assets=list(asset_pages.values())
-    chosen=st.selectbox("Asset Intelligence",assets,index=assets.index(asset_pages[active_page]),format_func=lambda x: {"BTC":"BTC — Bitcoin","ETH":"ETH — Ethereum","SOL":"SOL — Solana","ZEC":"ZEC — Zcash","XAU":"XAU — Gold"}[x],key="asset_workspace_"+active_page)
-    if chosen!=asset_pages[active_page]:
-        navigate(chosen+" Intelligence")
-        st.rerun()
+    if "asset_workspace_selection" not in st.session_state:
+        st.session_state["asset_workspace_selection"]=asset_pages[active_page]
+    def change_asset():
+        navigate(st.session_state["asset_workspace_selection"]+" Intelligence")
+    chosen=st.selectbox("Asset Intelligence",assets,format_func=lambda x: {"BTC":"BTC — Bitcoin","ETH":"ETH — Ethereum","SOL":"SOL — Solana","ZEC":"ZEC — Zcash","XAU":"XAU — Gold"}[x],key="asset_workspace_selection",on_change=change_asset)
+    st.session_state["main_navigation"]=chosen+" Intelligence"
     if chosen!="BTC":
         from eth_intelligence import render as render_asset
         render_asset(chosen)
