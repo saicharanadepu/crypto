@@ -83,7 +83,9 @@ def render(horizon,scope,search):
     except Exception:
         data=st.session_state.get('pulse_last_good')
         if data is None:
-            st.warning('Unlock Pulse unavailable; no cached data.');return
+            st.warning('Unlock Pulse unavailable; showing unverified historical research leads only.')
+            historical_report(pd.DataFrame({'Symbol':pd.Series(dtype=str),'Coin':pd.Series(dtype=str),'Unlock UTC':pd.Series(dtype='datetime64[ns, UTC]'),'Date status':pd.Series(dtype=str),'Source':pd.Series(dtype=str)}),scope,search)
+            return
         st.warning('Showing last retrieved session data; may be stale.')
     rows=[]
     for e in data['events']:
@@ -91,7 +93,10 @@ def render(horizon,scope,search):
         docs=(e.get('verify') or {}).get('docs') or {}
         b=pd.to_numeric(e.get('B'),errors='coerce')
         rows.append({'Coin':e.get('name'),'Symbol':e['sym'],'Unlock UTC':e['date'],'Unlock USD':e.get('usd'),'Float impact %':b*100 if pd.notna(b) else None,'Strength':e.get('strength'),'Type':e.get('type'),'Recipients':str(e.get('alloc') or ''),'Date status':'Unconfirmed' if e.get('date_unconfirmed') else 'Disputed' if docs.get('match') in ('date_differs','amount_differs') else 'Provider reported','Document date':docs.get('doc_date'),'Document share of total %':docs.get('doc_pct_total'),'Source':'https://billibo6.github.io/unlockpulse/unlock/'+str(e.get('slug',''))+'.html'})
-    if not rows: st.warning('Feed contains no usable events; coverage unknown.');return
+    if not rows:
+        st.warning('Feed contains no usable events; coverage unknown.')
+        historical_report(pd.DataFrame({'Symbol':pd.Series(dtype=str),'Coin':pd.Series(dtype=str),'Unlock UTC':pd.Series(dtype='datetime64[ns, UTC]'),'Date status':pd.Series(dtype=str),'Source':pd.Series(dtype=str)}),scope,search)
+        return
     d=pd.DataFrame(rows)
     d['Unlock UTC']=pd.to_datetime(d['Unlock UTC'],utc=True,errors='coerce')
     d['Days remaining']=(d['Unlock UTC']-pd.Timestamp.now(tz='UTC')).dt.total_seconds()/86400
@@ -137,21 +142,45 @@ def render(horizon,scope,search):
                 else: st.info("Insufficient completed historical windows for entry model comparison.")
                 st.caption("Fixed time exits, 0.15% assumed cost per side; hourly spot closes are execution proxies. Shorts are hypothetical, without borrow, funding or liquidation. U07/U08 are timed recovery hypotheses, not confirmed reversals. No stop-loss optimization, out-of-sample validation or live orders. SMC disabled.")
 
-    with st.expander("Historical unlock impact research",expanded=True):
-        st.caption("Provider-reported historical events only. Ticker identity and event date must be confirmed before interpreting results.")
-        if scope=="Tracked coins":
-            history=history[(history.Symbol.str.upper()+"USDT").isin(pairs)]
-        history=history[history.Symbol.str.contains(search,case=False,regex=False)|history.Coin.fillna("").str.contains(search,case=False,regex=False)].sort_values("Unlock UTC",ascending=False)
-        if history.empty:
-            st.info("This feed returned no matching historical events. Historical impact cannot be established.")
-        else:
-            history=history.reset_index(drop=True)
-            i=st.selectbox("Historical event",list(history.index),format_func=lambda i:f"{history.loc[i,'Symbol']} · {history.loc[i,'Unlock UTC']} · {history.loc[i,'Date status']}")
-            event=history.loc[i]
-            if st.button("Analyze historical price impact"):
-                try:
-                    study,prices=event_study(str(event.Symbol).upper()+"USDT",event["Unlock UTC"])
-                    st.dataframe(study.round(3),hide_index=True,use_container_width=True)
-                    if not prices.empty: st.line_chart(prices.set_index("Time")["Close"])
-                    st.caption("Descriptive event returns, not causal effects or trade backtests. Missing or future windows remain blank.")
-                except Exception as e: st.warning("Historical candle data unavailable: "+type(e).__name__)
+    historical_report(history,scope,search)
+
+def historical_report(history,scope,search):
+    st.markdown("### Historical Unlock Event Analyzer")
+    st.caption("UTC dates. Provider schedules are not proof of executed unlocks. Date-only records use midnight UTC as an analysis proxy.")
+    day=st.date_input("Unlock event date (UTC)",value=pd.Timestamp("2026-11-15").date(),max_value=pd.Timestamp.now(tz="UTC").date(),key="unlock_history_date")
+    # Earlier research leads, not verified schedule records.
+    leads={"2026-11-15":["STRK","SEI","SIGN","CYBER"],"2026-11-16":["CRO","ARB"],"2026-11-20":["ZRO"],"2026-11-23":["SOON"],"2026-11-24":["MON"],"2026-11-25":["XPL"],"2026-11-29":["FF"],"2026-11-30":["EIGEN","SUI"],"2026-12-01":["SUI"],"2026-12-02":["M","BTW","ENA"],"2026-12-03":["EVAA"],"2026-12-06":["HYPE","GRAM"]}
+    records=history[history["Unlock UTC"].dt.date==day].copy()
+    candidates=pd.DataFrame([{"Symbol":x,"Coin":x,"Unlock UTC":pd.Timestamp(day,tz="UTC"),"Date status":"Unverified research lead","Source":None} for x in leads.get(str(day),[])])
+    if not candidates.empty:
+        candidates=candidates[~candidates.Symbol.isin(records.Symbol)]
+        records=pd.concat([records,candidates],ignore_index=True)
+    if scope=="Tracked coins":
+        pairs=set(Path(__file__).with_name("pairs.txt").read_text().upper().split())
+        records=records[(records.Symbol.str.upper()+"USDT").isin(pairs)]
+    records=records[records.Symbol.str.contains(search,case=False,regex=False)|records.Coin.fillna("").str.contains(search,case=False,regex=False)].reset_index(drop=True)
+    st.metric("Matching event records / leads",len(records))
+    if records.empty:
+        st.info("No matching records for this date. Coverage is incomplete, not evidence of zero unlocks.")
+        return
+    st.dataframe(records[["Symbol","Unlock UTC","Date status","Source"]],hide_index=True)
+    i=st.selectbox("Select unlock coin",list(records.index),format_func=lambda i:f"{records.loc[i,'Symbol']} | {records.loc[i,'Date status']}",key="unlock_history_coin")
+    event=records.loc[i]
+    if not st.checkbox("I checked token identity and event date; analyze as a research hypothesis",key="unlock_history_confirm_"+str(day)+str(event.Symbol)): return
+    try:
+        study,prices=event_study(str(event.Symbol).upper()+"USDT",event["Unlock UTC"])
+        st.metric("Observed pattern",pattern(study))
+        st.dataframe(study.round(3),hide_index=True)
+        if not prices.empty:
+            t=event["Unlock UTC"]
+            p=prices[(prices.Time>=t-pd.Timedelta(days=7))&(prices.Time<=min(t+pd.Timedelta(days=7),pd.Timestamp.now(tz="UTC")))].copy()
+            p["Hours from unlock"]=(p.Time-t).dt.total_seconds()/3600
+            st.line_chart(p.set_index("Hours from unlock")["Close"])
+            st.bar_chart(p.set_index("Hours from unlock")["Volume"])
+            st.caption("Hourly quote volume (USDT), not directional buying/selling volume. Hour 0 is the event reference.")
+            models=pd.DataFrame(entry_models(prices,t))
+            if not models.empty: st.dataframe(models.round(4),hide_index=True)
+            st.download_button("Export hourly event records",p.to_csv(index=False),"unlock_event_hourly.csv",key="unlock_history_export")
+        st.download_button("Export event impact report",study.to_csv(index=False),"unlock_event_report.csv",key="unlock_impact_export")
+        st.caption("Incomplete future windows remain blank. Single-event simulations are exploratory, not strategy validation.")
+    except Exception as e: st.warning("Historical candle data unavailable: "+type(e).__name__)
