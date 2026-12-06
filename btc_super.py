@@ -183,9 +183,24 @@ def render_super(d,cycle_table=None):
         support=float(d.low.shift(1).rolling(20).min().iloc[-1]); resistance=float(d.high.shift(1).rolling(20).max().iloc[-1])
         import streamlit.components.v1 as components
         components.html("""<style>body{margin:0;background:#0b1220;color:#e2e8f0;font:14px system-ui}main{padding:16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}article{border:1px solid #475569;border-radius:14px;padding:16px;background:#172235;position:relative;overflow:hidden}article:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,#ffffff12 50%,transparent 65%);animation:sweep 5s infinite}b{color:#a78bfa}strong{display:block;font-size:22px;color:#38bdf8;margin:12px 0}small{display:block;color:#cbd5e1;margin:7px 0}.bar{display:flex;height:9px;border-radius:8px;overflow:hidden;margin:12px 0}.bar i{height:100%;animation:reveal 1s ease-out}.range{margin-top:12px}.conditions{margin-top:14px;display:grid;gap:8px}.conditions div{background:#172235;border-left:4px solid var(--c);padding:12px;border-radius:8px}@keyframes reveal{from{opacity:.2}}@keyframes sweep{0%{transform:translateX(-100%)}70%,100%{transform:translateX(100%)}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style><main><h3>HISTORICAL OUTCOME RANGES</h3><div class="grid">"""+''.join(cards)+f'</div><p>Historical frequencies, not calibrated probabilities. Rise/fall thresholds are ±5%.</p><div class="conditions"><div style="--c:#2dd4bf"><b>RECOVERY</b> · Sustained reclaim of long-term trend and resistance (${resistance:,.0f})</div><div style="--c:#f87171"><b>DOWNSIDE</b> · Renewed breakdown below prior 20-day support (${support:,.0f})</div><div style="--c:#fbbf24"><b>RANGE</b> · Neither condition persists</div></div></main>',height=650,scrolling=True)
-        with st.expander("Detailed scenario and historical analog data"):
-            st.dataframe(pd.DataFrame([{"Cycle peak drawdown":f"{z:.0%}","Scenario price":f"${v:,.2f}","Change from latest":f"{c:+.2%}"} for z,v,c in zip(levels,targets,changes)]),hide_index=True)
-            st.dataframe(forecast,hide_index=True)
+        from html import escape
+        stress_rows=[]
+        for z,v,c in zip(levels,targets,changes):
+            color="#2dd4bf" if c>=0 else "#f87171"
+            stress_rows.append(f'<tr><td>{z:.0%}</td><td>${v:,.2f}</td><td style="color:{color}">{c:+.2%}</td></tr>')
+        analog_rows=[]
+        for _,row in forecast.iterrows():
+            cells=[]
+            for key in ("P10 price","Median price","P90 price","Rise >5%","Fall >5%","Range"):
+                value=row.get(key)
+                if int(row["Samples"])<10 or pd.isna(value):
+                    cells.append('<td class="muted">—</td>')
+                else:
+                    color={"Rise >5%":"#2dd4bf","Fall >5%":"#f87171","Range":"#fbbf24"}.get(key,"#e2e8f0")
+                    formatted=f"${value:,.2f}" if "price" in key else f"{value:.2%}"
+                    cells.append(f'<td style="color:{color}">{formatted}</td>')
+            analog_rows.append(f'<tr><td>{int(row["Days"])}</td><td>{int(row["Samples"])}</td>'+''.join(cells)+'</tr>')
+        components.html("""<style>body{margin:0;background:#0b1220;color:#e2e8f0;font:14px system-ui}details{padding:16px;border:1px solid #475569;border-radius:14px;background:#172235}summary{cursor:pointer;color:#a78bfa;font-weight:600}h4{margin:18px 0 8px}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:10px;text-align:right;white-space:nowrap;border-bottom:1px solid #334155}th{background:#23324a;color:#cbd5e1;font-size:12px}th:first-child,td:first-child{text-align:left}tr:hover td{background:#26364b}.muted,small{color:#94a3b8}</style><details><summary>Detailed scenario &amp; historical analog data</summary><h4>Conditional stress scenarios</h4><div class="scroll"><table><thead><tr><th>Peak drawdown</th><th>Scenario price</th><th>Change from latest</th></tr></thead><tbody>"""+''.join(stress_rows)+'</tbody></table></div><h4>Historical analog outcomes</h4><div class="scroll"><table><thead><tr><th>Days</th><th>Samples</th><th>P10</th><th>Median</th><th>P90</th><th>Rise &gt;5%</th><th>Fall &gt;5%</th><th>Range</th></tr></thead><tbody>'+''.join(analog_rows)+'</tbody></table></div><p><small>— Insufficient evidence: fewer than ten historical matches or unavailable data. Historical frequencies are not calibrated probabilities.</small></p></details><script>const d=document.querySelector("details");function resize(){parent.postMessage({isStreamlitMessage:true,type:"streamlit:setFrameHeight",height:document.documentElement.scrollHeight+4},"*")}d.addEventListener("toggle",resize);resize();</script>',height=70,scrolling=True)
         st.markdown("[Wells Fargo cycle research](https://www.wellsfargoadvisors.com/research-analysis/reports/digital-assets/bitcoin-halving-cycle.htm) · [Glassnode halving comparison](https://studio.glassnode.com/charts/197cb424-ca19-4fc4-65d7-e4eec0ef7665) · [Galaxy cycle research](https://www.galaxy.com/insights/research/bitcoin-four-year-cycle-where-is-the-bottom)")
     elif section=="Entry & exit":
         st.write("Macro timing alone does not confirm a reversal.")
