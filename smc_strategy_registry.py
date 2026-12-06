@@ -25,4 +25,6 @@ def strategy_id(name):
 from adaptive_smc_rsi import VARIANTS
 
 def configuration_ids():
-    return {sid if v=="Baseline" else sid+":"+v for sid,(_,status) in STRATEGIES.items() if status=="implemented" for v in ("Baseline",*VARIANTS)}
+    fixed = {sid if v=="Baseline" else sid+":"+v for sid,(_,status) in STRATEGIES.items() if status=="implemented" for v in ("Baseline",*VARIANTS)}
+
+    return fixed | {x+":LIQ" for x in fixed if ":" in x}
