@@ -54,45 +54,36 @@ def extreme_history(x,d):
         return f'<article style="--accent:{accent}"><header><b>{escape(row["Sentiment"])}</b><small>{escape(row["Status"])}</small></header><div class="episode-main"><strong>{row["Extreme score"]}/100</strong><span>{row["Days"]} observed days</span></div><small>{row["Start"]} — {row["Last reading"]} · Extreme: {row["Extreme date"]}</small><div class="episode-prices"><span>BTC at start: {usd(row["BTC at start"])}</span><span>BTC at extreme: {usd(row["BTC at extreme"])}</span></div><div class="episode-returns">{"".join(ret(h) for h in (7,30,90,180))}</div></article>'
     latest_cards=pd.concat([view[view.Sentiment.eq(k)].head(1) for k in ("Extreme Fear","Extreme Greed")])
     st.html("""<style>.cherry-episodes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-family:system-ui,sans-serif}.cherry-episodes article{background:#172235;border:1px solid var(--accent);border-radius:12px;padding:12px;min-width:0;color:#e2e8f0}.cherry-episodes header,.episode-main,.episode-prices{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.cherry-episodes header b{color:var(--accent);font-size:15px}.cherry-episodes small{font-size:12px;color:#cbd5e1}.episode-main strong{font-size:28px;color:var(--accent)}.episode-main span,.episode-prices{font-size:13px}.episode-prices{margin:8px 0}.episode-returns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border-top:1px solid #334155;padding-top:8px}.episode-returns strong,.episode-returns small{display:block;overflow-wrap:anywhere}.episode-returns strong{font-size:14px}@media(max-width:800px){.cherry-episodes{grid-template-columns:1fr}.episode-returns{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><div class="cherry-episodes">"""+ "".join(episode_card(row) for _,row in latest_cards.iterrows())+"</div>")
-    with st.expander("All historical episodes"):
-        pages=max(1,(len(view)+11)//12)
-        page=st.number_input("Page",min_value=1,max_value=pages,value=1,step=1,key="btc_episode_page_"+choice)
-        subset=view.iloc[(page-1)*12:page*12]
-        st.caption(f"{len(view)} episodes · Page {page} of {pages}")
-        fig=go.Figure()
-        for kind,color in (("Extreme Fear","#f87171"),("Extreme Greed","#2dd4bf")):
-            g=subset[subset["Sentiment"]==kind]
-            fig.add_bar(name=kind,x=g["Start"].astype(str),y=g["Days"],marker_color=color,customdata=g[["Extreme score","Last reading","BTC at start","BTC at extreme","Status"]].astype(str).values,hovertemplate="%{x}<br>Duration: %{y} days<br>Extreme score: %{customdata[0]}<br>Last reading: %{customdata[1]}<br>BTC at start: %{customdata[2]}<br>BTC at extreme: %{customdata[3]}<br>%{customdata[4]}<extra>%{fullData.name}</extra>")
-        fig.update_xaxes(type="category",categoryorder="array",categoryarray=subset["Start"].astype(str).tolist())
-        fig.update_yaxes(title="Days")
-        _dark_chart(fig,300,dict(l=45,r=15,t=25,b=55))
-        h=st.segmented_control("Episode return horizon",[7,30,90,180],default=7,format_func=lambda n:f"{n}D",key="episode_return_horizon") or 7
-        fig=go.Figure()
-        for kind,color in (("Extreme Fear","#f87171"),("Extreme Greed","#2dd4bf")):
-            g=subset[subset["Sentiment"]==kind]
-            fig.add_bar(name=kind,x=g["Start"].astype(str),y=g[f"{h}D return %"],marker_color=color,hovertemplate="%{x}<br>Return: %{y:+.2f}%<extra>%{fullData.name}</extra>")
-        fig.update_xaxes(type="category",categoryorder="array",categoryarray=subset["Start"].astype(str).tolist())
-        fig.update_yaxes(title="Return (%)",zeroline=True)
-        _dark_chart(fig,280,dict(l=50,r=15,t=25,b=55))
-        st.caption("Missing or immature returns are omitted. Full episode records remain in the CSV download.")
-    summary=[]
-    for kind,g in table.groupby("Sentiment"):
-        for h in (7,30,90,180):
-            v=g[f"{h}D return %"].dropna()
-            summary.append({"Sentiment":kind,"Horizon days":h,"Completed observations":len(v),"Median return %":v.median() if len(v) else None,"Positive returns %":100*(v>0).mean() if len(v) else None})
-    with st.expander("Compare historical reactions"):
-        stats=pd.DataFrame(summary)
-        for col,title in zip(st.columns(2),("Median return %","Positive returns %")):
+    h=st.segmented_control("Return horizon",[7,30,90,180],default=30,format_func=lambda n:f"{n}D",key="episode_return_horizon") or 30
+    with st.expander("Compare historical reactions",expanded=True):
+        for col,metric in zip(st.columns(2),("Median return","Positive returns")):
             with col:
-                st.markdown("**"+title+"**")
                 fig=go.Figure()
                 for kind,color in (("Extreme Fear","#f87171"),("Extreme Greed","#2dd4bf")):
-                    g=stats[stats["Sentiment"]==kind]
-                    fig.add_bar(name=kind,x=g["Horizon days"].astype(str)+"D",y=g[title],marker_color=color,customdata=g["Completed observations"],hovertemplate="%{x}<br>%{y:.2f}%<br>Observations: %{customdata}<extra>%{fullData.name}</extra>")
-                fig.update_layout(barmode="group",legend=dict(orientation="h",y=1.12))
-                fig.update_yaxes(ticksuffix="%",range=[0,100] if title=="Positive returns %" else None,zeroline=True)
-                _dark_chart(fig,300,dict(l=50,r=12,t=45,b=35))
-        st.caption("Descriptive frequencies only; event return windows can overlap. Small samples and market regimes limit inference.")
+                    v=table.loc[table["Sentiment"]==kind,f"{h}D return %"].dropna()
+                    value=(v.median() if metric=="Median return" else 100*(v>0).mean()) if len(v) else None
+                    fig.add_bar(x=[kind],y=[value],marker_color=color,text=[f"{value:.1f}%" if value is not None else ""],textposition="auto",customdata=[len(v)],hovertemplate="%{x}<br>%{y:.2f}%<br>Observations: %{customdata}<extra></extra>",showlegend=False)
+                    if value is None: fig.add_annotation(x=kind,y=0,text="No data",showarrow=False,yshift=12)
+                fig.update_layout(title=dict(text=f"{h}D {metric}",font=dict(size=14)),bargap=.45)
+                fig.update_yaxes(ticksuffix="%",range=[0,100] if metric=="Positive returns" else None,zeroline=True)
+                _dark_chart(fig,185,dict(l=42,r=10,t=32,b=30))
+        st.caption("Historical frequencies only; return windows can overlap.")
+    with st.expander("All historical episodes"):
+        pages=max(1,(len(view)+7)//8)
+        page=st.number_input("Page",min_value=1,max_value=pages,value=1,step=1,key="btc_episode_page_"+choice)
+        subset=view.iloc[(page-1)*8:page*8]
+        st.caption(f"{len(view)} episodes · Page {page} of {pages}")
+        for col,(kind,color) in zip(st.columns(2),(("Extreme Fear","#f87171"),("Extreme Greed","#2dd4bf"))):
+            with col:
+                g=subset[subset["Sentiment"]==kind]
+                fig=go.Figure()
+                fig.add_bar(x=g["Start"].astype(str),y=g[f"{h}D return %"],marker_color=color,customdata=g[["Days","Extreme score","Last reading","BTC at start","BTC at extreme","Status"]].astype(str).values,hovertemplate="%{x}<br>Return: %{y:+.2f}%<br>Duration: %{customdata[0]} days<br>Extreme score: %{customdata[1]}<br>Last reading: %{customdata[2]}<br>BTC at start: %{customdata[3]}<br>BTC at extreme: %{customdata[4]}<br>%{customdata[5]}<extra></extra>")
+                fig.update_layout(title=dict(text=f"{kind} · {h}D returns",font=dict(size=14)))
+                fig.update_xaxes(type="category")
+                fig.update_yaxes(ticksuffix="%",zeroline=True)
+                if g.empty or not g[f"{h}D return %"].notna().any(): fig.add_annotation(x=.5,y=.5,xref="paper",yref="paper",text="No completed returns on this page",showarrow=False)
+                _dark_chart(fig,205,dict(l=42,r=10,t=32,b=42))
+        st.caption("Missing returns are omitted; duration and episode details are in hover and CSV.")
     st.download_button("Download sentiment events",table.to_csv(index=False),"btc_sentiment_events.csv","text/csv",key="btc_extreme_csv")
 
 def render(d,f,s):
