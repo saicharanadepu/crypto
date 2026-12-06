@@ -56,12 +56,12 @@ def aggregate_closed(d,base,step,now):
 
 MODELS=tuple(name for name,status in STRATEGIES.values() if status=='implemented')
 
-def detect(d,side,model='Strict'):
+def detect(d,side,model='Strict',htf=None,peer=None):
     if model not in MODELS: raise ValueError('Unknown entry model')
     sid=strategy_id(model)
     if sid.startswith("DOW"):
         from dow_theory import detect_dow
-        return detect_dow(d,side,sid,model)
+        return detect_dow(d,side,sid,model,htf,peer)
     if int(sid[3:])>=8: return advanced(d,side,sid,model)
     # Transform bearish prices so the same causal rules apply in both directions.
     q=d.copy()
@@ -342,8 +342,15 @@ def render(daily, current_price=None, asset="BTC"):
         rows=[]
         confirmed=[]
         groups={}
+        higher=sorted((s,k) for k,s in steps.items() if s>steps[selected] and k in liquidity_contexts)
+        htf=liquidity_contexts[higher[0][1]] if higher else None
+        peer=None
+        try:
+            peer=candles(steps[selected],"ETH" if asset=="BTC" else "BTC")
+            peer=peer[peer.timestamp<=frames[selected].timestamp.iloc[-1]]
+        except Exception: pass
         for side in (1,-1):
-            candidates=[detect(frames[selected],side,model) for model in MODELS]
+            candidates=[detect(frames[selected],side,model,htf,peer) for model in MODELS]
             groups["Long" if side==1 else "Short"]=candidates
             confirmed.extend(c for c in candidates if "Reference entry" in c)
         # Shared helpers are defined in this module to avoid deployment import races.
