@@ -78,7 +78,7 @@ def live_dominance():
         return {"status":"unavailable","error":str(exc)}
 
 @st.fragment(run_every="60s")
-def render():
+def render(daily=None):
     st.markdown("""<style>
     @keyframes cherry-flow {from{background-position:0% 50%}to{background-position:200% 50%}}
     .cherry-flow{height:4px;border-radius:8px;background:linear-gradient(90deg,#60A5FA,#B5BDF9,#34d399,#60A5FA);background-size:200% 100%;animation:cherry-flow 3s linear infinite}
@@ -152,6 +152,9 @@ def render():
         else:
             decision_markup='<style>main{padding:16px;color:#F8FAFC}</style><main>Technical scenario unavailable.</main>'
         _paired_panels(market_markup,decision_markup)
+        if daily is not None:
+            from btc_reversal import render as render_reversal
+            render_reversal(daily)
         _flow_panel(health_markup)
         st.markdown("""<style>[data-testid="stExpander"] details > summary{background:linear-gradient(135deg,#081b2b,#0b293d)!important;color:#F8FAFC!important}[data-testid="stExpander"] details > summary p{color:#F8FAFC!important;font-weight:600}</style>""",unsafe_allow_html=True)
         with st.expander("Detailed source evidence"):
