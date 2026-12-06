@@ -2,6 +2,7 @@
 import pandas as pd
 import requests
 import time
+import math
 from html import escape
 import streamlit as st
 
@@ -132,13 +133,29 @@ def render_signal_cards(rows, selected, readiness, current_price=None, asset="BT
         levels="".join(f'<div><small>{label}</small><b style="color:{color}">{format(plan[key],",.2f") if plan else "Pending"}</b></div>' for label,key,color in (("Entry · USD","Reference entry","#67e8f9"),("SL · USD","Stop","#fb7185"),("TP1 · USD","TP1","#34d399"),("TP2 · USD","TP2","#34d399"),("TP3 · USD","TP3","#34d399")))
         summaries.append(f'<div class="v8-summary"><b style="color:{accent}">{name}</b><div class="v8-trade">{levels}</div></div>')
     summary_html="".join(summaries) or '<small>No confirmed entry · monitoring structure</small>'
-    header=f'<div class="v8-shared"><div class="v8-summary-grid">{summary_html}</div></div>'
+    header=f'<div class="v8-shared" style="display:flex;align-items:center;flex-wrap:wrap;gap:16px"><div><small>{escape(asset)}/USD · Current price</small><strong>{current_text}</strong></div><div style="flex:1;min-width:180px" class="v8-summary-grid">{summary_html}</div></div>'
     st.html(css+'<section class="v8-unified">'+header+'<div class="v8-signals">'+''.join(cards)+'</div></section>')
     with st.expander("Signal methodology and data source"):
         st.caption(f"Bitstamp {asset}USD spot reference. Causal closed-candle structure proxies, not validated SMC or executable futures quotes.")
         st.caption("Animation is decorative; progress reflects detected stages, not probability or live tick activity.")
 
+@st.cache_data(ttl=15,show_spinner=False)
+def spot_quote(asset):
+    if asset not in ("BTC","ETH","SOL","ZEC"): return None
+    try:
+        response=requests.get(f"https://www.bitstamp.net/api/v2/ticker/{asset.lower()}usd/",timeout=5)
+        response.raise_for_status()
+        data=response.json()
+        price=float(data["last"])
+        if math.isfinite(price) and price>0 and -60<=time.time()-float(data["timestamp"])<=120:
+            return price
+    except (requests.RequestException,ValueError,KeyError,TypeError):
+        pass
+    return None
+
 def render(daily, current_price=None, asset="BTC"):
+    if current_price is None:
+        current_price=spot_quote(asset)
     with st.container(border=True,key=f"reversal_unified_frame_{asset}"):
         title_col, selector_col = st.columns([2,3],vertical_alignment="center")
         title_col.markdown(f"**{asset} Reversal & Entry Intelligence**")
