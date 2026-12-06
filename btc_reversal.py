@@ -309,9 +309,7 @@ def render(daily, current_price=None, asset="BTC"):
             for i in positions:
                 y=float(levels.iloc[i])
                 x=dates.iloc[i]
-                fig.add_shape(type="line",x0=dates.iloc[max(0,i-8)],x1=x,y0=y,y1=y,line=dict(color=color,width=1.5,dash="dot"))
-                fig.add_trace(go.Scatter(x=[x],y=[float(wicks.iloc[i])],mode="markers",marker=dict(color=color,size=8,symbol="diamond"),hovertemplate=f"{label} · swept {y:,.2f}<extra></extra>",showlegend=False))
-                fig.add_annotation(x=x,y=float(wicks.iloc[i]),text=f"{label} {y:,.2f}",showarrow=False,yshift=12 if label.startswith("BSL") else -12,font=dict(color=color,size=10))
+                fig.add_trace(go.Scatter(x=[x],y=[float(wicks.iloc[i])],mode="markers",marker=dict(color=color,size=12,symbol="circle",opacity=.85,line=dict(color="#0c1726",width=1.5)),hovertemplate=f"{label}<br>Swept level: {y:,.2f}<br>Wick: {float(wicks.iloc[i]):,.2f}<extra></extra>",showlegend=False))
         for direction,candidates in groups.items():
             color="#34d399" if direction=="Long" else "#fb7185"
             for row in candidates[:1]:
