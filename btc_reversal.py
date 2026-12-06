@@ -82,7 +82,8 @@ def render(daily):
         frames={name:candles(step) for name,step in [("4H",14400),("1H",3600),("15M",900)]}
     except Exception as e:
         st.warning("Intraday data unavailable: "+str(e)); return
-    st.metric("Latest closed 15M BTCUSD",f"${frames[\"15M\"].close.iloc[-1]:,.2f}")
+    latest_price = float(frames["15M"].close.iloc[-1])
+    st.metric("Latest closed 15M BTCUSD", f"${latest_price:,.2f}")
     rows=[]
     for side in (1,-1):
         results={name:detect(frame,side) for name,frame in frames.items()}
