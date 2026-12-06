@@ -270,10 +270,14 @@ def paper_pnl_meter(trade, quote, direction, asset="BTC"):
         delta = sign*(price-entry)
         ratio = delta/(reward if delta >= 0 else risk)
         pos = 50+50*max(-1,min(1,ratio))
+        # Intensify only the active side as price approaches its target (profit) or stop (loss).
+        proximity = max(0.0, min(1.0, ratio if delta >= 0 else -ratio))
+        heat = 0.82 + 0.78*proximity
+        glow = 2.0 + 7.0*proximity
         color = "#34d399" if delta > 0 else "#fb7185" if delta < 0 else "#a6bacc"
         quantity = {"BTC":0.1,"ETH":10,"SOL":10,"ZEC":10}.get(asset)
         usd = f'{chr(36)}{delta*quantity:+,.2f}' if quantity is not None else "USD n/a"
-        return f'<div style="--pnl:{color}"><div class="pnl-row"><span>Gross P&amp;L · {usd}</span><b style="color:{color}">{100*delta/entry:+.2f}%</b><span>{delta/risk:+.2f}R</span></div><div class="pnl-track"><i class="pnl-fill" style="left:{min(50,pos):.2f}%;width:{abs(pos-50):.2f}%"></i><i class="pnl-dot" style="left:{pos:.2f}%"></i></div><div class="pnl-labels"><span>SL</span><span>ENTRY</span><span>TP</span></div></div>'
+        return f'<div style="--pnl:{color};--pnl-heat:{heat:.2f};--pnl-glow:{glow:.1f}px"><div class="pnl-row"><span>Gross P&amp;L · {usd}</span><b style="color:{color}">{100*delta/entry:+.2f}%</b><span>{delta/risk:+.2f}R</span></div><div class="pnl-track"><i class="pnl-fill" style="left:{min(50,pos):.2f}%;width:{abs(pos-50):.2f}%"></i><i class="pnl-dot" style="left:{pos:.2f}%"></i></div><div class="pnl-labels"><span>SL</span><span>ENTRY</span><span>TP</span></div></div>'
     except (TypeError, ValueError, KeyError, OverflowError):
         return '<small>Live P&amp;L unavailable</small>'
 
@@ -381,7 +385,7 @@ def render(daily, current_price=None, asset="BTC"):
             @keyframes auto-flow{to{background-position:34px 0}}
             .auto-trade{border:1px solid #294456;border-radius:8px;padding:12px;margin:10px 0}.auto-trade small{display:block}.auto-levels{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}.auto-levels b{color:var(--accent)}
             .auto-trade-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-bottom:5px}.auto-trade-head>b{font-size:14px;font-weight:650;min-width:0;overflow-wrap:anywhere;color:#f1f5f9}.history-strip{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.history-strip span{display:flex;align-items:center;gap:5px;white-space:nowrap;border:1px solid #385366;border-radius:5px;background:#142b3b;padding:3px 6px;font-size:11px;line-height:1.35;color:#c4d4df}.history-strip b{color:#f1f5f9;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
-            .pnl-row{display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-top:7px;color:#a6bacc}.pnl-track{height:4px;position:relative;background:linear-gradient(90deg,#ff3030 50%,#00df45 50%);border-radius:4px;margin:5px 0}.pnl-track:after{content:"";position:absolute;left:50%;height:8px;top:-2px;border-left:1px solid #a6bacc}.pnl-fill{position:absolute;height:4px;border-radius:4px;background:repeating-linear-gradient(120deg,var(--pnl) 0 6px,#ffffff55 6px 9px);background-size:18px 100%;animation:auto-flow 1.5s linear infinite}.pnl-dot{position:absolute;top:-2px;width:8px;height:8px;border-radius:50%;transform:translateX(-50%);background:var(--pnl);box-shadow:0 0 5px var(--pnl)}.pnl-labels{display:flex;justify-content:space-between;font-size:9px;color:#a6bacc}@media(prefers-reduced-motion:reduce){.pnl-fill{animation:none}}
+            .pnl-row{display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-top:7px;color:#a6bacc}.pnl-track{height:4px;position:relative;background:linear-gradient(90deg,#70434b 50%,#376b4d 50%);border-radius:4px;margin:5px 0}.pnl-track:after{content:"";position:absolute;left:50%;height:8px;top:-2px;border-left:1px solid #a6bacc}.pnl-fill{position:absolute;height:4px;border-radius:4px;background:repeating-linear-gradient(120deg,var(--pnl) 0 6px,#ffffff55 6px 9px);background-size:18px 100%;filter:brightness(var(--pnl-heat,1));animation:auto-flow 1.5s linear infinite}.pnl-dot{position:absolute;top:-2px;width:8px;height:8px;border-radius:50%;transform:translateX(-50%);background:var(--pnl);filter:brightness(var(--pnl-heat,1));box-shadow:0 0 var(--pnl-glow,5px) var(--pnl)}.pnl-labels{display:flex;justify-content:space-between;font-size:9px;color:#a6bacc}@media(prefers-reduced-motion:reduce){.pnl-fill{animation:none}}
             .auto-panel details{margin-top:8px}.auto-detail{padding:4px 0;border-bottom:1px solid #294456}.auto-panel p{margin:8px 0;color:#a6bacc}
             @media(max-width:650px){.auto-grid{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.auto-pulse,.auto-track i{animation:none}}
             </style><div class="auto-grid">"""+''.join(panels)+"</div>")
