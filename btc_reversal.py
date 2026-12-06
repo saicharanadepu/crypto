@@ -251,6 +251,25 @@ def render(daily, current_price=None, asset="BTC"):
 })();
 </script>""",height=0)
 
+        from pathlib import Path
+        st.markdown("**Active paper positions · "+selected+"**")
+        try:
+            store=Path(__file__).resolve().parent/"data"/f"{asset.lower()}_setup_outcomes.json"
+            records=json.loads(store.read_text())
+            active=[x for x in records if x.get("timeframe")==selected and x.get("mode")=="Forward paper" and x.get("filled") is True and x.get("status")=="PENDING"]
+            if active:
+                for x in active:
+                    with st.container(border=True):
+                        st.markdown("**"+str(x["strategy"])+" · "+str(x["side"]).upper()+" · OPEN**")
+                        cols=st.columns(3)
+                        for col,label,key in zip(cols,("Executed entry","Stop-loss","Target"),("entry","stop","tp2_price")):
+                            col.metric(label,f"{float(x[key]):,.2f}")
+                        st.caption("Filled UTC: "+str(pd.to_datetime(x.get("filled_at"),unit="s",utc=True))+" · "+str(x.get("htf_alignment","Not classified"))+" · Version "+str(x.get("version","Unknown")))
+            else:
+                st.caption("No open paper positions in the stored snapshot.")
+            st.caption("Stored paper positions remain visible independently of new reference signals. Snapshot updates depend on collector and deployment freshness.")
+        except Exception as exc:
+            st.warning("Paper position snapshot unavailable: "+type(exc).__name__)
         try:
             frames={selected:candles({"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"1M":60}[selected],asset)}
         except Exception as e:
