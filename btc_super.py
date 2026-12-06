@@ -82,10 +82,7 @@ def render_super(d,cycle_table=None):
     view=st.segmented_control('Bitcoin workspace',['Overview','Market & sentiment','Cycle outlook','Strategy lab'],default='Overview',key='btc_workspace_view',label_visibility='collapsed') or 'Overview'
     if view=='Overview':
         from btc_live_view import render as render_live
-        render_live()
-        st.divider()
-        from btc_reversal import render as render_reversal
-        render_reversal(d)
+        render_live(d)
         return
     import plotly.graph_objects as go
     from btc_dashboard import render as render_dashboard
