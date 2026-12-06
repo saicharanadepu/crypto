@@ -64,6 +64,12 @@ for col, (destination, glyph, label) in zip(st.columns(6), [('Overview','▦','M
     col.button(f'{glyph}   {label}',key='nav_'+destination,use_container_width=True,type='primary' if st.session_state['main_navigation']==destination or (destination=='BTC Intelligence' and st.session_state['main_navigation'] in ('ETH Intelligence','SOL Intelligence','ZEC Intelligence','XAU Intelligence')) else 'secondary',on_click=navigate,args=(destination,))
 asset_pages={"BTC Intelligence":"BTC","ETH Intelligence":"ETH","SOL Intelligence":"SOL","ZEC Intelligence":"ZEC","XAU Intelligence":"XAU"}
 active_page=st.session_state.get("main_navigation")
+if active_page == 'Altcoin Rotation':
+    view = st.segmented_control('Altcoin workspace', ['Rotation','Altcoin Asset Intelligence'], default='Rotation', key='altcoin_workspace')
+    if view == 'Altcoin Asset Intelligence':
+        from altcoin_asset_intelligence import render
+        render()
+        st.stop()
 if active_page in asset_pages:
     assets=list(asset_pages.values())
     if "asset_workspace_selection" not in st.session_state:

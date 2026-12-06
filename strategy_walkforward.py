@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 from btc_strategy_lab import analyze, NAMES
 
-def replay(d, fee=.001, slip=.0005, warmup=500):
+def replay(d, fee=.001, slip=.0005, warmup=500, long_only=False):
     d=d.sort_values("timestamp").reset_index(drop=True)
     if len(d)<warmup+100 or d.timestamp.duplicated().any():
         raise ValueError("Insufficient or duplicate historical candles")
@@ -33,6 +33,7 @@ def replay(d, fee=.001, slip=.0005, warmup=500):
             signals=engine(d.iloc[max(0,i-warmup):i].copy())
             for n,r in signals.items():
                 if n in positions or not r.get("side") or equity[n]<=0: continue
+                if long_only and r["side"] != 1: continue
                 side=r["side"]; stop=r.get("stop",np.nan); target=r.get("target",np.nan)
                 entry=bar.open*(1+side*slip)
                 risk=side*(entry-stop); reward=side*(target-entry)
