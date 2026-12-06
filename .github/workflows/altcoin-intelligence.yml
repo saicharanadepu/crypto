@@ -1,0 +1,48 @@
+name: Altcoin Asset Intelligence
+on:
+  schedule:
+    - cron: '13 * * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/altcoin-intelligence.yml'
+      - 'altcoin_research_worker.py'
+      - 'altcoin_paper.py'
+permissions:
+  contents: write
+concurrency:
+  group: altcoin-intelligence
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt numpy
+      - run: python -m py_compile altcoin_asset_intelligence.py altcoin_paper.py altcoin_research_worker.py
+      - run: python altcoin_research_worker.py
+      - name: Persist research snapshot
+        run: |
+          git config user.name 'altcoin-research'
+          git config user.email 'altcoin-research@users.noreply.github.com'
+          git add data/altcoin_intelligence.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record altcoin research snapshot'
+            git pull --rebase
+            git push
+          fi
+      - name: Validate research coverage
+        run: |
+          python - <<'PY'
+          import json
+          from altcoin_asset_intelligence import universe
+          state=json.load(open('data/altcoin_intelligence.json'))
+          assets=state['assets']
+          covered=sum(bool(assets.get(s,{}).get('strategies')) for s in universe())
+          print(f'Researched {covered}/{len(universe())} pairs')
+          assert covered>0, 'No verified market data available'
+          PY
