@@ -27,7 +27,7 @@ st.markdown("""<style>
 .stApp,[data-testid="stHeader"]{background:#0B1120;color:#F8FAFC;font-family:"Segoe UI",Arial,sans-serif}
 .stApp button,.stApp input,.stApp textarea,.stApp select{font-family:"Segoe UI",Arial,sans-serif}
 [data-testid="stSidebar"]{background:#101827;border-right:1px solid #334155}
-[data-testid="stMainBlockContainer"]{max-width:1680px;width:100%;padding:2rem clamp(12px,1.5vw,24px) 1rem}
+[data-testid="stMainBlockContainer"]{max-width:1680px;width:100%;padding:3.75rem clamp(12px,1.5vw,24px) 1rem}
 [data-testid="stVerticalBlock"],[data-testid="stHorizontalBlock"]{gap:10px}
 h1,h2,h3,.section-heading{color:#F8FAFC;font-weight:700;letter-spacing:0}
 [data-testid="stMarkdownContainer"] p,[data-testid="stWidgetLabel"] p{font-size:15px;line-height:1.45;color:#F8FAFC}
@@ -224,7 +224,7 @@ if section=="BTC Intelligence":
     [data-testid="stSidebar"] hr{border-color:#334155!important}
     [data-testid="stSidebar"] [data-testid="stVerticalBlock"]{gap:.65rem}
     [data-testid="stSidebar"] [class*="brand"]{color:#F8FAFC!important}
-    [data-testid="stMainBlockContainer"]{padding:2rem clamp(12px,1.5vw,24px) 1rem!important;max-width:1680px!important;width:100%!important;margin-inline:auto!important;box-sizing:border-box}
+    [data-testid="stMainBlockContainer"]{padding:3.75rem clamp(12px,1.5vw,24px) 1rem!important;max-width:1680px!important;width:100%!important;margin-inline:auto!important;box-sizing:border-box}
     [data-testid="stMain"] [data-testid="stVerticalBlock"]{gap:10px}
     [data-testid="stMain"] [data-testid="stHorizontalBlock"]{gap:10px}
     [data-testid="stMain"] [data-testid="stColumn"]{min-width:0}
