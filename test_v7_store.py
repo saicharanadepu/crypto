@@ -45,6 +45,31 @@ class EvidenceTests(unittest.TestCase):
         store.record("rate","FRED",100,5,"percent",110)
         self.assertEqual(store.latest("rate","FRED",100,110)["status"],"conflicting")
 
+    def test_attempt_history(self):
+        import sqlite3
+        self.store.record("rate","FRED",100,4,"percent",110)
+        self.store.failure("rate","FRED","offline",110)
+        self.assertEqual(self.store.latest("rate","FRED",100,110)["status"],"unavailable")
+        self.store.record("rate","FRED",100,4,"percent",110)
+        self.assertEqual(self.store.latest("rate","FRED",100,110)["status"],"ok")
+        history = EvidenceStore(self.path).history("rate","FRED",110)
+        self.assertEqual([r["status"] for r in history],["ok","unavailable","ok"])
+        self.assertEqual(self.store.history("rate","FRED",109),[])
+        with self.store.connect() as db:
+            for sql in ("DELETE FROM attempts","UPDATE attempts SET detail='changed'"):
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute(sql)
+
+    def test_attempt_migration(self):
+        import sqlite3
+        path = Path(self.tmp.name)/"attempt_legacy.db"
+        with sqlite3.connect(path) as db:
+            db.execute("CREATE TABLE attempts (series TEXT NOT NULL, source TEXT NOT NULL, received INTEGER NOT NULL, status TEXT NOT NULL, detail TEXT NOT NULL, PRIMARY KEY(series,source,received))")
+            db.execute("INSERT INTO attempts VALUES (?,?,?,?,?)",("rate","FRED",110,"unavailable","offline"))
+        store = EvidenceStore(path)
+        store.record("rate","FRED",100,4,"percent",110)
+        self.assertEqual([r["status"] for r in store.history("rate","FRED",110)],["unavailable","ok"])
+
     def test_invalid(self):
         for value in (float("nan"),float("inf"),True,"4"):
             with self.assertRaises(ValueError):
