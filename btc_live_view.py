@@ -31,7 +31,7 @@ def visual_widgets(w):
         tile("OPEN INTEREST",fmt(x.get("open_interest_contracts"),",.0f"),"#B5BDF9","Contracts")]
     funding=x.get("funding_rate")
     pc,dc=d.get("price_change_24h"),d.get("dominance_change_24h_pp")
-    rotation,rotation_color="? 24h changes unavailable","#94a3b8"
+    rotation,rotation_color="● BTC holds majority market share; rotation unconfirmed","#94a3b8"
     if all(isinstance(v,(int,float)) and math.isfinite(v) for v in (pc,dc)):
         if abs(pc)<.1 or abs(dc)<.05: rotation,rotation_color="● Mixed / flat","#facc15"
         elif pc>0 and dc>0: rotation,rotation_color="▲ BTC-led rally","#4ade80"
@@ -39,7 +39,7 @@ def visual_widgets(w):
         elif pc<0 and dc>0: rotation,rotation_color="▼ Altcoins underperforming","#fb7185"
         else: rotation,rotation_color="▼ BTC underperforming","#fb7185"
         rotation+=f" · BTC {pc:+.2f}% / D {dc:+.2f}pp (24h)"
-    items=[("Bitcoin","? Price trend required","#94a3b8"),("BTC dominance",rotation,rotation_color),("Fear & Greed","▼ Fearful sentiment" if isinstance(score,(int,float)) and score<45 else "▲ Optimistic sentiment" if isinstance(score,(int,float)) and score>=55 else "● Neutral / unavailable",sentiment_color),("Stablecoin supply","? Capital flows required","#94a3b8"),("Funding","● Near neutral" if isinstance(funding,(int,float)) and abs(funding)<.0001 else "↑ Longs pay shorts" if isinstance(funding,(int,float)) and funding>0 else "↓ Shorts pay longs" if isinstance(funding,(int,float)) else "? Unavailable","#facc15"),("Open interest","? Price and OI change required","#94a3b8")]
+    items=[("Bitcoin","● Price alone gives no directional signal","#94a3b8"),("BTC dominance",rotation,rotation_color),("Fear & Greed","▼ Selling pressure risk; possible accumulation, bottom unconfirmed" if isinstance(score,(int,float)) and score<45 else "▲ Risk appetite improving; watch overheating" if isinstance(score,(int,float)) and score>=55 else "● Neutral / unavailable",sentiment_color),("Stablecoin supply","● Potential buying power; deployment unconfirmed","#94a3b8"),("Funding","● Balanced funding; no strong squeeze signal" if isinstance(funding,(int,float)) and abs(funding)<.0001 else "↑ Longs pay shorts" if isinstance(funding,(int,float)) and funding>0 else "↓ Shorts pay longs" if isinstance(funding,(int,float)) else "? Unavailable","#facc15"),("Open interest","● Outstanding leverage; liquidation direction unconfirmed","#94a3b8")]
     cards=[card.replace("</div>", "</div>",1).replace("</span></div>",f'</span><div style="font-size:12px;font-weight:650;color:{color};line-height:1.2">{escape(reason)}</div></div>') for card,(_,reason,color) in zip(cards,items)]
     interpretation="".join(f'<div class="tile" style="--c:{color}"><small>{escape(name)}</small><span style="color:{color}">{escape(reason)}</span></div>' for name,reason,color in items)
     health=[]
