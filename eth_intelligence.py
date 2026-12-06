@@ -22,6 +22,10 @@ def candles(step):
 def render():
     st.subheader("Ξ Ethereum Intelligence")
     view=st.segmented_control("Ethereum workspace",["Overview","Market & sentiment","Cycle outlook","Strategy lab","Performance"],default="Overview",key="eth_workspace") or "Overview"
+    if view=="Performance":
+        from btc_performance import render as render_performance
+        render_performance(asset="ETH")
+        return
     if view!="Overview":
         st.info(view+" is awaiting Ethereum-specific implementation and validation. Bitcoin results are not reused.")
         return
