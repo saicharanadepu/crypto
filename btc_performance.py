@@ -123,20 +123,26 @@ def render(asset="BTC"):
         w=abs(v or 0)/scale*50; left=50-w if (v or 0)<0 else 50
         color="#34d399" if (v or 0)>=0 else "#fb7185"
         bars.append(f'<div class="pr-bar"><small>{tf} {side}</small><div class="pr-track"><i style="left:{left}%;width:{w}%;background:{color}"></i></div><small>{money(v) if v is not None else "—"}</small></div>')
-    st.markdown("#### Performance summary")
-    for col,(label,value,color) in zip(st.columns(4),metrics): col.metric(label,value)
+    st.html("""<style>
+.pr-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0 14px}.pr-kpi{background:linear-gradient(135deg,#142b3d,#0c1928);border:1px solid #294456;border-radius:12px;padding:16px;animation:pr-reveal .65s ease-out}.pr-kpi small{color:#a8b9cc;font-size:12px}.pr-kpi strong{display:block;font-size:clamp(22px,3vw,34px);margin-top:8px}.pr-track{position:relative;height:12px;background:#26394a;border-radius:5px}.pr-track i{position:absolute;height:100%;border-radius:5px;animation:pr-grow .8s ease-out;transform-origin:left}.pr-track:after{content:"";position:absolute;left:50%;height:100%;border-left:1px solid #94a3b8}.pr-bar{display:grid;grid-template-columns:75px 1fr 95px;align-items:center;gap:8px;margin:8px 0;color:#e2e8f0}.pr-bar small:last-child{text-align:right;font-variant-numeric:tabular-nums}.pr-panel{background:#102334;border:1px solid #294456;border-radius:12px;padding:14px;color:#e2e8f0}@keyframes pr-reveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}@keyframes pr-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}@media(max-width:700px){.pr-kpis{grid-template-columns:repeat(2,1fr)}}@media(prefers-reduced-motion:reduce){.pr-kpi,.pr-track i{animation:none}}
+</style>"""+'<div class="pr-kpis">'+''.join(f'<div class="pr-kpi"><small>{escape(k)}</small><strong style="color:{c}">{escape(v)}</strong></div>' for k,v,c in metrics)+'</div>')
     import altair as alt
-    chart_left,chart_right=st.columns([1,2])
+    chart_left,chart_right=st.columns([1,1])
     with chart_left:
         st.markdown("**Trade outcomes**")
-        outcome_data=pd.DataFrame([{"Outcome":"Open" if k=="Pending" else k,"Trades":total[k],"Color":c} for k,c in colors.items() if total[k]])
+        outcome_data=pd.DataFrame([{"Outcome":"Open" if k=="Pending" else k,"Trades":total[k],"Color":c,"Share":f"{100*total[k]/max(1,len(rows)):.1f}%"} for k,c in colors.items() if total[k]])
         if not outcome_data.empty:
-            chart=alt.Chart(outcome_data).mark_arc(innerRadius=48,outerRadius=76).encode(theta=alt.Theta("Trades:Q"),color=alt.Color("Outcome:N",scale=alt.Scale(domain=outcome_data["Outcome"].tolist(),range=outcome_data["Color"].tolist()),legend=alt.Legend(orient="bottom")),tooltip=["Outcome:N","Trades:Q"]).properties(height=210)
-            st.altair_chart(chart,use_container_width=True)
+            base=alt.Chart(outcome_data).encode(theta=alt.Theta("Trades:Q",stack=True),color=alt.Color("Outcome:N",scale=alt.Scale(domain=outcome_data["Outcome"].tolist(),range=outcome_data["Color"].tolist()),legend=None),tooltip=["Outcome:N","Trades:Q","Share:N"])
+            ring=base.mark_arc(innerRadius=58,outerRadius=100)
+            labels=base.mark_text(radius=80,color="#0b1726",fontSize=15,fontWeight="bold").encode(text="Trades:Q",color=alt.value("#0b1726"))
+            center=alt.Chart(pd.DataFrame({"Total":[len(rows)]})).mark_text(fontSize=32,fontWeight="bold",color="#e2e8f0").encode(text="Total:Q")
+            st.altair_chart((ring+labels+center).properties(height=225),use_container_width=True)
+            st.html('<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">'+''.join(f'<span style="color:{x.Color};font-size:13px">{escape(x.Outcome)} <b>{x.Trades}</b> ({x.Share})</span>' for x in outcome_data.itertuples())+'</div>')
         else: st.caption("No executed trades")
     with chart_right:
-        st.html("""<style>.pr-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.pr-tile,.pr-panel{background:#102334;border:1px solid #294456;border-radius:12px;padding:12px;color:#e2e8f0}.pr-tile{animation:pr-in .4s ease-out}.pr-tile small,.pr-panel small{color:#a8b9cc;font-size:11px}.pr-tile strong{display:block;font-size:25px;margin-top:5px}.pr-charts{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:8px}.pr-donut{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.pr-donut svg{width:140px}.pr-arc{animation:pr-in .65s ease-out}.pr-bar{display:grid;grid-template-columns:70px 1fr 80px;align-items:center;gap:6px;margin:6px 0}.pr-track{height:9px;background:#26394a;position:relative;border-radius:3px}.pr-track:after{content:"";position:absolute;left:50%;height:100%;border-left:1px solid #94a3b8}.pr-track i{position:absolute;height:100%;border-radius:3px;animation:pr-in .6s ease-out}@keyframes pr-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}@media(max-width:700px){.pr-grid{grid-template-columns:repeat(2,1fr)}.pr-charts{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.pr-tile,.pr-arc,.pr-track i{animation:none}}</style>"""+f'<div><section class="pr-panel"><small>REALIZED P&amp;L BY TIMEFRAME / DIRECTION</small>{"".join(bars)}</section></div>')
-    st.markdown("#### Outcome Intelligence")
+        st.markdown("**Directional realized P&L**")
+        st.html('<div class="pr-panel">'+''.join(bars)+'</div>')
+    st.markdown("#### Executed trades · click to filter")
     selected=st.session_state.get(prefix+"_card_result","All")
     for col,(label,key,result) in zip(st.columns(4),[("Total trades","Setups","All"),("Successful","Success","Success"),("Failed","Failure","Failure"),("Open trades","Pending","Pending")]):
         if col.button(f"{label} · {total[key]}",key=prefix+"_card_"+result,type="primary" if selected==result else "secondary",use_container_width=True):
