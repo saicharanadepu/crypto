@@ -91,18 +91,6 @@ def render(asset="BTC"):
         p2.metric(f"{timeframe} realized net P&L",f"${sum(realized):,.2f}" if realized else "—")
         p3.metric("Average net P&L",f"${sum(realized)/len(realized):,.2f}" if realized else "—")
         st.caption("Fixed total leveraged quantity per independent paper setup, applied retrospectively to existing records. Fees and slippage included via net R; funding, liquidation and shared capital limits not modeled.")
-    st.markdown("#### P&L by timeframe and direction")
-    pnl_table=[]
-    for tf in (FRAMES if timeframe=="ALL" else (timeframe,)):
-        for side in ("Long","Short"):
-            if direction!="ALL" and side!=("Long" if direction=="BUY" else "Short"): continue
-            g=[x for x in rows if x["timeframe"]==tf and x["side"]==side]
-            resolved=[x for x in g if isinstance(x.get("net_r"),(int,float)) and x["status"] in ("SL","TP2","TP3","EXPIRED")]
-            rs=[x["net_r"] for x in resolved]
-            usd=[x["Net P&L USD"] for x in resolved if x.get("Net P&L USD") is not None]
-            pnl_table.append({"Timeframe":tf,"Direction":"BUY" if side=="Long" else "SHORT","Executed":len(g),"Open":sum(x["status"]=="PENDING" for x in g),"Resolved":len(resolved),"Net R":round(sum(rs),3) if rs else None,"Average R":round(sum(rs)/len(rs),3) if rs else None,**({"Net P&L USD":round(sum(usd),2) if usd else None} if quantity is not None else {})})
-    st.dataframe(pd.DataFrame(pnl_table),hide_index=True,use_container_width=True)
-    st.caption("Realized results only; open trades do not contribute to P&L. USD sizing is defined for BTC, ETH, SOL and ZEC.")
     def pct(a,b): return f"{a/b:.1%}" if b else "—"
     def summarize(g):
         r=[x for x in g if x["filled"] and x["status"] in ("SL","TP2","TP3","EXPIRED")]
@@ -111,24 +99,6 @@ def render(asset="BTC"):
         decided=counts["Success"]+counts["Failure"]
         return {"Setups":len(g),**counts,"Success rate":pct(counts["Success"],decided),"Failure rate":pct(counts["Failure"],decided),"Resolved":n,"Entry %":pct(sum(bool(x["filled"]) for x in g),len(g)),**{k.upper()+" %":pct(sum(bool(x[k]) for x in r),n) for k in ("tp1","tp2","tp3","sl")},"Confidence":"Unrated" if n<30 else "Validation required"}
     total=summarize(rows)
-    pending=[x for x in rows if x["Trade result"]=="Pending"]
-    st.metric("Open paper trades",len(pending))
-    with st.expander("Open paper trades",expanded=True):
-        if pending:
-            st.dataframe(pd.DataFrame([{"Strategy":x["strategy"],"Timeframe":x["timeframe"],"Direction":x["side"],"Entry time":str(timestamp(x.get("filled_at"))),"Entry":x.get("entry"),"SL":x.get("stop"),"TP2":x.get("tp2_price")} for x in pending]),hide_index=True,use_container_width=True)
-        else: st.caption("No open executed paper trades match these filters.")
-    with st.expander("Strategy leaderboard",expanded=True):
-        ranking=[]
-        for tf,side,name in sorted({(x["timeframe"],x["side"],x["strategy"]) for x in rows}):
-            group=[x for x in rows if (x["timeframe"],x["side"],x["strategy"])==(tf,side,name)]
-            resolved=[x["net_r"] for x in group if isinstance(x.get("net_r"),(int,float))]
-            wins=sum(v for v in resolved if v>0); losses=-sum(v for v in resolved if v<0)
-            ranking.append({"Timeframe":tf,"Direction":"BUY" if side=="Long" else "SHORT","Strategy":name,**summarize(group),"Net R":round(sum(resolved),2) if resolved else None,"Expectancy R":round(sum(resolved)/len(resolved),3) if resolved else None,"Profit factor":round(wins/losses,2) if losses else None,"Net P&L USD":round(sum(x["Net P&L USD"] for x in group if x.get("Net P&L USD") is not None),2) if any(x.get("Net P&L USD") is not None for x in group) else None,"Rank eligible":len(resolved)>=30})
-        if ranking:
-            board=pd.DataFrame(ranking).sort_values(["Rank eligible","Expectancy R"],ascending=False,na_position="last")
-            st.dataframe(board,use_container_width=True,hide_index=True)
-            st.caption("Provisional ranking by net expectancy; minimum 30 cost-adjusted outcomes. Not out-of-sample validation.")
-        else: st.caption("Awaiting recorded outcomes; no winning strategy established.")
     st.markdown("#### Outcome Intelligence")
     selected=st.session_state.get(prefix+"_card_result","All")
     for col,(label,key,result) in zip(st.columns(4),[("Total trades","Setups","All"),("Successful","Success","Success"),("Failed","Failure","Failure"),("Open trades","Pending","Pending")]):
@@ -148,28 +118,28 @@ def render(asset="BTC"):
         st.download_button("Export selected trades",report_df.to_csv(index=False),f"{asset.lower()}_{selected.lower()}_trades.csv",key=prefix+"_card_export")
     else: st.caption("No executed trades match this selection.")
     st.caption("Success and failure rates exclude open, expired, ambiguous and data-gap trades.")
-    summary=pd.DataFrame([{"Timeframe":"ALL",**total}]+[{"Timeframe":tf,**summarize([x for x in rows if x["timeframe"]==tf])} for tf in FRAMES if timeframe=="ALL" or tf==timeframe])
-    with st.expander("Detailed timeframe comparison & export"):
-        st.dataframe(summary,hide_index=True,use_container_width=True)
-        st.download_button("Export consolidated summary",summary.to_csv(index=False),f"{asset.lower()}_consolidated_summary.csv")
-    with st.expander("Trade history & strategy breakdown"):
-        if not rows: st.info("No executed paper trades for the selected filters.")
-        else:
-            d=pd.DataFrame(rows)
-            st.markdown("#### Strategy and direction breakdown")
-            st.dataframe(pd.DataFrame([{"Strategy":s,"Direction":side,"Timeframe":tf,**summarize(g.to_dict("records"))} for (s,side,tf),g in d.groupby(["strategy","side","timeframe"])]),hide_index=True)
-            st.markdown("#### Recorded outcomes")
-            outcome=st.selectbox("Trade history result",["All","Success","Failure","Pending","Expired","Ambiguous","Data gap"],key=prefix+"_result")
-            if outcome!="All": d=d[d["Trade result"]==outcome].copy()
-            for k in ("signal_close","filled_at","tp1_at","tp2_at","tp3_at","sl_at","resolved_at","expires_at"):
-                if k not in d: d[k]=None
-                d[k]=d[k].map(lambda x: timestamp(x).tz_convert(zone).isoformat() if pd.notna(timestamp(x)) else None)
-            for k in ("reference_entry","entry","stop","tp1_price","tp2_price","tp3_price","exit_price","exit_reason","net_r"):
-                if k not in d: d[k]=None
-            d=d.sort_values("signal_close",ascending=False,na_position="last")
-            first=["signal_close","timeframe","strategy","side","reference_entry","entry","stop","tp2_price","exit_price","exit_reason","Trade result","net_r","filled_at","resolved_at","status","tp1_price","tp3_price","tp1_at","tp2_at","tp3_at","sl_at"]
-            if "Net P&L USD" in d: first.insert(11,"Net P&L USD")
-            d=d[first+[k for k in d.columns if k not in first]]
-            st.dataframe(d,hide_index=True)
-            st.download_button(f"Export {asset} outcomes",d.to_csv(index=False),f"{asset.lower()}_outcomes.csv")
-    st.caption("TP and SL rates use resolved filled setups; targets and stops may overlap. No calibrated confidence or net expectancy until validated.")
+    with st.expander("Directional strategy research",expanded=True):
+        ranking=[]
+        for tf,side,name in sorted({(x["timeframe"],x["side"],x["strategy"]) for x in rows}):
+            g=[x for x in rows if (x["timeframe"],x["side"],x["strategy"])==(tf,side,name)]
+            closed=[x for x in g if x["status"] in ("SL","TP2","TP3","EXPIRED") and isinstance(x.get("net_r"),(int,float))]
+            rs=[x["net_r"] for x in closed]
+            usd=[x["Net P&L USD"] for x in closed if x.get("Net P&L USD") is not None]
+            wins=sum(v for v in rs if v>0); losses=-sum(v for v in rs if v<0)
+            ranking.append({"Timeframe":tf,"Direction":"BUY" if side=="Long" else "SHORT","Strategy":name,"Trades":len(g),"Closed":len(rs),"TP":sum(x["Trade result"]=="Success" for x in g),"SL":sum(x["Trade result"]=="Failure" for x in g),"Net P&L USD":round(sum(usd),2) if usd else None,"Net R":round(sum(rs),3) if rs else None,"Expectancy R":round(sum(rs)/len(rs),3) if rs else None,"Profit factor":round(wins/losses,2) if losses else None,"Evidence":"Provisional" if len(rs)>=30 else "Insufficient"})
+        if ranking:
+            board=pd.DataFrame(ranking)
+            eligible=board[(board["Evidence"]=="Provisional") & (board["Expectancy R"]>0)].sort_values("Expectancy R",ascending=False)
+            leaders=[]
+            for tf in (FRAMES if timeframe=="ALL" else (timeframe,)):
+                item={"Timeframe":tf}
+                for side in ("BUY","SHORT"):
+                    if direction!="ALL" and direction!=side: continue
+                    g=eligible[(eligible["Timeframe"]==tf)&(eligible["Direction"]==side)]
+                    item["Best "+side]=g.iloc[0]["Strategy"] if not g.empty else "Not established"
+                leaders.append(item)
+            st.dataframe(pd.DataFrame(leaders),hide_index=True,use_container_width=True)
+            st.dataframe(board.sort_values(["Timeframe","Direction","Expectancy R"],ascending=[True,True,False],na_position="last"),hide_index=True,use_container_width=True)
+            st.download_button("Export strategy research",board.to_csv(index=False),f"{asset.lower()}_directional_research.csv",key=prefix+"_research_export")
+        else: st.caption("Awaiting executed paper trades.")
+        st.caption("Best model requires positive net expectancy and at least 30 cost-adjusted closed trades per timeframe and direction. Provisional, not validated.")
