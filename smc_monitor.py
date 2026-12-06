@@ -5,6 +5,7 @@ import pandas as pd
 from btc_reversal import MODELS, detect, candles
 from smc_strategy_registry import strategy_id
 from adaptive_smc_rsi import confirmations
+from liquidity_exits import plan_exits
 from btc_reversal import structure_bias, alignment, cost_target
 
 FRAMES={"1M":60,"5M":300,"15M":900,"30M":1800,"1H":3600,"4H":14400,"6H":21600,"12H":43200,"1D":86400,"1W":604800}
@@ -29,7 +30,14 @@ def advance(row,bar,step):
         if row.get("version") in ("2.1","2.2") and adjusted is None:
             row.update(status="EXPIRED",exit_reason="INVALID_COST_TARGET"); return
         row.update(filled=True,entry=e,filled_at=t,risk=abs(e-s))
-        for k in (1,2,3): row[f"tp{k}_price"]=e+sign*k*row["risk"]
+        if row.get("version")=="liquidity-v1":
+            target=row["tp2_price"]*(1-sign*.0005)
+            stop_fill=s*(1-sign*.0005)
+            risk=sign*(e-stop_fill)+.001*(e+stop_fill)
+            if risk<=0 or sign*(target-e)-.001*(e+target)<2*risk or sign*(row["tp1_price"]-e)<=0:
+                row.update(status="EXPIRED",exit_reason="STRUCTURAL_RR_AT_FILL"); return
+        else:
+            for k in (1,2,3): row[f"tp{k}_price"]=e+sign*k*row["risk"]
         if adjusted is not None: row["tp2_price"]=adjusted
     e,s,r=row["entry"],row["stop"],row["risk"]
     adverse=float(bar.low if sign==1 else bar.high); favorable=float(bar.high if sign==1 else bar.low)
@@ -79,6 +87,25 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None):
                 if pd.isna(signal) or int(signal.timestamp())!=int(bar.timestamp): continue
                 stamp=int(bar.timestamp)+step
                 sid=strategy_id(model); direction=out["Direction"]
+                if filters and filters.get(side):
+                    def closed_frame(frame,seconds):
+                        return None if frame is None else frame.assign(close_time=frame.timestamp+seconds)
+                    zones=[]
+                    for z in ("OB zone","FVG zone"):
+                        val=out.get(z)
+                        if isinstance(val,(list,tuple)) and len(val)==2:
+                            zones.append(tuple(sorted(map(float,val))))
+                    plan=plan_exits(closed_frame(window,step),float(out["Reference entry"]),side,float(out["Stop"]),signal_close=stamp,daily=closed_frame((contexts or {}).get("1D"),86400),weekly=closed_frame((contexts or {}).get("1W"),604800),zones=zones)
+                    if plan["accepted"]:
+                        for variant in filters[side]:
+                            lid=sid+":"+variant+":LIQ"
+                            if any(str(x.get("strategy","")).split(" ",1)[0]==lid for x in active): continue
+                            name=lid+" "+model
+                            key_l=hashlib.sha256(f"{asset}:{tf}:{lid}:{direction}:{stamp}:{mode}".encode()).hexdigest()
+                            if key_l in seen or (name,direction,stamp) in existing: continue
+                            lr=dict(setup_id=key_l,pair=asset+"USD",timeframe=tf,strategy=name,version="liquidity-v1",experiment="adaptive-liquidity",htf_alignment=alignment(tf,direction,biases),htf_biases=biases,side=direction,mode=mode,signal_close=stamp,reference_entry=plan["entry"],stop=plan["stop"],atr=plan["atr"],target_pools=plan["targets"],filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
+                            for k,t in enumerate(plan["targets"],1): lr[f"tp{k}_price"]=t["price"]
+                            rows.append(lr); active.append(lr); seen.add(key_l); existing.add((name,direction,stamp))
                 for variant in filters.get(side,()):
                     aid=sid+":"+variant
                     if any(str(x.get("strategy","")).split(" ",1)[0]==aid for x in active): continue
