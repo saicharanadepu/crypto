@@ -103,45 +103,34 @@ def render(asset="BTC"):
     colors={"Success":"#34d399","Failure":"#fb7185","Pending":"#fbbf24","Expired":"#94a3b8","Ambiguous":"#a78bfa","Data gap":"#64748b"}
     metrics=[("NET P&L",money(sum(realized)) if realized else "—","#34d399" if sum(realized)>=0 else "#fb7185"),("AVG P&L",money(sum(realized)/len(realized)) if realized else "—","#67e8f9"),("TP SUCCESS RATE",pct(total["Success"],decided),"#34d399"),("CLOSED TRADES",str(total["Resolved"]),"#67e8f9")]
     tiles="".join(f'<div class="pr-tile"><small>{escape(k)}</small><strong style="color:{c}">{escape(v)}</strong></div>' for k,v,c in metrics)
-    arcs=[]; legend=[]; offset=0
-    for k,c in colors.items():
-        n=total[k]
-        if not n: continue
-        length=100*n/max(1,len(rows))
-        arcs.append(f'<circle class="pr-arc" cx="60" cy="60" r="46" pathLength="100" stroke="{c}" stroke-width="13" fill="none" stroke-dasharray="{length} {100-length}" stroke-dashoffset="{-offset}" transform="rotate(-90 60 60)"/>')
-        offset+=length
-        legend.append(f'<div><span style="color:{c}">●</span> {escape("Open" if k=="Pending" else k)} · {n}</div>')
-    bars=[]
-    values=[]
-    for tf in (FRAMES if timeframe=="ALL" else (timeframe,)):
-        for side in ("Long","Short"):
-            if direction!="ALL" and direction!=("BUY" if side=="Long" else "SHORT"): continue
-            g=[x["Net P&L USD"] for x in rows if x["timeframe"]==tf and x["side"]==side and x.get("Net P&L USD") is not None]
-            values.append((tf,"BUY" if side=="Long" else "SHORT",sum(g) if g else None))
-    scale=max([abs(v) for _,_,v in values if v is not None]+[1])
-    for tf,side,v in values:
-        w=abs(v or 0)/scale*50; left=50-w if (v or 0)<0 else 50
-        color="#34d399" if (v or 0)>=0 else "#fb7185"
-        bars.append(f'<div class="pr-bar"><small>{tf} {side}</small><div class="pr-track"><i style="left:{left}%;width:{w}%;background:{color}"></i></div><small>{money(v) if v is not None else "—"}</small></div>')
     st.html("""<style>
 .pr-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0 14px}.pr-kpi{background:linear-gradient(135deg,#142b3d,#0c1928);border:1px solid #294456;border-radius:12px;padding:16px;animation:pr-reveal .65s ease-out}.pr-kpi small{color:#a8b9cc;font-size:12px}.pr-kpi strong{display:block;font-size:clamp(22px,3vw,34px);margin-top:8px}.pr-track{position:relative;height:12px;background:#26394a;border-radius:5px}.pr-track i{position:absolute;height:100%;border-radius:5px;animation:pr-grow .8s ease-out;transform-origin:left}.pr-track:after{content:"";position:absolute;left:50%;height:100%;border-left:1px solid #94a3b8}.pr-bar{display:grid;grid-template-columns:75px 1fr 95px;align-items:center;gap:8px;margin:8px 0;color:#e2e8f0}.pr-bar small:last-child{text-align:right;font-variant-numeric:tabular-nums}.pr-panel{background:#102334;border:1px solid #294456;border-radius:12px;padding:14px;color:#e2e8f0}@keyframes pr-reveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}@keyframes pr-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}@media(max-width:700px){.pr-kpis{grid-template-columns:repeat(2,1fr)}}@media(prefers-reduced-motion:reduce){.pr-kpi,.pr-track i{animation:none}}
 </style>"""+'<div class="pr-kpis">'+''.join(f'<div class="pr-kpi"><small>{escape(k)}</small><strong style="color:{c}">{escape(v)}</strong></div>' for k,v,c in metrics)+'</div>')
     import altair as alt
-    chart_left,chart_right=st.columns([1,1])
+    chart_left,chart_right=st.columns([1,1],gap="small")
     with chart_left:
         st.markdown("**Trade outcomes**")
         outcome_data=pd.DataFrame([{"Outcome":"Open" if k=="Pending" else k,"Trades":total[k],"Color":c,"Share":f"{100*total[k]/max(1,len(rows)):.1f}%"} for k,c in colors.items() if total[k]])
         if not outcome_data.empty:
             base=alt.Chart(outcome_data).encode(theta=alt.Theta("Trades:Q",stack=True),color=alt.Color("Outcome:N",scale=alt.Scale(domain=outcome_data["Outcome"].tolist(),range=outcome_data["Color"].tolist()),legend=None),tooltip=["Outcome:N","Trades:Q","Share:N"])
-            ring=base.mark_arc(innerRadius=58,outerRadius=100)
-            labels=base.mark_text(radius=80,color="#0b1726",fontSize=15,fontWeight="bold").encode(text="Trades:Q",color=alt.value("#0b1726"))
-            center=alt.Chart(pd.DataFrame({"Total":[len(rows)]})).mark_text(fontSize=32,fontWeight="bold",color="#e2e8f0").encode(text="Total:Q")
-            st.altair_chart((ring+labels+center).properties(height=225),use_container_width=True)
-            st.html('<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">'+''.join(f'<span style="color:{x.Color};font-size:13px">{escape(x.Outcome)} <b>{x.Trades}</b> ({x.Share})</span>' for x in outcome_data.itertuples())+'</div>')
+            ring=base.mark_arc(innerRadius=40,outerRadius=67)
+            labels=base.mark_text(radius=54,fontSize=13,fontWeight="bold").encode(text="Trades:Q",color=alt.value("#0b1726"))
+            center=alt.Chart(pd.DataFrame({"Total":[len(rows)]})).mark_text(fontSize=27,fontWeight="bold",color="#e2e8f0").encode(text="Total:Q")
+            st.altair_chart((ring+labels+center).properties(height=150),use_container_width=True)
+            st.caption(" · ".join(f"{x.Outcome}: {x.Trades} ({x.Share})" for x in outcome_data.itertuples()))
         else: st.caption("No executed trades")
     with chart_right:
-        st.markdown("**Directional realized P&L**")
-        st.html('<div class="pr-panel">'+''.join(bars)+'</div>')
+        st.markdown("**BUY / SHORT performance**")
+        cards=[]
+        for side in ("Long","Short"):
+            label="BUY" if side=="Long" else "SHORT"
+            if direction!="ALL" and direction!=label: continue
+            g=[x for x in rows if x["side"]==side]
+            pnl=[x["Net P&L USD"] for x in g if x.get("Net P&L USD") is not None]
+            n=summarize(g)
+            color="#34d399" if sum(pnl)>=0 else "#fb7185"
+            cards.append(f'<div class="pr-side"><div><b>{label}</b><small>{len(g)} trades · {n["Resolved"]} closed · {n["Success rate"]} TP rate</small></div><strong style="color:{color}">{money(sum(pnl)) if pnl else "—"}</strong></div>')
+        st.html("""<style>.pr-side{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:70px;padding:10px 14px;margin-bottom:6px;border:1px solid #294456;border-radius:10px;background:#102334;color:#e2e8f0;animation:pr-reveal .5s ease-out}.pr-side small{display:block;color:#a8b9cc;font-size:12px;margin-top:4px}.pr-side strong{font-size:23px;font-variant-numeric:tabular-nums}.pr-kpis{margin:4px 0 6px!important}.pr-kpi{padding:12px!important}@media(prefers-reduced-motion:reduce){.pr-side{animation:none}}</style>"""+''.join(cards))
     st.markdown("#### Executed trades · click to filter")
     selected=st.session_state.get(prefix+"_card_result","All")
     for col,(label,key,result) in zip(st.columns(4),[("Total trades","Setups","All"),("Successful","Success","Success"),("Failed","Failure","Failure"),("Open trades","Pending","Pending")]):
