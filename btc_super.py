@@ -102,11 +102,7 @@ def render_super(d,cycle_table=None):
         after=w.loc[p:]; peak_overlay[str(start.year)]=pd.Series(after.close.to_numpy()/w.close.loc[p],index=(after.index-p).days)
     hist=pd.DataFrame(history); done=hist[hist.Complete] if len(hist) else hist
     phase="Below 200-day trend; recovery unconfirmed" if a.mayer<1 else "Above 200-day trend; macro reversal not established"
-    learn=st.checkbox("Learning mode — explain technical terms",value=True,key="btc_learning")
-    if learn:
-        with st.expander("Learn the key terms",expanded=False):
-            glossary={"Halving":"Bitcoin mining reward is cut in half roughly every four years; new supply slows, but price is not guaranteed to rise.","Cycle peak":"Highest observed daily close in a cycle; may be exceeded later.","Drawdown":"Percentage decline from a previous high.","Support / resistance":"Areas where price previously found buying / selling pressure; either can break.","MVRV":"Market value divided by realized value, an on-chain cost-basis proxy. Below 1 suggests aggregate unrealized losses.","MVRV Z-score":"Market cap minus realized cap, scaled by historical market-cap volatility. Extreme values are valuation context.","NUPL":"Estimated net unrealized profit or loss as a share of market value.","CHoCH / BOS":"Change of character / break of structure: potential trend shift / continuation; current engine uses proxies.","FVG / OB":"Fair value gap / order block: price imbalance / candidate origin zone; neither guarantees support.","ATR / RVOL":"Average true range measures volatility; relative volume compares current volume with typical volume.","CAGR / Sharpe":"Annualized compound growth / risk-adjusted return; historical results are not promises.","Historical analog":"A previous period with similar measured conditions; not a prediction."}
-            for term,meaning in glossary.items(): st.markdown(f"**{term}:** {meaning}")
+    st.caption("[Learn technical terms →](?page=Research+Desk&view=Glossary)")
     import streamlit.components.v1 as components
     from html import escape
     elapsed=(now-dates[-1]).days
@@ -224,3 +220,10 @@ def render_super(d,cycle_table=None):
             render_recovery(d)
         with st.expander("Technical reliability"):
             st.dataframe(reliability(d,s),hide_index=True)
+
+
+def render_glossary():
+    st.header("Technical glossary")
+    glossary={"Halving":"Bitcoin mining reward is cut in half roughly every four years; new supply slows, but price is not guaranteed to rise.","Cycle peak":"Highest observed daily close in a cycle; may be exceeded later.","Drawdown":"Percentage decline from a previous high.","Support / resistance":"Areas where price previously found buying / selling pressure; either can break.","MVRV":"Market value divided by realized value, an on-chain cost-basis proxy. Below 1 suggests aggregate unrealized losses.","MVRV Z-score":"Market cap minus realized cap, scaled by historical market-cap volatility. Extreme values are valuation context.","NUPL":"Estimated net unrealized profit or loss as a share of market value.","CHoCH / BOS":"Change of character / break of structure: potential trend shift / continuation; current engine uses proxies.","FVG / OB":"Fair value gap / order block: price imbalance / candidate origin zone; neither guarantees support.","ATR / RVOL":"Average true range measures volatility; relative volume compares current volume with typical volume.","CAGR / Sharpe":"Annualized compound growth / risk-adjusted return; historical results are not promises.","Historical analog":"A previous period with similar measured conditions; not a prediction."}
+    for term,meaning in glossary.items():
+        st.markdown(f"**{term}:** {meaning}")
