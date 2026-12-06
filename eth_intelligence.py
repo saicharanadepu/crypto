@@ -47,4 +47,10 @@ def render():
     fig=go.Figure(go.Candlestick(x=pd.to_datetime(d.timestamp,unit="s",utc=True),open=d.open,high=d.high,low=d.low,close=d.close))
     fig.update_layout(height=420,margin=dict(l=10,r=10,t=10,b=10),xaxis_rangeslider_visible=False)
     st.plotly_chart(fig,use_container_width=True)
-    st.info("SMC entry confirmation and performance tracking are not yet connected. No confirmed trade setup.")
+    from btc_reversal import candles as reversal_candles, render as render_reversal
+    try:
+        daily=reversal_candles(86400,"ETH")
+    except (requests.RequestException,ValueError,KeyError,TypeError):
+        st.warning("ETH daily context unavailable; reversal confirmation withheld.")
+        return
+    render_reversal(daily,asset="ETH")
