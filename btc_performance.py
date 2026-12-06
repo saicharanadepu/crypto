@@ -59,6 +59,10 @@ def render(asset="BTC"):
     if start is not None:
         rows=[x for x in rows if pd.notna(timestamp(x.get("signal_close"))) and timestamp(x["signal_close"])>=start and (end is None or timestamp(x["signal_close"])<end) and timestamp(x["signal_close"])<=now]
     if timeframe!="ALL": rows=[x for x in rows if x["timeframe"]==timeframe]
+    if st.checkbox("15-day SMC experiment",value=True,key=prefix+"_experiment"):
+        begin=pd.Timestamp("2026-12-06T04:26:00Z"); finish=pd.Timestamp("2026-12-21T04:26:00Z")
+        rows=[x for x in rows if x["mode"]=="Forward paper" and pd.notna(timestamp(x.get("signal_close"))) and begin<=timestamp(x["signal_close"])<finish]
+        st.caption("Experiment: Dec 5–20 Dallas time; forward paper signals only.")
     def classify(x):
         if x.get("ambiguous") or (x.get(target) and not x.get("filled")): return "Ambiguous"
         if x["filled"] and x[target]: return "Success"
