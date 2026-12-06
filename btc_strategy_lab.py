@@ -7,6 +7,7 @@ from btc_reversal import candles, detect
 
 NAMES=["Trendline","Fibonacci","Volume profile proxy","Pitchfork","Gann Box & Fan","Classical patterns","Triangle compression","Elliott Wave","Daily range","SMC liquidity"]
 
+@st.cache_data(max_entries=32,show_spinner=False)
 def analyze(d):
     d=d.reset_index(drop=True)
     c=float(d.close.iloc[-1]); prev=float(d.close.iloc[-2])
@@ -134,8 +135,17 @@ def render():
         except Exception as exc:
             return None,None,str(exc)
     frames={}
+    import time
+    now=time.monotonic()
+    cache=st.session_state.setdefault("strategy_frame_snapshot",{})
+    def snapshot(t):
+        hit=cache.get(t)
+        if hit and now-hit[0]<30: return hit[1]
+        result=load(t)
+        if result[0] is not None: cache[t]=(now,result)
+        return result
     for t in dict.fromkeys([tf,"1D","4H","1H","1W"]):
-        frames[t]=load(t)
+        frames[t]=snapshot(t)
     d,results,error=frames[tf]
     st.caption("Closed-candle BTCUSD research · agreement counts are not probabilities")
     rows=[]
@@ -153,14 +163,16 @@ def render():
     long=sum(v["side"]==1 for v in results.values());short=sum(v["side"]==-1 for v in results.values())
     available=sum(not v["reason"].startswith("Not implemented") for v in results.values())
     st.caption(f"{tf}: {long} bullish / {short} bearish candidates · {available}/10 engines available (includes context-only engines)")
-    cards=[]
-    for name in NAMES:
-        v=results[name]; side=v["side"]
-        status="Pending implementation" if v["reason"].startswith("Not implemented") else "LONG candidate" if side==1 else "SHORT candidate" if side==-1 else "WAIT / context"
-        color="#34d399" if side==1 else "#fb7185" if side==-1 else "#64748b"
-        cards.append(f'<article style="--accent:{color}" class="{"candidate" if side else ""}"><b>{escape(name)}</b><small><i></i>{status}</small></article>')
-    st.html('<div class="strategy-v10">'+''.join(cards)+'</div>')
-    name=st.selectbox("Inspect strategy and drawings",NAMES,key="multi_strategy_name")
+    if st.session_state.get("multi_strategy_name") not in NAMES:
+        st.session_state["multi_strategy_name"]=NAMES[0]
+    for start in range(0,len(NAMES),5):
+        for col,engine in zip(st.columns(5),NAMES[start:start+5]):
+            v=results[engine]
+            status="BUY candidate" if v["side"]==1 else "SELL candidate" if v["side"]==-1 else "WAIT"
+            selected=st.session_state["multi_strategy_name"]==engine
+            with col:
+                st.button(engine+" · "+status,key="strategy_card_"+str(NAMES.index(engine)),type="primary" if selected else "secondary",use_container_width=True,on_click=lambda e=engine: st.session_state.update({"multi_strategy_name":e}))
+    name=st.session_state["multi_strategy_name"]
     r=results[name]
     st.write(r["reason"])
     side=r["side"]
@@ -192,7 +204,7 @@ def render():
                     color=colors[t]
                     st.html(f'<style>.st-key-overlay_{tf}_{t} {{border:1px solid {color if active else "#394657"};border-radius:7px;padding:4px 8px;background:{color+"22" if active else "#151e2a"}}} .st-key-overlay_{tf}_{t} label p {{color:{color if active else "#94a3b8"}!important;font-weight:700}}</style>')
         for t in enabled:
-            if t not in frames: frames[t]=load(t)
+            if t not in frames: frames[t]=snapshot(t)
         show_broken=st.checkbox("Show broken historical trendlines",value=True,key="strategy_broken_"+tf)
         for t in enabled:
             source,rs,err=frames[t]
