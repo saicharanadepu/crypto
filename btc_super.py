@@ -102,7 +102,7 @@ def render_super(d,cycle_table=None):
         after=w.loc[p:]; peak_overlay[str(start.year)]=pd.Series(after.close.to_numpy()/w.close.loc[p],index=(after.index-p).days)
     hist=pd.DataFrame(history); done=hist[hist.Complete] if len(hist) else hist
     phase="Below 200-day trend; recovery unconfirmed" if a.mayer<1 else "Above 200-day trend; macro reversal not established"
-    st.caption("[Learn technical terms →](?page=Research+Desk&view=Glossary)")
+    st.caption("[Learn technical terms →](?page=Research+Desk)")
     import streamlit.components.v1 as components
     from html import escape
     elapsed=(now-dates[-1]).days
@@ -161,9 +161,8 @@ def render_super(d,cycle_table=None):
                 rows.append(f'<tr>{cells}<td style="color:{color}">{"Completed" if complete else "Ongoing"}</td></tr>')
             components.html("""<style>body{margin:0;background:#0b1220;color:#e2e8f0;font:13px system-ui}main{padding:12px}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:12px 8px;white-space:nowrap;text-align:left;border-bottom:1px solid #334155}th{background:#23324a;color:#cbd5e1}td{background:#172235}td:nth-child(6){color:#f87171}tr:hover td{background:#26364b}</style><main><div class="scroll"><table><thead><tr><th>Cycle</th><th>Peak date</th><th>Low date</th><th>Peak</th><th>Low</th><th>Drawdown</th><th>Halving to peak</th><th>Peak to low</th><th>Status</th></tr></thead><tbody>"""+''.join(rows)+'</tbody></table></div></main>',height=270,scrolling=False)
         st.markdown("""<div style="background:#172235;color:#cbd5e1;border-left:4px solid #a78bfa;border-radius:10px;padding:12px 16px;font-size:13px"><b style="color:#a78bfa">RESEARCH METHODOLOGY</b><p style="margin:6px 0 0">Daily closes; incomplete cycle low is provisional. Peak alignment is retrospective.</p></div>""",unsafe_allow_html=True)
-        if learn:
-            with st.expander("How to read the cycle chart"):
-                st.markdown("""<div style="background:#172235;color:#e2e8f0;border-radius:12px;padding:16px"><div style="display:flex;flex-wrap:wrap;gap:24px"><span><b style="color:#a78bfa">1.0x</b> Starting price</span><span><b style="color:#f87171">0.4x</b> 60% decline</span><span><b style="color:#2dd4bf">2.0x</b> 100% gain</span></div><p>Halving mode starts at the halving-day close; peak mode starts at the cycle peak close. Hover on a line for actual price and date. Similar paths do not guarantee similar outcomes.</p></div>""",unsafe_allow_html=True)
+        with st.expander("How to read the cycle chart"):
+            st.markdown("""<div style="background:#172235;color:#e2e8f0;border-radius:12px;padding:16px"><div style="display:flex;flex-wrap:wrap;gap:24px"><span><b style="color:#a78bfa">1.0x</b> Starting price</span><span><b style="color:#f87171">0.4x</b> 60% decline</span><span><b style="color:#2dd4bf">2.0x</b> 100% gain</span></div><p>Halving mode starts at the halving-day close; peak mode starts at the cycle peak close. Hover on a line for actual price and date. Similar paths do not guarantee similar outcomes.</p></div>""",unsafe_allow_html=True)
         st.subheader("Scenario Intelligence Center")
         levels=[.50,.60,.65,.70,.75,.80,.85]
         targets=[peak*(1-z) for z in levels]
