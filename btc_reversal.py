@@ -4,7 +4,8 @@ import requests
 import time
 import math
 from html import escape
-from smc_strategy_registry import strategy_id
+from smc_strategy_registry import strategy_id, STRATEGIES
+from smc_advanced import advanced
 import streamlit as st
 
 @st.cache_data(ttl=30,show_spinner=False)
@@ -24,10 +25,12 @@ def candles(step, asset='BTC'):
     if now-d.timestamp.iloc[-1]>2*step: raise ValueError("Latest closed candle is stale")
     return d
 
-MODELS=('Strict','Early reversal','Momentum','FVG retest','OB retest','Sequential retest','Continuation')
+MODELS=tuple(name for name,status in STRATEGIES.values() if status=='implemented')
 
 def detect(d,side,model='Strict'):
     if model not in MODELS: raise ValueError('Unknown entry model')
+    sid=strategy_id(model)
+    if int(sid[3:])>=8: return advanced(d,side,sid,model)
     # Transform bearish prices so the same causal rules apply in both directions.
     q=d.copy()
     if side==-1:
