@@ -266,6 +266,8 @@ def historical_report(history,scope,search,selected_date=None):
     i=st.selectbox("Select unlock coin",list(records.index),format_func=lambda i:f"{records.loc[i,'Symbol']} | {records.loc[i,'Date status']}",key="unlock_history_coin")
     event=records.loc[i]
     if not st.checkbox("I checked token identity and event date; analyze as a research hypothesis",key="unlock_history_confirm_"+str(day)+str(event.Symbol)): return
+    with st.expander("Token supply, fundamentals and research paper",expanded=True):
+        supply_report(event)
     try:
         study,prices=event_study(str(event.Symbol).upper()+"USDT",event["Unlock UTC"])
         explain_impact(study,event,prices)
@@ -335,3 +337,51 @@ def smc_event_report(prices,event):
     counts=trades.Outcome.value_counts().rename_axis("Outcome").reset_index(name="Trades")
     st.altair_chart(alt.Chart(counts).mark_arc(innerRadius=45).encode(theta="Trades:Q",color="Outcome:N",tooltip=["Outcome","Trades"]),use_container_width=True)
     st.caption("Single-event exploratory results; unresolved trades excluded from rankings. No funding or liquidation. Not a validated best strategy.")
+
+@st.cache_data(ttl=3600,show_spinner=False)
+def cg_lookup(query):
+    r=requests.get("https://api.coingecko.com/api/v3/search",params={"query":query},timeout=15);r.raise_for_status()
+    return r.json().get("coins",[])
+@st.cache_data(ttl=3600,show_spinner=False)
+def cg_profile(coin_id):
+    r=requests.get("https://api.coingecko.com/api/v3/coins/"+coin_id,params={"localization":"false","tickers":"false","community_data":"false","developer_data":"false"},timeout=20);r.raise_for_status()
+    return r.json()
+def supply_report(event):
+    import altair as alt
+    import re
+    from html import unescape
+    try:
+        candidates=[c for c in cg_lookup(str(event.Symbol)) if str(c.get("symbol","")).upper()==str(event.Symbol).upper()]
+        if not candidates:
+            st.info("No matching CoinGecko identity.");return
+        ids={c["id"]:c["name"] for c in candidates}
+        cid=st.selectbox("Confirm fundamental data identity",[""]+list(ids),format_func=lambda x:ids.get(x,"Select exact project"),key="unlock_cg_identity_"+str(event.Symbol))
+        if not cid:return
+        p=cg_profile(cid);m=p.get("market_data",{})
+        def fmt(x):return "Unavailable" if x is None else f"{x:,.2f}"
+        c,t,mx=[m.get(k) for k in ("circulating_supply","total_supply","max_supply")]
+        a,b,d=st.columns(3)
+        a.metric("Circulating tokens",fmt(c));b.metric("Total minted net of burns",fmt(t));d.metric("Maximum supply",fmt(mx))
+        if c is not None and t and 0<=c<=t:
+            data=pd.DataFrame({"Supply":["Circulating","Non-circulating minted"],"Tokens":[c,t-c]})
+            st.altair_chart(alt.Chart(data).mark_arc(innerRadius=55).encode(theta="Tokens:Q",color="Supply:N",tooltip=["Supply","Tokens"]).properties(title="Current minted supply distribution"),use_container_width=True)
+            st.metric("Circulating share of minted supply",f"{100*c/t:.2f}%")
+        if mx and c is not None and 0<=c<=mx:st.metric("Circulating share of maximum supply",f"{100*c/mx:.2f}%")
+        st.caption("Current supply snapshot, not historical event-date supply. Non-circulating and unminted tokens are not necessarily locked.")
+        st.write("Verified cumulative unlocked percentage and remaining locked tokens: unavailable without vesting evidence.")
+        for k in ("Unlock USD","Float impact %"):
+            v=event.get(k)
+            if v is not None and pd.notna(v):st.write(f"Reported event {k}: {v}")
+        cap=m.get("market_cap",{}).get("usd");fdv=m.get("fully_diluted_valuation",{}).get("usd")
+        a,b=st.columns(2);a.metric("Market cap USD",fmt(cap));b.metric("FDV USD",fmt(fdv))
+        desc=unescape(re.sub(r"<[^>]+>","",p.get("description",{}).get("en") or "No description available."))
+        links=p.get("links",{});paper=links.get("whitepaper");home=next((x for x in links.get("homepage",[]) if x),"")
+        st.markdown("#### Project fundamentals")
+        st.write(desc[:3500])
+        st.write("Categories: "+", ".join(p.get("categories") or []))
+        if home:st.write("Project website: "+home)
+        if paper:st.write("Whitepaper: "+paper)
+        st.markdown("#### Potential and risks — research checklist")
+        st.write("Assess real usage, token demand and value capture, adoption, competition, security, vesting beneficiaries and dilution. Project descriptions alone do not establish investment potential.")
+        st.caption("Source: CoinGecko /coins/"+cid+" | Updated: "+str(p.get("last_updated")))
+    except Exception as e:st.warning("Fundamental data unavailable: "+str(e))
