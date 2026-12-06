@@ -4,7 +4,7 @@ import requests
 import pandas as pd
 import streamlit as st
 
-HOSTS=("https://api.binance.com","https://api.binance.us")
+HOSTS=("https://data-api.binance.vision","https://api.binance.com","https://api.binance.us")
 INTERVALS={60:"1m",300:"5m",900:"15m",1800:"30m",3600:"1h",14400:"4h",21600:"6h",43200:"12h",86400:"1d",604800:"1w"}
 
 @st.cache_data(ttl=60,show_spinner=False,max_entries=256)
