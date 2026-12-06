@@ -49,7 +49,7 @@ h1,h2,h3,.section-heading{color:#F8FAFC;font-weight:700;letter-spacing:0}
 a{color:#60A5FA}
 @media(max-width:800px){[data-testid="stHorizontalBlock"]{flex-wrap:wrap}[data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{flex:1 1 220px;min-width:0}}
 </style>""",unsafe_allow_html=True)
-valid_pages=['Overview','BTC Intelligence','ETH Intelligence','Altcoin Rotation','Opportunities','My Portfolio','Research Desk']
+valid_pages=['Overview','BTC Intelligence','ETH Intelligence','SOL Intelligence','ZEC Intelligence','XAU Intelligence','Altcoin Rotation','Opportunities','My Portfolio','Research Desk']
 aliases={'Coin Opportunities':'Opportunities','Coin Research':'Altcoin Rotation','Events & Unlocks':'Research Desk','News':'Research Desk','Risk Management':'My Portfolio','Mover Reversal':'Opportunities'}
 requested=st.query_params.get('page','Overview')
 requested=aliases.get(requested,requested)
@@ -57,12 +57,20 @@ st.session_state['main_navigation']=requested if requested in valid_pages else '
 def navigate(dest):
     st.session_state['main_navigation']=dest
     st.query_params['page']=dest
-for col, (destination, glyph, label) in zip(st.columns(7), [('Overview','▦','Market Command Center'),('BTC Intelligence','₿','Bitcoin Intelligence'),('ETH Intelligence','Ξ','Ethereum Intelligence'),('Altcoin Rotation','◎','Altcoin Rotation'),('Opportunities','↗','Opportunity Scanner'),('My Portfolio','▣','My Portfolio'),('Research Desk','⌘','Research & Learning')]):
-    col.button(f'{glyph}   {label}',key='nav_'+destination,use_container_width=True,type='primary' if st.session_state['main_navigation']==destination else 'secondary',on_click=navigate,args=(destination,))
-if st.session_state.get('main_navigation')=='ETH Intelligence':
-    from eth_intelligence import render as render_eth
-    render_eth()
-    st.stop()
+for col, (destination, glyph, label) in zip(st.columns(6), [('Overview','▦','Market Command Center'),('BTC Intelligence','₿','Asset Intelligence'),('Altcoin Rotation','◎','Altcoin Rotation'),('Opportunities','↗','Opportunity Scanner'),('My Portfolio','▣','My Portfolio'),('Research Desk','⌘','Research & Learning')]):
+    col.button(f'{glyph}   {label}',key='nav_'+destination,use_container_width=True,type='primary' if st.session_state['main_navigation']==destination or (destination=='BTC Intelligence' and st.session_state['main_navigation'] in ('ETH Intelligence','SOL Intelligence','ZEC Intelligence','XAU Intelligence')) else 'secondary',on_click=navigate,args=(destination,))
+asset_pages={"BTC Intelligence":"BTC","ETH Intelligence":"ETH","SOL Intelligence":"SOL","ZEC Intelligence":"ZEC","XAU Intelligence":"XAU"}
+active_page=st.session_state.get("main_navigation")
+if active_page in asset_pages:
+    assets=list(asset_pages.values())
+    chosen=st.selectbox("Asset Intelligence",assets,index=assets.index(asset_pages[active_page]),format_func=lambda x: {"BTC":"BTC — Bitcoin","ETH":"ETH — Ethereum","SOL":"SOL — Solana","ZEC":"ZEC — Zcash","XAU":"XAU — Gold"}[x],key="asset_workspace_"+active_page)
+    if chosen!=asset_pages[active_page]:
+        navigate(chosen+" Intelligence")
+        st.rerun()
+    if chosen!="BTC":
+        from eth_intelligence import render as render_asset
+        render_asset(chosen)
+        st.stop()
 import streamlit.components.v1 as cherry_components
 btc_page_header=st.session_state.get('main_navigation','Overview')=='BTC Intelligence'
 header_title="Bitcoin Intelligence" if btc_page_header else "Crypto Wealth Intelligence"
