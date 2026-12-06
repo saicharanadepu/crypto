@@ -42,22 +42,22 @@ def visual_widgets(w):
         health.append(f'<span style="--c:{color}"><i></i>{k.title()} · {escape(status)}</span>')
     components.html("""<style>
     *{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#e2e8f0;background:#0b1220}
-    .terminal{padding:18px;border-radius:16px;background:#0b1220}
+    .terminal{padding:8px;border-radius:16px;background:#0b1220}.split{display:grid;grid-template-columns:3fr 2fr;gap:14px;align-items:start}.split h4{margin:0 0 10px}
     header,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
     header{margin-bottom:16px}header b{font-size:20px}header span{color:#2dd4bf;font-size:12px}
     .flow{height:6px;border-radius:8px;background:linear-gradient(90deg,#38bdf8,#a78bfa,#2dd4bf,#38bdf8);background-size:200% 100%;animation:flow 3s linear infinite;margin-bottom:18px}
-    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
-    .tile,.trend{position:relative;overflow:hidden;border:1px solid var(--c);border-radius:16px;background:linear-gradient(130deg,#111b2c,#19263b);padding:18px}
-    .tile{height:146px;display:flex;flex-direction:column;justify-content:space-between}
+    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .tile,.trend{position:relative;overflow:hidden;border:1px solid var(--c);border-radius:16px;background:linear-gradient(130deg,#111b2c,#19263b);padding:12px}
+    .tile{height:116px;display:flex;flex-direction:column;justify-content:space-between}
     .tile:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#ffffff12 50%,transparent 70%);animation:sweep 4s infinite;pointer-events:none}
-    small{color:#cbd5e1;font-size:13px}.tile strong{color:var(--c);font-size:clamp(18px,3.5vw,29px);overflow-wrap:anywhere}.tile span{color:#cbd5e1;font-size:13px}
-    .ring{width:64px;height:64px;flex-shrink:0}.arc{animation:reveal 1.4s ease-out}
-    h4{font-size:13px;font-weight:500;margin:20px 0 10px}.trends{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.trend div{color:var(--c);margin-top:12px}
+    small{color:#cbd5e1;font-size:13px}.tile strong{color:var(--c);font-size:clamp(16px,1.8vw,25px);overflow-wrap:anywhere}.tile span{color:#cbd5e1;font-size:13px}
+    .ring{width:42px;height:42px;flex-shrink:0}.arc{animation:reveal 1.4s ease-out}
+    h4{font-size:13px;font-weight:500;margin:20px 0 10px}.trends{display:grid;grid-template-columns:1fr;gap:10px}.trend{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:8px}.trend div{color:var(--c);margin:0}
     .health{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:12px;color:#cbd5e1}.health i,header i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c,#2dd4bf);margin-right:5px;animation:pulse 2s infinite}
     @keyframes flow{to{background-position:200% 0}}@keyframes sweep{0%{transform:translateX(-100%)}70%,100%{transform:translateX(100%)}}@keyframes pulse{50%{opacity:.35}}@keyframes reveal{from{stroke-dasharray:0 100}}
-    @media(max-width:480px){.terminal{padding:9px}.tile,.trend{padding:10px}.ring{width:42px;height:42px}.tile strong{font-size:18px}.trend div{font-size:12px}}
+    @media(max-width:900px){.split{grid-template-columns:1fr}.trends{grid-template-columns:repeat(3,minmax(0,1fr))}} @media(max-width:480px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trends{grid-template-columns:1fr}.terminal{padding:9px}.tile,.trend{padding:10px}.ring{width:42px;height:42px}.tile strong{font-size:18px}.trend div{font-size:12px}}
     @media(prefers-reduced-motion:reduce){*{animation:none!important}}
-    </style><div class="terminal"><header><b>CHERRY CRYPTO</b><span><i></i> MARKET MONITOR</span></header><div class="flow"></div><div class="grid">"""+ "".join(cards)+ '</div><h4>TREND INTELLIGENCE</h4><div class="trends">'+ "".join(trends)+'</div><h4>DATA SOURCE HEALTH</h4><div class="health">'+ "".join(health)+'</div></div>',height=790,scrolling=True)
+    </style><div class="terminal"><div class="split"><section><h4>MARKET INTELLIGENCE</h4><div class="grid">"""+ "".join(cards)+ '</div></section><section><h4>TREND INTELLIGENCE</h4><div class="trends">'+ "".join(trends)+'</div></section></div><h4>DATA SOURCE HEALTH</h4><div class="health">'+ "".join(health)+'</div></div>',height=390,scrolling=True)
 
 @st.cache_data(ttl=300, show_spinner=False)
 def live_snapshot():
