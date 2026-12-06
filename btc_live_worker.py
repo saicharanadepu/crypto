@@ -34,8 +34,31 @@ def technical():
     return {**f["4H"],"live_price":price,"source_time":stamp,"frames":f,"model":"swing_v52"}
 
 def dominance():
-    d=get("https://api.coingecko.com/api/v3/global")["data"]
-    return {"btc_d":d["market_cap_percentage"]["btc"],"usdt_d":d["market_cap_percentage"]["usdt"],"total_usd":d["total_market_cap"]["usd"],"source_time":d["updated_at"]}
+    errors=[]
+    for source in ("CoinGecko","CoinPaprika"):
+        try:
+            if source=="CoinGecko":
+                d=get("https://api.coingecko.com/api/v3/global")["data"]
+                btc=float(d["market_cap_percentage"]["btc"])
+                total=float(d["total_market_cap"]["usd"])
+                usdt=float(d["market_cap_percentage"]["usdt"])
+                stamp=int(d["updated_at"])
+            else:
+                d=get("https://api.coinpaprika.com/v1/global")
+                btc=float(d["bitcoin_dominance_percentage"])
+                total=float(d["market_cap_usd"])
+                stamp=int(d["last_updated"])
+                usdt=None
+            if not all(math.isfinite(v) for v in (btc,total)) or not 0<btc<=100 or total<=0:
+                raise ValueError("Invalid market capitalization")
+            if usdt is not None and (not math.isfinite(usdt) or not 0<=usdt<=100):
+                raise ValueError("Invalid USDT dominance")
+            if not -60<=time.time()-stamp<=1800:
+                raise ValueError("Source timestamp outside 30-minute freshness window")
+            return {"btc_d":btc,"usdt_d":usdt,"total_usd":total,"source_time":stamp,"provider":source}
+        except Exception as exc:
+            errors.append(f"{source}: {exc}")
+    raise ValueError("; ".join(errors))
 
 def liquidity():
     d=get("https://stablecoins.llama.fi/stablecoincharts/all")
