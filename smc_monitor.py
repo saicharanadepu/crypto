@@ -4,6 +4,7 @@ from pathlib import Path
 import pandas as pd
 from btc_reversal import MODELS, detect, candles
 from smc_strategy_registry import strategy_id
+from smc_alignment import structure_bias, alignment, cost_target
 
 FRAMES={"1M":60,"5M":300,"15M":900,"30M":1800,"1H":3600,"4H":14400}
 ASSETS=("BTC","ETH","SOL","ZEC")
@@ -23,8 +24,12 @@ def advance(row,bar,step):
     if not row["filled"]:
         e=float(bar.open)*(1+sign*.0005); s=row["stop"]
         if sign*(e-s)<=0: row["status"]="EXPIRED"; return
+        adjusted=cost_target(e,s,sign) if row.get("version")=="2.1" else None
+        if row.get("version")=="2.1" and adjusted is None:
+            row.update(status="EXPIRED",exit_reason="INVALID_COST_TARGET"); return
         row.update(filled=True,entry=e,filled_at=t,risk=abs(e-s))
         for k in (1,2,3): row[f"tp{k}_price"]=e+sign*k*row["risk"]
+        if adjusted is not None: row["tp2_price"]=adjusted
     e,s,r=row["entry"],row["stop"],row["risk"]
     adverse=float(bar.low if sign==1 else bar.high); favorable=float(bar.high if sign==1 else bar.low)
     stop=sign*(adverse-s)<=0; target=sign*(favorable-row["tp2_price"])>=0
@@ -39,7 +44,7 @@ def advance(row,bar,step):
     if not stop:
         for k in (1,2):
             if sign*(favorable-row[f"tp{k}_price"])>=0: row[f"tp{k}"]=True
-def scan(d,asset,tf,rows,mode,replay=False):
+def scan(d,asset,tf,rows,mode,replay=False,contexts=None):
     step=FRAMES[tf]; seen={r["setup_id"] for r in rows}
     active=[r for r in rows if r["timeframe"]==tf and r["mode"]==mode and r["status"]=="PENDING"]
     cursor_key=f"{asset}:{tf}"
@@ -65,9 +70,12 @@ def scan(d,asset,tf,rows,mode,replay=False):
                 if pd.isna(signal) or int(signal.timestamp())!=int(bar.timestamp): continue
                 stamp=int(bar.timestamp)+step
                 sid=strategy_id(model); direction=out["Direction"]
-                key=hashlib.sha256(f"{asset}:{tf}:{sid}:2.0:{direction}:{stamp}:{mode}".encode()).hexdigest()
+                version="2.0" if replay else "2.1"
+                biases={k:structure_bias(v[v.timestamp+FRAMES[k]<=stamp]) for k,v in (contexts or {}).items() if FRAMES[k]>step}
+                classification=alignment(tf,direction,biases)
+                key=hashlib.sha256(f"{asset}:{tf}:{sid}:{version}:{direction}:{stamp}:{mode}".encode()).hexdigest()
                 if key in seen: continue
-                row=dict(setup_id=key,pair=asset+"USD",timeframe=tf,strategy=sid+" "+model,version="2.0",side=direction,mode=mode,signal_close=stamp,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
+                row=dict(setup_id=key,pair=asset+"USD",timeframe=tf,strategy=sid+" "+model,version=version,htf_alignment=classification,htf_biases=biases,side=direction,mode=mode,signal_close=stamp,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
                 rows.append(row); active.append(row); seen.add(key)
     if not replay and len(indices):
         cursors[cursor_key]=int(d.timestamp.iloc[-1])
@@ -86,8 +94,12 @@ def main():
         errors=[]
         for asset in ([args.asset] if args.asset else ASSETS):
             path,rows=load(asset)
+            contexts={}
+            for tf,step in FRAMES.items():
+                try: contexts[tf]=candles(step,asset)
+                except Exception as e: errors.append(f"{asset} {tf}: {e}")
             for tf in ([args.tf] if args.tf else FRAMES):
-                try: scan(candles(FRAMES[tf],asset),asset,tf,rows,"Forward paper")
+                try: scan(contexts[tf],asset,tf,rows,"Forward paper",contexts=contexts)
                 except Exception as e: errors.append(f"{asset} {tf}: {e}")
             save(path,rows)
         if errors: print("\n".join(errors)); raise SystemExit(1)
