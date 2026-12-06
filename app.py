@@ -256,9 +256,19 @@ h2,h3 {font-weight:700;letter-spacing:-.025em;line-height:1.35}
 </style>""",unsafe_allow_html=True)
 import streamlit.components.v1 as cherry_components
 cherry_components.html("""<style>body{margin:0;background:#0b1220;color:#e2e8f0;font:14px system-ui}main{padding:22px;background:linear-gradient(120deg,#101a2d,#19263b);border:1px solid #475569;border-radius:16px}header{display:flex;justify-content:space-between;gap:10px;color:#2dd4bf;font-size:12px;letter-spacing:1px}h1{font-size:clamp(22px,4vw,36px);margin:12px 0}p{color:#cbd5e1;margin:8px 0}.flow{height:5px;border-radius:8px;background:linear-gradient(90deg,#38bdf8,#a78bfa,#2dd4bf,#38bdf8);background-size:200% 100%;animation:flow 3s linear infinite;margin-top:16px}@keyframes flow{to{background-position:200% 0}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style><main><header><b>CHERRY CRYPTO / 2029</b><span>RESEARCH TERMINAL</span></header><h1>Crypto Wealth Intelligence</h1><p>Market intelligence · Technical opportunities · Portfolio research</p><div class="flow"></div></main>""",height=185,scrolling=True)
-st.caption('Spot research only • Closed-candle screening • No automatic execution')
 from market_alerts import render_alerts
-render_alerts()
+if st.session_state.get('main_navigation','Overview')=='BTC Intelligence':
+    with st.container(border=True):
+        title_col, refresh_col, alerts_col=st.columns([2,1,1])
+        title_col.markdown("**Bitcoin Intelligence**")
+        title_col.caption("Auto-check: 60s · Spot research only")
+        if refresh_col.button("↻ Refresh BTC",key="btc_top_refresh"):
+            st.session_state["btc_toolbar_refresh"]=True
+        with alerts_col:
+            render_alerts()
+else:
+    st.caption('Spot research only • Closed-candle screening • No automatic execution')
+    render_alerts()
 with st.sidebar:
     st.markdown('<div class="brand-lockup"><div class="brand-symbol"><svg viewBox="0 0 32 32" width="30" height="30" fill="none" aria-hidden="true"><path d="M5 24V8M5 24H27M9 19L15 13L20 16L27 7M21 7H27V13" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><div class="brand-name">Crypto Wealth</div><div class="brand-subtitle">INTELLIGENCE 2029</div></div></div>',unsafe_allow_html=True)
     valid_pages=['Overview','BTC Intelligence','Altcoin Rotation','Opportunities','My Portfolio','Research Desk']
