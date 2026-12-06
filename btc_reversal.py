@@ -307,10 +307,13 @@ def render(daily, current_price=None, asset="BTC"):
             try: biases[tf]=structure_bias(frames[selected] if tf==selected else candles(step,asset))
             except Exception: biases[tf]="Unavailable"
         st.markdown("**Multi-timeframe structure · closed candles**")
-        for col,(tf,bias) in zip(st.columns(5),list(biases.items())[:5]):
-            col.metric(tf,bias)
-        for col,(tf,bias) in zip(st.columns(5),list(biases.items())[5:]):
-            col.metric(tf,bias)
+        from html import escape as _escape
+        palette={"bullish":("#123a2b","#4ade80","↑"),"bearish":("#401f29","#fb7185","↓"),"mixed":("#3b321c","#facc15","↔")}
+        tiles=[]
+        for tf,bias in biases.items():
+            bg,fg,arrow=palette.get(str(bias).lower(),("#273244","#cbd5e1","–"))
+            tiles.append(f'<div style="background:{bg};color:{fg};border:1px solid {fg}44;border-radius:6px;padding:4px 8px;text-align:center;font-size:12px;line-height:1.3;white-space:nowrap"><strong>{_escape(str(tf))}</strong> · {arrow} {_escape(str(bias))}</div>')
+        st.markdown('<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:5px;margin-bottom:8px">'+''.join(tiles)+'</div>',unsafe_allow_html=True)
         for direction,candidates in groups.items():
             if any("Reference entry" in c for c in candidates):
                 st.caption(direction+" reference signals: "+alignment(selected,direction,biases))
