@@ -4,6 +4,7 @@ import requests
 import time
 import math
 from html import escape
+from smc_strategy_registry import strategy_id
 import streamlit as st
 
 @st.cache_data(ttl=30,show_spinner=False)
@@ -94,6 +95,8 @@ def detect(d,side,model='Strict'):
     if not state: return {"Direction":"Long" if side==1 else "Short","Stage":"WAIT"}
     out={"Direction":"Long" if side==1 else "Short","Stage":state["stage"],"Sweep price":side*state["extreme"],"Events":", ".join(x[0] for x in state["events"])}
     out["Model"]=model
+    out["Strategy ID"]=strategy_id(model)
+    out["Strategy version"]="2.0"
     out["Adaptive RVOL threshold"]=round(float(adaptive.iloc[-1]),2) if pd.notna(adaptive.iloc[-1]) else None
     out["Swept level"]=side*state["swept"]
     out["Invalidation"]=side*state["extreme"]
