@@ -50,7 +50,7 @@ a{color:#60A5FA}
 @media(max-width:800px){[data-testid="stHorizontalBlock"]{flex-wrap:wrap}[data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{flex:1 1 220px;min-width:0}}
 </style>""",unsafe_allow_html=True)
 valid_pages=['Overview','BTC Intelligence','ETH Intelligence','SOL Intelligence','ZEC Intelligence','XAU Intelligence','Altcoin Rotation','Opportunities','My Portfolio','Research Desk']
-aliases={'Coin Opportunities':'Opportunities','Coin Research':'Altcoin Rotation','Events & Unlocks':'Research Desk','News':'Research Desk','Risk Management':'My Portfolio','Mover Reversal':'Opportunities'}
+aliases={'Coin Opportunities':'Opportunities','Coin Research':'Altcoin Rotation','Events & Unlocks':'Altcoin Rotation','News':'Research Desk','Risk Management':'My Portfolio','Mover Reversal':'Opportunities'}
 requested=st.query_params.get('page','Overview')
 requested=aliases.get(requested,requested)
 st.session_state['main_navigation']=requested if requested in valid_pages else 'Overview'
@@ -213,10 +213,10 @@ df['Potential action']=df.Signal.map(actions).fillna('Review evidence')
 sections={
     'Overview':['Market scanner'],
     'BTC Intelligence':['BTC Macro Cycles'],
-    'Altcoin Rotation':['Coin research','Long-Term Candidates'],
+    'Altcoin Rotation':['Coin research','Long-Term Candidates','Unlock Intelligence'],
     'Opportunities':['Integrated Opportunities','Opportunity Hub','Timeframe opportunities','Buy & sell zones','Intelligence lab','Mover Reversal Intelligence'],
     'My Portfolio':['Portfolio tracker','Risk calculator'],
-    'Research Desk':['Technical glossary','Research queries','Data health','Token Unlock Calendar','Decision calendar','Market News','Coin News & Alerts','Technical alerts']
+    'Research Desk':['Technical glossary','Research queries','Data health','Decision calendar','Market News','Coin News & Alerts','Technical alerts']
 }
 section=st.session_state.get('main_navigation','Overview')
 options=sections[section]
@@ -292,7 +292,7 @@ if page=="Market scanner":
     selection=st.dataframe(styled,on_select='rerun',selection_mode='single-row',key='market_coin_select',use_container_width=True,hide_index=True,row_height=44,column_config={'Pair':st.column_config.TextColumn('Asset / Pair',width='small'),'Market condition':st.column_config.TextColumn('Market condition',width='medium'),'Score':st.column_config.ProgressColumn('Technical score',min_value=0,max_value=100,format='%d')});st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
     if selection.selection.rows: st.session_state['selected_market_coin']=view.iloc[selection.selection.rows[0]].Pair
     st.warning('Watch signals are technical screening only. Verify identity, liquidity, fundamentals, unlocks and risk/reward. Score is not a probability.')
-if page=="Token Unlock Calendar":
+if page=="Unlock Intelligence":
     from unlocks import render
     render()
 if page=="Coin research":
