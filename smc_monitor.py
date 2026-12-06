@@ -4,6 +4,7 @@ from pathlib import Path
 import pandas as pd
 from btc_reversal import MODELS, detect, candles
 from smc_strategy_registry import strategy_id
+from adaptive_smc_rsi import confirmations
 from btc_reversal import structure_bias, alignment, cost_target
 
 FRAMES={"1M":60,"5M":300,"15M":900,"30M":1800,"1H":3600,"4H":14400,"6H":21600,"12H":43200,"1D":86400,"1W":604800}
@@ -66,6 +67,10 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None):
             advance(row,bar,step)
         active=[r for r in active if r["status"]=="PENDING"]
         window=d.iloc[max(0,i-499):i+1].reset_index(drop=True)
+        adaptive_start=int(pd.Timestamp('2026-12-06T19:45:00Z').timestamp())
+        stamp=int(bar.timestamp)+step
+        biases={k:structure_bias(v[v.timestamp+FRAMES[k]<=stamp]) for k,v in (contexts or {}).items() if FRAMES[k]>step}
+        filters={s:confirmations(window,s,alignment(tf,d,biases)=='HTF aligned') for s,d in ((1,'Long'),(-1,'Short'))} if not replay and adaptive_start<=stamp<adaptive_start+15*86400 else {}
         for model in MODELS:
             for side in (1,-1):
                 out=detect(window,side,model)
@@ -74,6 +79,15 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None):
                 if pd.isna(signal) or int(signal.timestamp())!=int(bar.timestamp): continue
                 stamp=int(bar.timestamp)+step
                 sid=strategy_id(model); direction=out["Direction"]
+                for variant in filters.get(side,()):
+                    aid=sid+":"+variant
+                    if any(str(x.get("strategy","")).split(" ",1)[0]==aid for x in active): continue
+                    name=aid+" "+model
+                    akey=hashlib.sha256(f"{asset}:{tf}:{aid}:2.2:{direction}:{stamp}:{mode}".encode()).hexdigest()
+                    identity_a=(name,direction,stamp)
+                    if akey in seen or identity_a in existing: continue
+                    row_a=dict(setup_id=akey,pair=asset+"USD",timeframe=tf,strategy=name,version="2.2",experiment="adaptive-15d",htf_alignment=alignment(tf,direction,biases),htf_biases=biases,side=direction,mode=mode,signal_close=stamp,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
+                    rows.append(row_a); active.append(row_a); seen.add(akey); existing.add(identity_a)
                 if not replay and any(str(x.get("strategy","")).split(" ",1)[0]==sid for x in active): continue
                 version="2.0" if replay else "2.2"
                 biases={k:structure_bias(v[v.timestamp+FRAMES[k]<=stamp]) for k,v in (contexts or {}).items() if FRAMES[k]>step}
