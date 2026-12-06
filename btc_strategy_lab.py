@@ -248,16 +248,6 @@ def render():
     lo=float(visible.low.min()); hi=float(visible.high.max()); pad=max((hi-lo)*.12,hi*.001)
     left=dates.iloc[max(0,len(d)-150)]; right=dates.iloc[-1]
     fig=go.Figure(go.Candlestick(x=dates.tail(250),open=d.open.tail(250),high=d.high.tail(250),low=d.low.tail(250),close=d.close.tail(250),name="BTCUSD",increasing_line_color="#089981",decreasing_line_color="#f23645"))
-    if name=="Fibonacci" and "anchors" in r:
-        a,b=r["anchors"]
-        start=dates.iloc[a[0]]
-        for label,value in r["levels"].items():
-            fig.add_shape(type="line",x0=start,x1=right,y0=value,y1=value,line=dict(color="#b45309" if label in ("0.618","0.65") else "#64748b",width=1))
-            fig.add_annotation(x=right,y=value,text=f"{label} · {value:,.0f}",showarrow=False,xanchor="right",font=dict(color="#334155",size=10),bgcolor="#ffffff")
-        z=sorted([r["levels"]["0.618"],r["levels"]["0.65"]])
-        fig.add_shape(type="rect",x0=dates.iloc[b[0]],x1=right,y0=z[0],y1=z[1],fillcolor="#f59e0b",opacity=.15,line_width=0,layer="below")
-    else:
-        for label,value in r["levels"].items(): fig.add_hline(y=value,annotation_text=label)
     colors={"1W":"#9333ea","1D":"#2563eb","4H":"#b45309","1H":"#059669","15M":"#0891b2","5M":"#db2777","1M":"#64748b"}
     topdown=st.checkbox("Show higher-timeframe drawings",value=True,key="strategy_topdown")
     show_broken=st.checkbox("Show broken historical trendlines",value=False,key="strategy_broken") if "Trendline" in selected else False
@@ -271,10 +261,18 @@ def render():
         color=colors[t]
         for e in selected:
             other=rs[e]
-            if t!=tf or e!=name:
-                for label,value in other["levels"].items():
-                    if np.isfinite(value) and lo-pad<=value<=hi+pad:
-                        fig.add_hline(y=value,line_color=color,line_dash="dot",annotation_text=f"{t} {e} {label}",annotation_font_color=color,annotation_font_size=9)
+            for label,value in other["levels"].items():
+                if not np.isfinite(value) or not lo-pad<=value<=hi+pad: continue
+                if e=="Fibonacci" and label not in ("0","0.5","0.618","0.65","1"): continue
+                start=max(left,times.iloc[-30])
+                if e=="Fibonacci" and "anchors" in other:
+                    start=max(left,times.iloc[other["anchors"][1][0]])
+                if start>=right: continue
+                fig.add_trace(go.Scatter(x=[start,right],y=[value,value],mode="lines",name=f"{t} {e} {label}",legendgroup=t+e,showlegend=False,line=dict(color=color,dash="dot" if e=="Fibonacci" else "dash",width=1),hovertemplate=f"{t} {e} {label}: %{{y:,.2f}}<extra></extra>"))
+            if e=="Fibonacci" and "anchors" in other and not other.get("invalid"):
+                z=sorted([other["levels"]["0.618"],other["levels"]["0.65"]])
+                start=max(left,times.iloc[other["anchors"][1][0]])
+                if start<right: fig.add_shape(type="rect",x0=start,x1=right,y0=z[0],y1=z[1],fillcolor=color,opacity=.09,line_width=0,layer="below")
             lines=other["lines"]
             if e=="Trendline":
                 lines=[]
@@ -303,4 +301,4 @@ def render():
     fig.update_yaxes(range=[lo-pad,hi+pad],side="right",gridcolor="#e8edf2",fixedrange=False,tickfont=dict(color="#263238"),linecolor="#94a3b8",showticklabels=True)
     fig.update_layout(uirevision=tf+name,dragmode="pan",hovermode="closest")
     st.plotly_chart(fig,use_container_width=True,theme=None,config={"scrollZoom":True,"displaylogo":False})
-    st.caption("Backtesting, walk-forward validation and remaining engines pending.")
+    st.caption("Hover over strategy levels for timeframe, name and price. Backtesting and walk-forward validation pending.")
