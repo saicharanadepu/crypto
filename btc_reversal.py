@@ -286,7 +286,7 @@ def paper_pnl_meter(trade, quote, direction, asset="BTC", label="Gross P&amp;L")
             cls = "energy-segment loss" if loss_side else "energy-segment profit"
             segments.append(f'<i class="{cls}" style="--amount:{fraction:.3f};--delay:{distance*0.07:.2f}s"><em></em></i>')
         energy = '<div class="energy-track">' + ''.join(segments) + '</div>'
-        return f'<div style="--pnl:{color};--meter:{meter_color};--pnl-heat:{heat:.2f};--pnl-glow:{glow:.1f}px"><div class="pnl-row"><span>{label} · {usd}</span><b style="color:{color}">{100*delta/entry:+.2f}%</b><span>{delta/risk:+.2f}R</span></div>{energy}<div class="pnl-labels"><span>SL</span><span>ENTRY</span><span>TP</span></div></div>'
+        return f'<div style="--pnl:{color};--meter:{meter_color};--pnl-heat:{heat:.2f};--pnl-glow:{glow:.1f}px"><div class="pnl-row"><span>{label} · <b style="color:{color}">{usd}</b></span><b style="color:{color}">{100*delta/entry:+.2f}%</b><b style="color:{color}">{delta/risk:+.2f}R</b></div>{energy}<div class="pnl-labels"><span>SL</span><span>ENTRY</span><span>TP</span></div></div>'
     except (TypeError, ValueError, KeyError, OverflowError):
         return '<small>Live P&amp;L unavailable</small>'
 
