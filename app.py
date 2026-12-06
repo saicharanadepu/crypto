@@ -271,7 +271,6 @@ with st.sidebar:
         st.query_params['page']=dest
     for destination, glyph, label in [('Overview','▦','Market Command Center'),('BTC Intelligence','₿','Bitcoin Intelligence'),('Altcoin Rotation','◎','Altcoin Rotation'),('Opportunities','↗','Opportunity Scanner'),('My Portfolio','▣','My Portfolio'),('Research Desk','⌘','Research & Learning')]:
         st.button(f'{glyph}   {label}',key='nav_'+destination,use_container_width=True,type='primary' if st.session_state['main_navigation']==destination else 'secondary',on_click=navigate,args=(destination,))
-    learning_mode=st.selectbox('Display mode',['Beginner','Trader','Research'],key='v5_display_mode')
     st.divider()
     with st.expander('Data settings'):
         provider=st.selectbox('Public data provider',[AUTO,*PROVIDERS])
@@ -386,6 +385,9 @@ if section=="BTC Intelligence":
     [data-testid="stSidebar"] [class*="st-key-nav_"] button:hover{background:#26364b!important;border-color:#a78bfa!important}
     [data-testid="stSidebar"] [data-baseweb="select"]>div{background:#172235!important;color:#e2e8f0!important;border-color:#475569!important}
     [data-testid="stSidebar"] [data-testid="stExpander"]{background:#172235!important;border-color:#475569!important}
+    [data-testid="stSidebar"] button[kind="secondary"]{background:#172235!important;color:#e2e8f0!important;border-color:#475569!important}
+    [data-testid="stSidebar"] button:disabled{opacity:.55!important;background:#172235!important;color:#94a3b8!important}
+    [data-testid="stSidebar"] button[kind="primary"]:not([disabled]){border-color:#38bdf8!important}
     [data-testid="stSidebar"] svg{color:#94a3b8!important}
     [data-testid="stSidebar"] hr{border-color:#334155!important}
     [data-testid="stSidebar"] [data-testid="stVerticalBlock"]{gap:.65rem}
@@ -408,7 +410,7 @@ else:
     st.markdown(f'<div class="section-heading">{section}</div>',unsafe_allow_html=True)
 if page=="Market scanner":
     from v5_overview import render as render_v5
-    render_v5(df,learning_mode)
+    render_v5(df)
     st.subheader('Market opportunities & risk radar')
     st.caption('Market condition describes observed evidence; potential action is a research step, not an order.')
     focus=st.radio('Focus', ['All assets','Bullish momentum','Potential bottoms','Support breakdowns','Waiting / unavailable'],horizontal=True)
