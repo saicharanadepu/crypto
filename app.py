@@ -9,7 +9,7 @@ from intelligence import intelligence
 from timeframes import multi
 from opportunities import extra, opportunities, research
 from providers import AUTO, PROVIDERS, Router
-st.set_page_config(page_title='Crypto Wealth Intelligence 2029',layout='wide')
+st.set_page_config(page_title='Crypto Wealth Intelligence 2029',layout='wide',initial_sidebar_state='collapsed')
 import re
 original=Path(__file__).with_name('pairs.txt').read_text().upper().split()
 invalid=[p for p in original if not re.fullmatch(r'[A-Z0-9]+USDT',p)]
@@ -22,17 +22,6 @@ def coindcx_catalog():
     return load_coindcx()
 contracts,contract_errors=coindcx_catalog()
 pairs=expand_coindcx(pairs,contracts)
-with st.sidebar.expander('CoinDCX Futures universe'):
-    st.write(f'{len(contracts)} contract / margin records')
-    st.caption('Spot scanner uses provisional USDT ticker mappings, not futures candles.')
-    for error in contract_errors: st.warning(error)
-    if contracts:
-        catalog=pd.DataFrame(contracts).drop_duplicates()
-        st.dataframe(catalog,hide_index=True)
-        st.download_button('Download CoinDCX contracts',catalog.to_csv(index=False),'coindcx_futures.csv')
-    if st.button('Refresh CoinDCX listings'):
-        coindcx_catalog.clear()
-        st.rerun()
 
 st.markdown("""<style>
 .stApp,[data-testid="stHeader"]{background:#0B1120;color:#F8FAFC;font-family:"Segoe UI",Arial,sans-serif}
@@ -55,11 +44,21 @@ h1,h2,h3,.section-heading{color:#F8FAFC;font-weight:700;letter-spacing:0}
 [data-testid="stTable"] th,[data-testid="stTable"] td{padding:8px 12px;border-bottom:1px solid #334155;color:#F8FAFC}[data-testid="stTable"] th{background:#23334B}
 [data-testid="stDataFrame"],[data-testid="stPlotlyChart"]{border:1px solid #334155;border-radius:10px;overflow:hidden}
 .brand-lockup{display:flex;align-items:center;gap:12px;padding:8px 0 14px;border-bottom:1px solid #334155}.brand-symbol{width:44px;height:44px;flex:0 0 44px;border-radius:10px;background:#23334B;display:flex;align-items:center;justify-content:center}.brand-name{font-size:19px;font-weight:700;color:#F8FAFC}.brand-subtitle{font-size:11px;color:#B8C5D6}
-[data-testid="stSidebar"] [class*="st-key-nav_"] button{width:100%;justify-content:flex-start;min-height:44px;text-align:left;font-weight:600}
-[data-testid="stSidebar"] [class*="st-key-nav_"] button p{font-size:15px}
+[class*="st-key-nav_"] button{width:100%;justify-content:center;min-height:44px;text-align:center;font-weight:600}
+[class*="st-key-nav_"] button p{font-size:15px}
 a{color:#60A5FA}
 @media(max-width:800px){[data-testid="stHorizontalBlock"]{flex-wrap:wrap}[data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{flex:1 1 220px;min-width:0}}
 </style>""",unsafe_allow_html=True)
+valid_pages=['Overview','BTC Intelligence','Altcoin Rotation','Opportunities','My Portfolio','Research Desk']
+aliases={'Coin Opportunities':'Opportunities','Coin Research':'Altcoin Rotation','Events & Unlocks':'Research Desk','News':'Research Desk','Risk Management':'My Portfolio','Mover Reversal':'Opportunities'}
+requested=st.query_params.get('page','Overview')
+requested=aliases.get(requested,requested)
+st.session_state['main_navigation']=requested if requested in valid_pages else 'Overview'
+def navigate(dest):
+    st.session_state['main_navigation']=dest
+    st.query_params['page']=dest
+for col, (destination, glyph, label) in zip(st.columns(6), [('Overview','▦','Market Command Center'),('BTC Intelligence','₿','Bitcoin Intelligence'),('Altcoin Rotation','◎','Altcoin Rotation'),('Opportunities','↗','Opportunity Scanner'),('My Portfolio','▣','My Portfolio'),('Research Desk','⌘','Research & Learning')]):
+    col.button(f'{glyph}   {label}',key='nav_'+destination,use_container_width=True,type='primary' if st.session_state['main_navigation']==destination else 'secondary',on_click=navigate,args=(destination,))
 import streamlit.components.v1 as cherry_components
 btc_page_header=st.session_state.get('main_navigation','Overview')=='BTC Intelligence'
 header_title="Bitcoin Intelligence" if btc_page_header else "Crypto Wealth Intelligence"
@@ -77,25 +76,24 @@ if st.session_state.get('main_navigation','Overview')=='BTC Intelligence':
 else:
     st.caption('Spot research only • Closed-candle screening • No automatic execution')
     render_alerts()
-with st.sidebar:
-    st.markdown('<div class="brand-lockup"><div class="brand-symbol"><svg viewBox="0 0 32 32" width="30" height="30" fill="none" aria-hidden="true"><path d="M5 24V8M5 24H27M9 19L15 13L20 16L27 7M21 7H27V13" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><div class="brand-name">Crypto Wealth</div><div class="brand-subtitle">INTELLIGENCE 2029</div></div></div>',unsafe_allow_html=True)
-    valid_pages=['Overview','BTC Intelligence','Altcoin Rotation','Opportunities','My Portfolio','Research Desk']
-    aliases={'Coin Opportunities':'Opportunities','Coin Research':'Altcoin Rotation','Events & Unlocks':'Research Desk','News':'Research Desk','Risk Management':'My Portfolio','Mover Reversal':'Opportunities'}
-    requested=st.query_params.get('page','Overview')
-    requested=aliases.get(requested,requested)
-    st.session_state['main_navigation']=requested if requested in valid_pages else 'Overview'
-    def navigate(dest):
-        st.session_state['main_navigation']=dest
-        st.query_params['page']=dest
-    for destination, glyph, label in [('Overview','▦','Market Command Center'),('BTC Intelligence','₿','Bitcoin Intelligence'),('Altcoin Rotation','◎','Altcoin Rotation'),('Opportunities','↗','Opportunity Scanner'),('My Portfolio','▣','My Portfolio'),('Research Desk','⌘','Research & Learning')]:
-        st.button(f'{glyph}   {label}',key='nav_'+destination,use_container_width=True,type='primary' if st.session_state['main_navigation']==destination else 'secondary',on_click=navigate,args=(destination,))
-    st.divider()
+with st.expander('Settings & market scanner'):
     with st.expander('Data settings'):
         provider=st.selectbox('Public data provider',[AUTO,*PROVIDERS])
         if st.button('Test API connection'):
             router=Router(provider)
             for name,items in router.catalogs.items(): st.success(f'{name}: {len(items)} USDT spot pairs')
             for name,error in router.errors.items(): st.warning(f'{name}: {error}')
+    with st.expander('CoinDCX Futures universe'):
+        st.write(f'{len(contracts)} contract / margin records')
+        st.caption('Spot scanner uses provisional USDT ticker mappings, not futures candles.')
+        for error in contract_errors: st.warning(error)
+        if contracts:
+            catalog=pd.DataFrame(contracts).drop_duplicates()
+            st.dataframe(catalog,hide_index=True)
+            st.download_button('Download CoinDCX contracts',catalog.to_csv(index=False),'coindcx_futures.csv')
+        if st.button('Refresh CoinDCX listings'):
+            coindcx_catalog.clear()
+            st.rerun()
 from scan_worker import ScanWorker
 @st.cache_resource
 def shared_scan_worker(version):
@@ -125,7 +123,7 @@ def scan_status():
         st.session_state['provider']=result[2]
         st.session_state['worker_stamp']=result[1]
         st.rerun()
-with st.sidebar:
+with st.expander('Market scan controls'):
     scan_status()
 @st.cache_data(ttl=300,show_spinner=False)
 def background_snapshot():
@@ -141,7 +139,9 @@ def background_snapshot():
     stamp=pd.Timestamp(data['timestamp'])
     if stamp.tzinfo is None or stamp>pd.Timestamp.now(tz='UTC'): raise ValueError('Invalid snapshot timestamp')
     return frame,stamp.isoformat()
-if st.sidebar.button('Refresh background results'):
+with st.expander('Background data controls'):
+    refresh_background=st.button('Refresh background results')
+if refresh_background:
     background_snapshot.clear()
     st.session_state.pop('result',None)
     st.session_state.pop('worker_stamp',None)
@@ -149,7 +149,7 @@ try:
     bg=background_snapshot()
 except Exception as exc:
     bg=None
-    st.sidebar.caption(f'Background snapshot unavailable: {exc}')
+    st.caption(f'Background snapshot unavailable: {exc}')
 st.session_state['background_health'] = {'label':'Market scanner unavailable','color':'#fb7185'}
 if bg:
     age=(pd.Timestamp.now(tz='UTC')-pd.Timestamp(bg[1])).total_seconds()/3600
@@ -203,10 +203,10 @@ if section=="BTC Intelligence":
     .stApp,[data-testid="stHeader"]{background:#0B1120!important;color:#F8FAFC!important}
     [data-testid="stSidebar"]{background:#101827!important;border-color:#334155!important;color:#F8FAFC!important}
     [data-testid="stSidebar"] :is(p,label,summary,h1,h2,h3,h4,small,span){color:#D5DFEC!important}
-    [data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="secondary"]{background:#151E2E!important;border:1px solid #334155!important;color:#F8FAFC!important}
-    [data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="primary"]{background:#23334B!important;border:1px solid #60A5FA!important;box-shadow:inset 3px 0 #60A5FA;color:#fff!important}
-    [data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="primary"] p{color:#93C5FD!important}
-    [data-testid="stSidebar"] [class*="st-key-nav_"] button:hover{background:#334155!important;border-color:#B5BDF9!important}
+    [class*="st-key-nav_"] button[kind="secondary"]{background:#151E2E!important;border:1px solid #334155!important;color:#F8FAFC!important}
+    [class*="st-key-nav_"] button[kind="primary"]{background:#23334B!important;border:1px solid #60A5FA!important;box-shadow:inset 3px 0 #60A5FA;color:#fff!important}
+    [class*="st-key-nav_"] button[kind="primary"] p{color:#93C5FD!important}
+    [class*="st-key-nav_"] button:hover{background:#334155!important;border-color:#B5BDF9!important}
     [data-testid="stSidebar"] [data-baseweb="select"]>div{background:#151E2E!important;color:#F8FAFC!important;border-color:#475569!important}
     [data-testid="stSidebar"] [data-testid="stExpander"]{background:#151E2E!important;border-color:#475569!important}
     [data-testid="stSidebar"] button[kind="secondary"]{background:#151E2E!important;color:#F8FAFC!important;border-color:#475569!important}
