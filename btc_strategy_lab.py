@@ -7,7 +7,6 @@ from btc_reversal import candles, detect
 
 NAMES=["Trendline","Fibonacci","Volume profile proxy","Pitchfork","Gann Box & Fan","Classical patterns","Triangle compression","Elliott Wave","Daily range","SMC liquidity"]
 
-@st.cache_data(ttl=60, max_entries=64, show_spinner=False)
 def analyze(d):
     d=d.reset_index(drop=True)
     c=float(d.close.iloc[-1]); prev=float(d.close.iloc[-2])
@@ -54,14 +53,12 @@ def analyze(d):
             break
     return out
 
-@st.fragment
 def render():
     from html import escape
     from concurrent.futures import ThreadPoolExecutor
     st.markdown("**Multi-Timeframe Swing & Strategy Intelligence**")
     steps={"1W":604800,"1D":86400,"4H":14400,"1H":3600,"15M":900,"5M":300,"1M":60}
     tf=st.segmented_control("Research timeframe",list(steps),default="1H",key="multi_strategy_tf") or "1H"
-    @st.cache_data(ttl=30,max_entries=16,show_spinner=False)
     def load(t):
         try:
             if t=="1W":
@@ -81,9 +78,8 @@ def render():
         except Exception as exc:
             return None,None,str(exc)
     frames={}
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        for t,result in zip(dict.fromkeys(["1W","1D","4H","1H",tf]),pool.map(load,dict.fromkeys(["1W","1D","4H","1H",tf]))):
-            frames[t]=result
+    for t in dict.fromkeys([tf,"1D","4H","1H","1W"]):
+        frames[t]=load(t)
     d,results,error=frames[tf]
     st.caption("Closed-candle BTCUSD research · agreement counts are not probabilities")
     rows=[]
@@ -175,5 +171,5 @@ def render():
     fig.update_xaxes(range=[left,right],gridcolor="#e8edf2",tickfont=dict(color="#263238"),linecolor="#94a3b8",showticklabels=True)
     fig.update_yaxes(range=[lo-pad,hi+pad],side="right",gridcolor="#e8edf2",fixedrange=False,tickfont=dict(color="#263238"),linecolor="#94a3b8",showticklabels=True)
     fig.update_layout(uirevision=tf+name,dragmode="pan",hovermode="closest")
-    st.plotly_chart(fig,use_container_width=True,theme=None,config={"scrollZoom":True,"displaylogo":False},on_select="ignore")
+    st.plotly_chart(fig,use_container_width=True,theme=None,config={"scrollZoom":True,"displaylogo":False})
     st.caption("Backtesting, walk-forward validation and remaining engines pending.")
