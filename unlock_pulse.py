@@ -384,4 +384,77 @@ def supply_report(event):
         st.markdown("#### Potential and risks — research checklist")
         st.write("Assess real usage, token demand and value capture, adoption, competition, security, vesting beneficiaries and dilution. Project descriptions alone do not establish investment potential.")
         st.caption("Source: CoinGecko /coins/"+cid+" | Updated: "+str(p.get("last_updated")))
+        vesting_research(cid,event,p)
     except Exception as e:st.warning("Fundamental data unavailable: "+str(e))
+
+@st.cache_data(ttl=3600,show_spinner=False)
+def llama_emissions():
+    import os
+    key=os.getenv("DEFILLAMA_API_KEY")
+    if not key:
+        try: key=st.secrets.get("DEFILLAMA_API_KEY")
+        except Exception: pass
+    if not key: return None
+    r=requests.get("https://pro-api.llama.fi/api/emissions",headers={"x-api-key":key},timeout=20)
+    if r.status_code!=200: raise ValueError("Vesting provider HTTP "+str(r.status_code))
+    data=r.json()
+    if not isinstance(data,list): raise ValueError("Unexpected vesting schema")
+    return data
+
+def vesting_research(cid,event,profile):
+    import altair as alt
+    st.markdown("#### Vesting evidence and future releases")
+    st.link_button("Explore DefiLlama vesting research","https://defillama.com/unlocks")
+    try:
+        data=llama_emissions()
+        matches=[x for x in (data or []) if x.get("gecko_id")==cid]
+        if len(matches)==1:
+            x=matches[0]
+            locked=x.get("totalLocked"); maximum=x.get("maxSupply")
+            if isinstance(locked,(int,float)) and isinstance(maximum,(int,float)) and maximum>0 and 0<=locked<=maximum:
+                share=100*locked/maximum
+                a,b=st.columns(2)
+                a.metric("Provider locked share of maximum",f"{share:.2f}%")
+                b.metric("Provider locked tokens",f"{locked:,.0f}")
+                st.caption("Provider schedule estimate; complement includes any unscheduled supply and is not independently verified unlocked supply.")
+            st.write("Provider next event",x.get("nextEvent"))
+            with st.expander("Provider event records and sources"):
+                st.json({"events":x.get("events"),"sources":x.get("sources"),"unlocksPerDay":x.get("unlocksPerDay")})
+        else: st.info("Exact vesting record unavailable. Optional DefiLlama Pro API key required for this integration.")
+    except Exception as exc: st.warning("Vesting provider unavailable: "+str(exc))
+    try:
+        records=historical_archive().get("records",[])
+        slug=event.get("Token identity")
+        if not isinstance(slug,str) or not slug:
+            st.info("No confirmed archive identity; future schedule not joined by ticker alone.")
+        else:
+            future=[]
+            for x in records:
+                if x.get("slug")!=slug: continue
+                t=pd.to_datetime(x.get("date"),utc=True,errors="coerce")
+                if pd.isna(t) or t<=pd.Timestamp.now(tz="UTC"):continue
+                future.append({"Date UTC":t,"Reported USD":x.get("usd"),"Verification":x.get("verification_status"),"Source":x.get("source_url")})
+            if future:
+                frame=pd.DataFrame(future).sort_values("Date UTC")
+                st.metric("Known future schedule records",len(frame))
+                st.dataframe(frame,hide_index=True)
+                st.caption("Known records only; not a complete lifetime vesting schedule.")
+            else: st.info("No future records in archive; remaining vesting is unknown.")
+    except Exception: st.info("Schedule archive unavailable.")
+    st.markdown("#### Independent fundamental research evidence")
+    st.caption("Enter independently reviewed findings with source URLs. Missing dimensions remain unscored. This is a reviewer rubric, not an automated whitepaper analysis or investment prediction.")
+    dimensions={"Technology and security":20,"Token utility and value capture":20,"Adoption and usage":20,"Revenue and sustainability":15,"Competition and execution":10,"Vesting and dilution":15}
+    total=0; covered=0; findings=[]
+    for i,(label,weight) in enumerate(dimensions.items()):
+        with st.expander(label):
+            rating=st.selectbox("Evidence assessment",["Not reviewed","Weak","Mixed","Strong"],key=f"fund_rating_{cid}_{i}")
+            source=st.text_input("Evidence URL",key=f"fund_source_{cid}_{i}")
+            note=st.text_area("Independent finding",key=f"fund_note_{cid}_{i}")
+            if rating!="Not reviewed" and source.startswith("https://") and note.strip():
+                covered+=weight; total+=weight*{"Weak":0,"Mixed":.5,"Strong":1}[rating]
+                findings.append({"Dimension":label,"Assessment":rating,"Weight":weight,"Source":source,"Finding":note})
+    st.metric("Reviewed evidence coverage",f"{covered}%")
+    if covered==100: st.metric("Reviewer fundamental score",f"{total:.1f}/100")
+    else: st.info("Overall score withheld until all evidence dimensions are reviewed.")
+    if findings:
+        st.download_button("Export fundamental research evidence",pd.DataFrame(findings).to_csv(index=False),file_name=cid+"_fundamental_research.csv",key="fund_export_"+cid)
