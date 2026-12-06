@@ -299,11 +299,24 @@ def render(daily, current_price=None, asset="BTC"):
         fig=go.Figure(go.Candlestick(x=dates,open=f.open,high=f.high,low=f.low,close=f.close,name=f"{asset}USD"))
         import re
         seen=set()
+        # Independent historical sweep drawings, using only preceding closed bars.
+        prior_high=f.high.shift(1).rolling(20).max()
+        prior_low=f.low.shift(1).rolling(20).min()
+        for mask,levels,wicks,label,color in (
+            ((f.high>prior_high)&(f.close<prior_high),prior_high,f.high,"BSL Sweep","#fb7185"),
+            ((f.low<prior_low)&(f.close>prior_low),prior_low,f.low,"SSL Sweep","#34d399")):
+            positions=[i for i,hit in enumerate(mask) if hit][-3:]
+            for i in positions:
+                y=float(levels.iloc[i])
+                x=dates.iloc[i]
+                fig.add_shape(type="line",x0=dates.iloc[max(0,i-8)],x1=x,y0=y,y1=y,line=dict(color=color,width=1.5,dash="dot"))
+                fig.add_trace(go.Scatter(x=[x],y=[float(wicks.iloc[i])],mode="markers",marker=dict(color=color,size=8,symbol="diamond"),hovertemplate=f"{label} · swept {y:,.2f}<extra></extra>",showlegend=False))
+                fig.add_annotation(x=x,y=float(wicks.iloc[i]),text=f"{label} {y:,.2f}",showarrow=False,yshift=12 if label.startswith("BSL") else -12,font=dict(color=color,size=10))
         for direction,candidates in groups.items():
             color="#34d399" if direction=="Long" else "#fb7185"
             for row in candidates[:1]:
                 if row["Stage"]=="WAIT": continue
-                for key,label in (("Sweep price","Sweep"),("CHoCH level","CHoCH"),("BOS level","BOS")):
+                for key,label in (("CHoCH level","CHoCH"),("BOS level","BOS")):
                     if key not in row: continue
                     y=float(row[key])
                     if not math.isfinite(y): continue
