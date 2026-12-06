@@ -23,8 +23,10 @@ STRATEGIES = {
     "DOW03": ("Dow trend continuation", "implemented"),
     "DOW04": ("Dow volume confirmation", "implemented"),
     "DOW05": ("Dow secondary pullback", "implemented"),
+    "DOW06": ("Dow multi-timeframe alignment", "implemented"),
     "DOW07": ("Dow accumulation breakout", "implemented"),
     "DOW08": ("Dow distribution breakdown", "implemented"),
+    "DOW09": ("Dow intermarket confirmation", "implemented"),
     "DOW10": ("Dow liquidity sweep hybrid", "implemented"),
 }
 def strategy_id(name):
