@@ -48,6 +48,51 @@ asset=st.selectbox("Asset",["BTC","ETH","SOL","ZEC"])
 tf=st.selectbox("Timeframe",list(FRAMES),index=4)
 step=FRAMES[tf]
 upload=st.file_uploader("Historical OHLCV CSV",type="csv") if source=="CSV" else None
+view=st.radio("Workspace",["Current Market Intelligence","Historical Backtesting"],horizontal=True)
+if view=="Current Market Intelligence":
+    from btc_reversal import structure_bias
+    st.subheader(f"{asset} Reversal & Entry Intelligence")
+    if st.button("Scan current closed candles",disabled=source=="CSV"):
+        st.session_state.pop("current_scan",None)
+        try:
+            frames={}; errors={}
+            progress=st.progress(0)
+            for n,f in enumerate(FRAMES,1):
+                try: frames[f]=candles(source,asset,f)
+                except Exception as e: errors[f]=str(e)
+                progress.progress(n/len(FRAMES),text=f"Loading {f}")
+            if tf not in frames or frames[tf].empty: raise ValueError("Selected timeframe unavailable")
+            d=frames[tf]
+            stamp=int(d.timestamp.iloc[-1])+step
+            contexts={f:v[v.timestamp+FRAMES[f]<=stamp] for f,v in frames.items()}
+            biases={f:structure_bias(v) for f,v in contexts.items() if len(v)>=10}
+            daily=contexts.get("1D"); weekly=contexts.get("1W")
+            if daily is not None: daily=daily.assign(close_time=daily.timestamp+86400)
+            if weekly is not None: weekly=weekly.assign(close_time=weekly.timestamp+604800)
+            rows=scan_offline(d,step=step,signal_close=stamp,daily=daily,weekly=weekly)
+            st.session_state["current_scan"]=((source,asset,tf),stamp,biases,rows,errors)
+        except Exception as e: st.error(f"Current scan failed: {e}")
+    if "current_scan" in st.session_state:
+        k,stamp,biases,rows,errors=st.session_state["current_scan"]
+        if k==(source,asset,tf):
+            st.caption(f"Signal candle closed: {pd.Timestamp(stamp,unit='s',tz='UTC')}")
+            cols=st.columns(5)
+            for n,f in enumerate(reversed(list(FRAMES))):
+                cols[n%5].metric(f,str(biases.get(f,"Unavailable")))
+            for col,side in zip(st.columns(2),("Long","Short")):
+                with col:
+                    accepted=[r for r in rows if r["accepted"] and r["side"]==side]
+                    st.subheader(side.upper()+" INTELLIGENCE")
+                    st.metric("Confirmed baseline models",f"{len({r['model'] for r in accepted if r['variant']=='Baseline'})}/18")
+                    st.metric("Confirmed adaptive combinations",len([r for r in accepted if r["variant"]!="Baseline"]))
+                    if not accepted: st.caption("No accepted setup on selected closed candle")
+                    for r in accepted:
+                        st.markdown(f"**{r['model']} · {r['variant']}**")
+                        st.write({"Entry":r["entry"],"SL":r["stop"],**{f"TP{i}":t["price"] for i,t in enumerate(r["targets"],1)}})
+            if errors: st.warning("Unavailable timeframes: "+", ".join(errors))
+            with st.expander("Setup diagnostics"): render_offline(rows)
+    st.caption("Manual current-market snapshot only. Persistent forward execution and background monitoring are not enabled yet.")
+    st.stop()
 key=(source,asset,tf)
 if st.button("Load market chart",disabled=source=="CSV" and upload is None):
     st.session_state.pop("lab_result",None)
