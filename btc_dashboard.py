@@ -44,22 +44,22 @@ def extreme_history(x,d):
     view=table if choice=="Both" else table[table.Sentiment.eq(choice)]
     def episode_card(row):
         fear=row["Sentiment"]=="Extreme Fear"
-        accent="#f87171" if fear else "#2dd4bf"
+        accent="#fb7185" if fear else "#34d399"
         def ret(h):
             v=row[f"{h}D return %"]
-            color="#94a3b8" if pd.isna(v) else "#2dd4bf" if v>=0 else "#f87171"
+            color="#a8c9ce" if pd.isna(v) else "#34d399" if v>=0 else "#fb7185"
             label="Pending / unavailable" if pd.isna(v) else f"{v:+.2f}%"
             return f'<div><small>{h}D return</small><strong style="color:{color}">{label}</strong></div>'
         def usd(v): return "Unavailable" if pd.isna(v) else f"${v:,.2f}"
         return f'<article style="--accent:{accent}"><header><b>{escape(row["Sentiment"])}</b><small>{escape(row["Status"])}</small></header><div class="episode-main"><strong>{row["Extreme score"]}/100</strong><span>{row["Days"]} observed days</span></div><small>{row["Start"]} — {row["Last reading"]} · Extreme: {row["Extreme date"]}</small><div class="episode-prices"><span>BTC at start: {usd(row["BTC at start"])}</span><span>BTC at extreme: {usd(row["BTC at extreme"])}</span></div><div class="episode-returns">{"".join(ret(h) for h in (7,30,90,180))}</div></article>'
     latest_cards=pd.concat([view[view.Sentiment.eq(k)].head(1) for k in ("Extreme Fear","Extreme Greed")])
-    st.html("""<style>.cherry-episodes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-family:Segoe UI,Arial,sans-serif}.cherry-episodes article{background:#172235;border:1px solid var(--accent);border-radius:12px;padding:12px;min-width:0;color:#e2e8f0}.cherry-episodes header,.episode-main,.episode-prices{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.cherry-episodes header b{color:var(--accent);font-size:15px}.cherry-episodes small{font-size:13px;color:#d5e0ef}.episode-main strong{font-size:28px;color:var(--accent)}.episode-main span,.episode-prices{font-size:15px}.episode-prices{margin:8px 0}.episode-returns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border-top:1px solid #334155;padding-top:8px}.episode-returns strong,.episode-returns small{display:block;overflow-wrap:anywhere}.episode-returns strong{font-size:15px}@media(max-width:800px){.cherry-episodes{grid-template-columns:1fr}.episode-returns{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><div class="cherry-episodes">"""+ "".join(episode_card(row) for _,row in latest_cards.iterrows())+"</div>")
+    st.html("""<style>.cherry-episodes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-family:Segoe UI,Arial,sans-serif}.cherry-episodes article{background:#102e38;border:1px solid var(--accent);border-radius:12px;padding:12px;min-width:0;color:#effafa}.cherry-episodes header,.episode-main,.episode-prices{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.cherry-episodes header b{color:var(--accent);font-size:15px}.cherry-episodes small{font-size:13px;color:#c5e0e4}.episode-main strong{font-size:28px;color:var(--accent)}.episode-main span,.episode-prices{font-size:15px}.episode-prices{margin:8px 0}.episode-returns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border-top:1px solid #28505c;padding-top:8px}.episode-returns strong,.episode-returns small{display:block;overflow-wrap:anywhere}.episode-returns strong{font-size:15px}@media(max-width:800px){.cherry-episodes{grid-template-columns:1fr}.episode-returns{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><div class="cherry-episodes">"""+ "".join(episode_card(row) for _,row in latest_cards.iterrows())+"</div>")
     h=st.segmented_control("Return horizon",[7,30,90,180],default=30,format_func=lambda n:f"{n}D",key="episode_return_horizon") or 30
     with st.expander("Compare historical reactions",expanded=True):
         for col,metric in zip(st.columns(2),("Median return","Positive returns")):
             with col:
                 fig=go.Figure()
-                for kind,color in (("Extreme Fear","#f87171"),("Extreme Greed","#2dd4bf")):
+                for kind,color in (("Extreme Fear","#fb7185"),("Extreme Greed","#34d399")):
                     v=table.loc[table["Sentiment"]==kind,f"{h}D return %"].dropna()
                     value=(v.median() if metric=="Median return" else 100*(v>0).mean()) if len(v) else None
                     fig.add_bar(x=[kind],y=[value],marker_color=color,text=[f"{value:.1f}%" if value is not None else ""],textposition="auto",customdata=[len(v)],hovertemplate="%{x}<br>%{y:.2f}%<br>Observations: %{customdata}<extra></extra>",showlegend=False)
@@ -73,7 +73,7 @@ def extreme_history(x,d):
         page=st.number_input("Page",min_value=1,max_value=pages,value=1,step=1,key="btc_episode_page_"+choice)
         subset=view.iloc[(page-1)*8:page*8]
         st.caption(f"{len(view)} episodes · Page {page} of {pages}")
-        for col,(kind,color) in zip(st.columns(2),(("Extreme Fear","#f87171"),("Extreme Greed","#2dd4bf"))):
+        for col,(kind,color) in zip(st.columns(2),(("Extreme Fear","#fb7185"),("Extreme Greed","#34d399"))):
             with col:
                 g=subset[subset["Sentiment"]==kind]
                 fig=go.Figure()
@@ -90,9 +90,9 @@ def render(d,f,s):
     from html import escape
     price=float(d.close.iloc[-1]); a=f.iloc[-1]
     change=d.close.pct_change().iloc[-1]
-    metrics=[("BTC daily close",f"${price:,.0f}",f"{change:+.2%} daily change","#38bdf8"),("ATH drawdown",f"{a.draw:.1%}","From observed high","#f87171"),("Daily RSI",f"{a.rsi:.1f}","Oversold" if a.rsi<30 else "Overbought" if a.rsi>70 else "Neutral range","#fbbf24"),("Mayer multiple",f"{a.mayer:.2f}x","Relative to 200-day MA","#a78bfa")]
+    metrics=[("BTC daily close",f"${price:,.0f}",f"{change:+.2%} daily change","#67e8f9"),("ATH drawdown",f"{a.draw:.1%}","From observed high","#fb7185"),("Daily RSI",f"{a.rsi:.1f}","Oversold" if a.rsi<30 else "Overbought" if a.rsi>70 else "Neutral range","#fbbf24"),("Mayer multiple",f"{a.mayer:.2f}x","Relative to 200-day MA","#b5bdf9")]
     cards="".join(f'<article style="--accent:{c}"><b>{escape(n)}</b><strong>{escape(v)}</strong><small>{escape(note)}</small></article>' for n,v,note,c in metrics)
-    st.html("""<style>.cherry-research-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.cherry-research-metrics article{position:relative;overflow:hidden;background:#172235;border:1px solid var(--accent);border-radius:12px;padding:12px;min-width:0}.cherry-research-metrics b,.cherry-research-metrics small{display:block;color:#d5e0ef;font-size:15px}.cherry-research-metrics strong{display:block;color:var(--accent);font-size:26px;margin:5px 0}.cherry-research-metrics article:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,#ffffff0b 50%,transparent 65%);animation:researchSweep 5s infinite}@keyframes researchSweep{0%{transform:translateX(-100%)}70%,100%{transform:translateX(100%)}}@media(max-width:700px){.cherry-research-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(prefers-reduced-motion:reduce){.cherry-research-metrics article:after{animation:none}}</style><div class="cherry-research-metrics">"""+cards+"</div>")
+    st.html("""<style>.cherry-research-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.cherry-research-metrics article{position:relative;overflow:hidden;background:#102e38;border:1px solid var(--accent);border-radius:12px;padding:12px;min-width:0}.cherry-research-metrics b,.cherry-research-metrics small{display:block;color:#c5e0e4;font-size:15px}.cherry-research-metrics strong{display:block;color:var(--accent);font-size:26px;margin:5px 0}.cherry-research-metrics article:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,#ffffff0b 50%,transparent 65%);animation:researchSweep 5s infinite}@keyframes researchSweep{0%{transform:translateX(-100%)}70%,100%{transform:translateX(100%)}}@media(max-width:700px){.cherry-research-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(prefers-reduced-motion:reduce){.cherry-research-metrics article:after{animation:none}}</style><div class="cherry-research-metrics">"""+cards+"</div>")
     st.caption(f"Closed daily candle: {d.index[-1].date()} | Bitstamp")
     try:
         x=sentiment()
@@ -107,10 +107,10 @@ def render(d,f,s):
         with left:
             with st.container(border=True):
                 st.markdown("**Market sentiment**")
-                fig=go.Figure(go.Indicator(mode="gauge",value=last.value,gauge={"axis":{"range":[0,100]},"bar":{"color":"#e2e8f0","thickness":.22},"steps":[{"range":[0,25],"color":"#ef4444"},{"range":[25,45],"color":"#fb923c"},{"range":[45,55],"color":"#eab308"},{"range":[55,75],"color":"#84cc16"},{"range":[75,100],"color":"#22c55e"}]}))
+                fig=go.Figure(go.Indicator(mode="gauge",value=last.value,gauge={"axis":{"range":[0,100]},"bar":{"color":"#effafa","thickness":.22},"steps":[{"range":[0,25],"color":"#ef4444"},{"range":[25,45],"color":"#fb923c"},{"range":[45,55],"color":"#eab308"},{"range":[55,75],"color":"#84cc16"},{"range":[75,100],"color":"#22c55e"}]}))
                 score=int(last.value)
-                color="#f87171" if score<45 else "#fbbf24" if score<55 else "#2dd4bf"
-                st.html(f'<div style="text-align:center;font-family:Segoe UI,Arial,sans-serif;line-height:1.25"><strong style="font-size:36px;color:{color}">{score}<span style="font-size:16px;color:#d5e0ef"> / 100</span></strong><div style="font-size:16px;font-weight:600;color:{color}">{escape(str(last.value_classification))}</div></div>')
+                color="#fb7185" if score<45 else "#fbbf24" if score<55 else "#34d399"
+                st.html(f'<div style="text-align:center;font-family:Segoe UI,Arial,sans-serif;line-height:1.25"><strong style="font-size:36px;color:{color}">{score}<span style="font-size:16px;color:#c5e0e4"> / 100</span></strong><div style="font-size:16px;font-weight:600;color:{color}">{escape(str(last.value_classification))}</div></div>')
                 _dark_chart(fig,155,dict(l=28,r=28,t=12,b=18))
                 if delta is not None: st.caption(f"{delta:+d} vs previous reading")
                 st.caption("Extreme readings do not confirm a reversal.")
@@ -118,8 +118,8 @@ def render(d,f,s):
         with right:
             with st.container(border=True):
                 days=st.segmented_control("Sentiment history",[30,90,180,365],default=90,format_func=lambda n:f"{n}D",key="btc_sentiment_period") or 90
-                fig=go.Figure(go.Scatter(x=x.date.tail(days),y=x.value.tail(days),name="Fear & Greed",fill="tozeroy",line=dict(color="#38bdf8",width=2),fillcolor="rgba(56,189,248,.18)"))
-                fig.update_yaxes(range=[0,100]); fig.add_hline(y=25,line_dash="dot",line_color="#f87171"); fig.add_hline(y=75,line_dash="dot",line_color="#2dd4bf")
+                fig=go.Figure(go.Scatter(x=x.date.tail(days),y=x.value.tail(days),name="Fear & Greed",fill="tozeroy",line=dict(color="#67e8f9",width=2),fillcolor="rgba(56,189,248,.18)"))
+                fig.update_yaxes(range=[0,100]); fig.add_hline(y=25,line_dash="dot",line_color="#fb7185"); fig.add_hline(y=75,line_dash="dot",line_color="#34d399")
                 _dark_chart(fig,245,dict(l=35,r=12,t=12,b=35))
     if x is not None:
         extreme_history(x,d)
@@ -135,7 +135,7 @@ def render(d,f,s):
     _dark_chart(fig,fig.layout.height or 300,dict(l=40,r=20,t=45,b=40))
     latest=s.iloc[-1]
     signals=[(str(n),"Unavailable" if pd.isna(v) else "Bullish" if v>0 else "Bearish" if v<0 else "Neutral") for n,v in latest.items()]
-    palette={"Bullish":("#2dd4bf","▲"),"Bearish":("#f87171","▼"),"Neutral":("#fbbf24","●"),"Unavailable":("#94a3b8","—")}
+    palette={"Bullish":("#34d399","▲"),"Bearish":("#fb7185","▼"),"Neutral":("#fbbf24","●"),"Unavailable":("#a8c9ce","—")}
     counts={k:sum(signal==k for _,signal in signals) for k in palette}
     total=len(signals)
     labels="".join(f'<div class="ct-legend"><span style="color:{color}">{symbol} {kind}</span><strong>{counts[kind]} · {100*counts[kind]/total if total else 0:.1f}%</strong></div>' for kind,(color,symbol) in palette.items())
@@ -145,7 +145,7 @@ def render(d,f,s):
         pct=100*counts[kind]/total if total else 0
         if pct: segments.append(f"{color} {offset:.6f}% {offset+pct:.6f}%")
         offset+=pct
-    gradient="conic-gradient("+",".join(segments)+")" if segments else "#334155"
+    gradient="conic-gradient("+",".join(segments)+")" if segments else "#28505c"
     donut=f'<div class="ct-donut" role="img" aria-label="Technical indicator distribution" style="background:{gradient}"><div class="ct-hole"><strong>{total}</strong><span>Indicators</span></div></div>'
     cells="".join(f'<div class="ct-cell"><span>{escape(name)}</span><strong style="color:{palette[signal][0]}">{palette[signal][1]} {signal}</strong></div>' for name,signal in signals)
     groups={
@@ -164,7 +164,7 @@ def render(d,f,s):
         if "Bearish" in values: return "Bearish evidence"
         return "Neutral"
     states={k:group_state(v) for k,v in groups.items()}
-    colors={"Mixed":"#fbbf24","Incomplete":"#94a3b8","Bullish evidence":"#2dd4bf","Bearish evidence":"#f87171","Neutral":"#94a3b8"}
+    colors={"Mixed":"#fbbf24","Incomplete":"#a8c9ce","Bullish evidence":"#34d399","Bearish evidence":"#fb7185","Neutral":"#a8c9ce"}
     group_html="".join(f'<div class="ct-group"><span>{escape(k)}</span><strong style="color:{colors[v]}">{v}</strong></div>' for k,v in states.items())
     if states["Valuation"]=="Bullish evidence" and states["Trend"]=="Bearish evidence":
         assessment="Valuation / trend conflict"
@@ -180,10 +180,10 @@ def render(d,f,s):
         explanation="No clear trend conclusion from this indicator set alone."
     watch="Monitor 20-day structure, MACD and trend alignment; verify retest and volume separately."
     summary=f'<div class="ct-insight"><strong>{assessment}</strong><span>{explanation}</span><span class="ct-watch">Next to monitor: {watch}</span></div><div class="ct-groups">{group_html}</div>'
-    st.html("""<style>.ct-panel{background:#172235;border:1px solid #334155;border-radius:12px;padding:12px;color:#e2e8f0;font:15px/1.45 Segoe UI,Arial,sans-serif}.ct-insight{display:flex;flex-direction:column;gap:4px;background:#111c2e;border-left:3px solid #38bdf8;border-radius:6px;padding:10px 12px;margin-bottom:10px}.ct-insight strong{font-size:16px;color:#7dd3fc}.ct-watch{color:#d5e0ef;font-size:15px}.ct-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px;margin-bottom:12px}.ct-group{display:flex;flex-direction:column;gap:3px;padding:7px 9px;background:#111c2e;border-radius:6px}.ct-group strong{font-size:15px}.ct-title{font-size:20px;font-weight:700;margin-bottom:8px}.ct-layout{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2.5fr);gap:16px;align-items:center}.ct-donut{width:138px;height:138px;border-radius:50%;display:grid;place-items:center;margin:0 auto 10px}.ct-hole{width:100px;height:100px;border-radius:50%;background:#172235;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#e2e8f0}.ct-hole strong{font-size:27px;line-height:1.1}.ct-hole span{font-size:13px;color:#d5e0ef}.ct-chart{max-width:260px;width:100%;justify-self:center}.ct-legend{display:flex;justify-content:space-between;gap:8px;font-size:15px}.ct-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px}.ct-cell{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#111c2e;border-radius:6px;padding:7px 10px}.ct-cell strong{font-weight:700;white-space:nowrap;font-size:15px}.ct-note{color:#d5e0ef;font-size:13px;margin-top:8px}@media(max-width:950px){.ct-grid{grid-template-columns:1fr}}@media(max-width:600px){.ct-layout{grid-template-columns:1fr}}</style>"""+f'<section class="ct-panel"><div class="ct-title">Technical intelligence</div>{summary}<div class="ct-layout"><div class="ct-chart">{donut}{labels}</div><div class="ct-grid">{cells}</div></div><div class="ct-note">Counts are not probabilities; indicators may be correlated. Not a confirmed entry signal.</div></section>')
+    st.html("""<style>.ct-panel{background:#102e38;border:1px solid #28505c;border-radius:12px;padding:12px;color:#effafa;font:15px/1.45 Segoe UI,Arial,sans-serif}.ct-insight{display:flex;flex-direction:column;gap:4px;background:#0b2730;border-left:3px solid #67e8f9;border-radius:6px;padding:10px 12px;margin-bottom:10px}.ct-insight strong{font-size:16px;color:#a5f3fc}.ct-watch{color:#c5e0e4;font-size:15px}.ct-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px;margin-bottom:12px}.ct-group{display:flex;flex-direction:column;gap:3px;padding:7px 9px;background:#0b2730;border-radius:6px}.ct-group strong{font-size:15px}.ct-title{font-size:20px;font-weight:700;margin-bottom:8px}.ct-layout{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2.5fr);gap:16px;align-items:center}.ct-donut{width:138px;height:138px;border-radius:50%;display:grid;place-items:center;margin:0 auto 10px}.ct-hole{width:100px;height:100px;border-radius:50%;background:#102e38;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#effafa}.ct-hole strong{font-size:27px;line-height:1.1}.ct-hole span{font-size:13px;color:#c5e0e4}.ct-chart{max-width:260px;width:100%;justify-self:center}.ct-legend{display:flex;justify-content:space-between;gap:8px;font-size:15px}.ct-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px}.ct-cell{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0b2730;border-radius:6px;padding:7px 10px}.ct-cell strong{font-weight:700;white-space:nowrap;font-size:15px}.ct-note{color:#c5e0e4;font-size:13px;margin-top:8px}@media(max-width:950px){.ct-grid{grid-template-columns:1fr}}@media(max-width:600px){.ct-layout{grid-template-columns:1fr}}</style>"""+f'<section class="ct-panel"><div class="ct-title">Technical intelligence</div>{summary}<div class="ct-layout"><div class="ct-chart">{donut}{labels}</div><div class="ct-grid">{cells}</div></div><div class="ct-note">Counts are not probabilities; indicators may be correlated. Not a confirmed entry signal.</div></section>')
 
 def _dark_chart(fig,height,margin):
-    fig.update_layout(template="plotly_dark",paper_bgcolor="#172235",plot_bgcolor="#111c2e",font=dict(family="Segoe UI, Arial, sans-serif",size=15,color="#e2e8f0"),height=height,margin=margin)
-    fig.update_xaxes(gridcolor="#334155",tickfont=dict(size=14,color="#d5e0ef"))
-    fig.update_yaxes(gridcolor="#334155",tickfont=dict(size=14,color="#d5e0ef"))
+    fig.update_layout(template="plotly_dark",paper_bgcolor="#102e38",plot_bgcolor="#0b2730",font=dict(family="Segoe UI, Arial, sans-serif",size=15,color="#effafa"),height=height,margin=margin)
+    fig.update_xaxes(gridcolor="#28505c",tickfont=dict(size=14,color="#c5e0e4"))
+    fig.update_yaxes(gridcolor="#28505c",tickfont=dict(size=14,color="#c5e0e4"))
     st.plotly_chart(fig,use_container_width=True,theme=None,config={"displaylogo":False})
