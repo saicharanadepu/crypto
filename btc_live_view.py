@@ -117,7 +117,6 @@ def render():
         fresh=0<=age<=900
         color="#2dd4bf" if fresh else "#fbbf24"
         status="Snapshot within freshness limit" if fresh else "Snapshot stale"
-        st.caption(f"{'🟢' if fresh else '⚠'} BTC snapshot: {status} · {source} · {d['generated_at']}")
         if not 0<=age<=900: st.warning("Snapshot stale; scenarios suppressed.");return
         w=d["workers"]
         for name,r in w.items():
