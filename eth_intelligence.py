@@ -25,28 +25,6 @@ def render():
     if view!="Overview":
         st.info(view+" is awaiting Ethereum-specific implementation and validation. Bitcoin results are not reused.")
         return
-    tf=st.session_state.get("eth_active_tf","1H")
-    for c,k in zip(st.columns(5),STEPS):
-        if c.button(k,key="eth_tf_"+k,type="primary" if tf==k else "secondary",use_container_width=True):
-            st.session_state["eth_active_tf"]=k
-            st.rerun()
-    try: d=candles(STEPS[tf])
-    except (requests.RequestException,ValueError,KeyError,TypeError) as e:
-        st.warning("ETH/USD source unavailable or stale. Analysis withheld.")
-        return
-    close=d.close.iloc[-1]
-    ema20=d.close.ewm(span=20,adjust=False).mean().iloc[-1]
-    ema50=d.close.ewm(span=50,adjust=False).mean().iloc[-1]
-    trend="Bullish" if close>ema20>ema50 else "Bearish" if close<ema20<ema50 else "Mixed"
-    cols=st.columns(4)
-    cols[0].metric("ETH/USD closed price",f"${close:,.2f}")
-    cols[1].metric("Trend (EMA)",trend)
-    cols[2].metric("Candle change",f"{(close/d.close.iloc[-2]-1)*100:.2f}%")
-    cols[3].metric("Relative volume",f"{d.volume.iloc[-1]/d.volume.iloc[-21:-1].mean():.2f}x" if d.volume.iloc[-21:-1].mean()>0 else "—")
-    st.caption("Bitstamp ETH/USD spot • Last candle closed "+pd.to_datetime(d.timestamp.iloc[-1]+STEPS[tf],unit="s",utc=True).isoformat())
-    fig=go.Figure(go.Candlestick(x=pd.to_datetime(d.timestamp,unit="s",utc=True),open=d.open,high=d.high,low=d.low,close=d.close))
-    fig.update_layout(height=420,margin=dict(l=10,r=10,t=10,b=10),xaxis_rangeslider_visible=False)
-    st.plotly_chart(fig,use_container_width=True)
     from btc_reversal import candles as reversal_candles, render as render_reversal
     try:
         daily=reversal_candles(86400,"ETH")
