@@ -35,35 +35,35 @@ with st.sidebar.expander('CoinDCX Futures universe'):
         st.rerun()
 
 st.markdown("""<style>
-.stApp,[data-testid="stHeader"]{background:#071e26;color:#effafa;font-family:"Segoe UI",Arial,sans-serif}
+.stApp,[data-testid="stHeader"]{background:#0B1120;color:#F8FAFC;font-family:"Segoe UI",Arial,sans-serif}
 .stApp button,.stApp input,.stApp textarea,.stApp select{font-family:"Segoe UI",Arial,sans-serif}
-[data-testid="stSidebar"]{background:#0b2730;border-right:1px solid #28505c}
+[data-testid="stSidebar"]{background:#101827;border-right:1px solid #334155}
 [data-testid="stMainBlockContainer"]{max-width:1680px;width:100%;padding:3rem clamp(12px,1.5vw,24px) 2rem}
 [data-testid="stVerticalBlock"],[data-testid="stHorizontalBlock"]{gap:10px}
-h1,h2,h3,.section-heading{color:#effafa;font-weight:700;letter-spacing:0}
-[data-testid="stMarkdownContainer"] p,[data-testid="stWidgetLabel"] p{font-size:15px;line-height:1.45;color:#effafa}
-[data-testid="stCaptionContainer"] p{font-size:13px;color:#a8c9ce!important}
-.hero,.market-tile,[data-testid="stMetric"],[data-testid="stExpander"],[data-testid="stVerticalBlockBorderWrapper"]{background:#102e38;border:1px solid #28505c;border-radius:12px;padding:12px;color:#effafa}
-.hero h1{font-size:30px;margin:4px 0}.hero p{color:#a8c9ce}.eyebrow,.overview-kicker{color:#67e8f9;font-size:13px;font-weight:600}
+h1,h2,h3,.section-heading{color:#F8FAFC;font-weight:700;letter-spacing:0}
+[data-testid="stMarkdownContainer"] p,[data-testid="stWidgetLabel"] p{font-size:15px;line-height:1.45;color:#F8FAFC}
+[data-testid="stCaptionContainer"] p{font-size:13px;color:#B8C5D6!important}
+.hero,.market-tile,[data-testid="stMetric"],[data-testid="stExpander"],[data-testid="stVerticalBlockBorderWrapper"]{background:#151E2E;border:1px solid #334155;border-radius:12px;padding:12px;color:#F8FAFC}
+.hero h1{font-size:30px;margin:4px 0}.hero p{color:#B8C5D6}.eyebrow,.overview-kicker{color:#60A5FA;font-size:13px;font-weight:600}
 .market-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
-.market-tile small,.market-tile span{display:block;color:#a8c9ce;font-size:13px}.market-tile strong{display:block;font-size:26px;color:#effafa}
-.market-tile.green{border-top:3px solid #34d399}.market-tile.red{border-top:3px solid #fb7185}.market-tile.amber{border-top:3px solid #fbbf24}.market-tile.blue{border-top:3px solid #67e8f9}
-[data-testid="stMetricValue"]{color:#effafa;font-size:26px;overflow-wrap:anywhere}
-.stButton button,.stDownloadButton button,[data-baseweb="select"]>div,[data-baseweb="input"],[data-baseweb="base-input"]{background:#102e38;color:#effafa;border-color:#28505c;border-radius:9px}
-.stButton button[kind="primary"]{background:#17434e;color:#effafa;border-color:#67e8f9}
-.stTabs [data-baseweb="tab-list"]{gap:6px;flex-wrap:wrap}.stTabs [data-baseweb="tab"]{background:#102e38;color:#effafa;border:1px solid #28505c;border-radius:8px;padding:8px 12px}.stTabs [aria-selected="true"]{background:#17434e;border-color:#67e8f9}
-[data-testid="stTable"] th,[data-testid="stTable"] td{padding:8px 12px;border-bottom:1px solid #28505c;color:#effafa}[data-testid="stTable"] th{background:#17434e}
-[data-testid="stDataFrame"],[data-testid="stPlotlyChart"]{border:1px solid #28505c;border-radius:10px;overflow:hidden}
-.brand-lockup{display:flex;align-items:center;gap:12px;padding:8px 0 14px;border-bottom:1px solid #28505c}.brand-symbol{width:44px;height:44px;flex:0 0 44px;border-radius:10px;background:#17434e;display:flex;align-items:center;justify-content:center}.brand-name{font-size:19px;font-weight:700;color:#effafa}.brand-subtitle{font-size:11px;color:#a8c9ce}
+.market-tile small,.market-tile span{display:block;color:#B8C5D6;font-size:13px}.market-tile strong{display:block;font-size:26px;color:#F8FAFC}
+.market-tile.green{border-top:3px solid #34d399}.market-tile.red{border-top:3px solid #fb7185}.market-tile.amber{border-top:3px solid #fbbf24}.market-tile.blue{border-top:3px solid #60A5FA}
+[data-testid="stMetricValue"]{color:#F8FAFC;font-size:26px;overflow-wrap:anywhere}
+.stButton button,.stDownloadButton button,[data-baseweb="select"]>div,[data-baseweb="input"],[data-baseweb="base-input"]{background:#151E2E;color:#F8FAFC;border-color:#334155;border-radius:9px}
+.stButton button[kind="primary"]{background:#23334B;color:#F8FAFC;border-color:#60A5FA}
+.stTabs [data-baseweb="tab-list"]{gap:6px;flex-wrap:wrap}.stTabs [data-baseweb="tab"]{background:#151E2E;color:#F8FAFC;border:1px solid #334155;border-radius:8px;padding:8px 12px}.stTabs [aria-selected="true"]{background:#23334B;border-color:#60A5FA}
+[data-testid="stTable"] th,[data-testid="stTable"] td{padding:8px 12px;border-bottom:1px solid #334155;color:#F8FAFC}[data-testid="stTable"] th{background:#23334B}
+[data-testid="stDataFrame"],[data-testid="stPlotlyChart"]{border:1px solid #334155;border-radius:10px;overflow:hidden}
+.brand-lockup{display:flex;align-items:center;gap:12px;padding:8px 0 14px;border-bottom:1px solid #334155}.brand-symbol{width:44px;height:44px;flex:0 0 44px;border-radius:10px;background:#23334B;display:flex;align-items:center;justify-content:center}.brand-name{font-size:19px;font-weight:700;color:#F8FAFC}.brand-subtitle{font-size:11px;color:#B8C5D6}
 [data-testid="stSidebar"] [class*="st-key-nav_"] button{width:100%;justify-content:flex-start;min-height:44px;text-align:left;font-weight:600}
 [data-testid="stSidebar"] [class*="st-key-nav_"] button p{font-size:15px}
-a{color:#67e8f9}
+a{color:#60A5FA}
 @media(max-width:800px){[data-testid="stHorizontalBlock"]{flex-wrap:wrap}[data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{flex:1 1 220px;min-width:0}}
 </style>""",unsafe_allow_html=True)
 import streamlit.components.v1 as cherry_components
 btc_page_header=st.session_state.get('main_navigation','Overview')=='BTC Intelligence'
 header_title="Bitcoin Intelligence" if btc_page_header else "Crypto Wealth Intelligence"
-st.markdown("""<style>.cherry-page-hero{box-sizing:border-box;padding:12px 16px;margin:0;background:linear-gradient(120deg,#0b2730,#153b46);border:1px solid #38616c;border-radius:16px;color:#effafa}.cherry-page-hero .brandline{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#34d399;font-size:12px;letter-spacing:1px}.cherry-page-hero h1{font-size:clamp(24px,3vw,30px);padding:0;margin:6px 0;color:#effafa!important}.cherry-page-hero .flow{height:4px;border-radius:8px;background:linear-gradient(90deg,#67e8f9,#b5bdf9,#34d399,#67e8f9);background-size:200% 100%;animation:cherryHeaderFlow 3s linear infinite;margin-top:6px}@keyframes cherryHeaderFlow{to{background-position:200% 0}}@media(prefers-reduced-motion:reduce){.cherry-page-hero .flow{animation:none}}</style>""",unsafe_allow_html=True)
+st.markdown("""<style>.cherry-page-hero{box-sizing:border-box;padding:12px 16px;margin:0;background:linear-gradient(120deg,#101827,#1C293D);border:1px solid #475569;border-radius:16px;color:#F8FAFC}.cherry-page-hero .brandline{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#34d399;font-size:12px;letter-spacing:1px}.cherry-page-hero h1{font-size:clamp(24px,3vw,30px);padding:0;margin:6px 0;color:#F8FAFC!important}.cherry-page-hero .flow{height:4px;border-radius:8px;background:linear-gradient(90deg,#60A5FA,#B5BDF9,#34d399,#60A5FA);background-size:200% 100%;animation:cherryHeaderFlow 3s linear infinite;margin-top:6px}@keyframes cherryHeaderFlow{to{background-position:200% 0}}@media(prefers-reduced-motion:reduce){.cherry-page-hero .flow{animation:none}}</style>""",unsafe_allow_html=True)
 st.markdown(f'<div class="cherry-page-hero"><div class="brandline"><b>CHERRY CRYPTO / 2029</b><span>RESEARCH TERMINAL</span></div><h1>{header_title}</h1><div class="flow"></div></div>',unsafe_allow_html=True)
 from market_alerts import render_alerts
 if st.session_state.get('main_navigation','Overview')=='BTC Intelligence':
@@ -161,7 +161,7 @@ if bg:
     if st.session_state.get('main_navigation','Overview')=='BTC Intelligence':
         st.session_state['background_health'] = {'label': f'Market scanner delayed · {age:.1f}h' if status=='STALE' else f'Market scanner fresh · {age:.1f}h', 'color': color}
     else:
-        cherry_components.html(f"""<style>body{{margin:0;background:#071e26;color:#effafa;font:13px Segoe UI,Arial,sans-serif}}main{{padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}article{{background:#102e38;border:1px solid #38616c;border-radius:12px;padding:12px}}strong{{display:block;font-size:20px;margin:8px 0;color:#67e8f9}}small{{color:#c5e0e4}}.track{{height:5px;background:#28505c;border-radius:5px;overflow:hidden}}.fill{{height:100%;background:#34d399;animation:reveal 1s ease-out}}@keyframes reveal{{from{{opacity:.2}}}}@media(prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style><main><article><small>BACKGROUND SCANNER</small><strong style="color:{color}">{status}</strong><small>{ "Scheduled scan overdue — check workflow" if status=="STALE" else "Five-hour freshness limit" }</small></article><article><small>SNAPSHOT AGE</small><strong>{age:.1f} hours</strong><small>{cherry_escape(str(bg[1]))}</small></article><article><small>MARKET COVERAGE</small><strong>{covered}/{len(pairs)}</strong><div class="track"><div class="fill" style="width:{min(100,coverage):.2f}%"></div></div><small>{coverage:.1f}%</small></article></main>""",height=155,scrolling=True)
+        cherry_components.html(f"""<style>body{{margin:0;background:#0B1120;color:#F8FAFC;font:13px Segoe UI,Arial,sans-serif}}main{{padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}article{{background:#151E2E;border:1px solid #475569;border-radius:12px;padding:12px}}strong{{display:block;font-size:20px;margin:8px 0;color:#60A5FA}}small{{color:#D5DFEC}}.track{{height:5px;background:#334155;border-radius:5px;overflow:hidden}}.fill{{height:100%;background:#34d399;animation:reveal 1s ease-out}}@keyframes reveal{{from{{opacity:.2}}}}@media(prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style><main><article><small>BACKGROUND SCANNER</small><strong style="color:{color}">{status}</strong><small>{ "Scheduled scan overdue — check workflow" if status=="STALE" else "Five-hour freshness limit" }</small></article><article><small>SNAPSHOT AGE</small><strong>{age:.1f} hours</strong><small>{cherry_escape(str(bg[1]))}</small></article><article><small>MARKET COVERAGE</small><strong>{covered}/{len(pairs)}</strong><div class="track"><div class="fill" style="width:{min(100,coverage):.2f}%"></div></div><small>{coverage:.1f}%</small></article></main>""",height=155,scrolling=True)
     if age>5 and st.session_state.get('main_navigation','Overview')!='BTC Intelligence': st.warning('Background results are stale. Check scheduled workflow status.')
 else:
     if st.session_state.get('main_navigation','Overview')!='BTC Intelligence':
@@ -200,44 +200,44 @@ if len(options)>1:
 else: page=options[0]
 if section=="BTC Intelligence":
     st.markdown("""<style>
-    .stApp,[data-testid="stHeader"]{background:#071e26!important;color:#effafa!important}
-    [data-testid="stSidebar"]{background:#0b2730!important;border-color:#28505c!important;color:#effafa!important}
-    [data-testid="stSidebar"] :is(p,label,summary,h1,h2,h3,h4,small,span){color:#c5e0e4!important}
-    [data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="secondary"]{background:#102e38!important;border:1px solid #28505c!important;color:#effafa!important}
-    [data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="primary"]{background:#17434e!important;border:1px solid #67e8f9!important;box-shadow:inset 3px 0 #67e8f9;color:#fff!important}
-    [data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="primary"] p{color:#a5f3fc!important}
-    [data-testid="stSidebar"] [class*="st-key-nav_"] button:hover{background:#28505c!important;border-color:#b5bdf9!important}
-    [data-testid="stSidebar"] [data-baseweb="select"]>div{background:#102e38!important;color:#effafa!important;border-color:#38616c!important}
-    [data-testid="stSidebar"] [data-testid="stExpander"]{background:#102e38!important;border-color:#38616c!important}
-    [data-testid="stSidebar"] button[kind="secondary"]{background:#102e38!important;color:#effafa!important;border-color:#38616c!important}
-    [data-testid="stSidebar"] button:disabled{opacity:.55!important;background:#102e38!important;color:#a8c9ce!important}
-    [data-testid="stSidebar"] button[kind="primary"]:not([disabled]){border-color:#67e8f9!important}
-    [data-testid="stSidebar"] svg{color:#a8c9ce!important}
-    [data-testid="stSidebar"] hr{border-color:#28505c!important}
+    .stApp,[data-testid="stHeader"]{background:#0B1120!important;color:#F8FAFC!important}
+    [data-testid="stSidebar"]{background:#101827!important;border-color:#334155!important;color:#F8FAFC!important}
+    [data-testid="stSidebar"] :is(p,label,summary,h1,h2,h3,h4,small,span){color:#D5DFEC!important}
+    [data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="secondary"]{background:#151E2E!important;border:1px solid #334155!important;color:#F8FAFC!important}
+    [data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="primary"]{background:#23334B!important;border:1px solid #60A5FA!important;box-shadow:inset 3px 0 #60A5FA;color:#fff!important}
+    [data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="primary"] p{color:#93C5FD!important}
+    [data-testid="stSidebar"] [class*="st-key-nav_"] button:hover{background:#334155!important;border-color:#B5BDF9!important}
+    [data-testid="stSidebar"] [data-baseweb="select"]>div{background:#151E2E!important;color:#F8FAFC!important;border-color:#475569!important}
+    [data-testid="stSidebar"] [data-testid="stExpander"]{background:#151E2E!important;border-color:#475569!important}
+    [data-testid="stSidebar"] button[kind="secondary"]{background:#151E2E!important;color:#F8FAFC!important;border-color:#475569!important}
+    [data-testid="stSidebar"] button:disabled{opacity:.55!important;background:#151E2E!important;color:#B8C5D6!important}
+    [data-testid="stSidebar"] button[kind="primary"]:not([disabled]){border-color:#60A5FA!important}
+    [data-testid="stSidebar"] svg{color:#B8C5D6!important}
+    [data-testid="stSidebar"] hr{border-color:#334155!important}
     [data-testid="stSidebar"] [data-testid="stVerticalBlock"]{gap:.65rem}
-    [data-testid="stSidebar"] [class*="brand"]{color:#effafa!important}
+    [data-testid="stSidebar"] [class*="brand"]{color:#F8FAFC!important}
     [data-testid="stMainBlockContainer"]{padding:3rem clamp(12px,1.5vw,24px) 2rem!important;max-width:1680px!important;width:100%!important;margin-inline:auto!important;box-sizing:border-box}
     [data-testid="stMain"] [data-testid="stVerticalBlock"]{gap:10px}
     [data-testid="stMain"] [data-testid="stHorizontalBlock"]{gap:10px}
     [data-testid="stMain"] [data-testid="stColumn"]{min-width:0}
     [data-testid="stMain"] [data-testid="stMarkdownContainer"] p{font-size:15px;line-height:1.45}
-    [data-testid="stMain"] [data-testid="stCaptionContainer"] p{font-size:13px;line-height:1.4;color:#c5e0e4!important}
+    [data-testid="stMain"] [data-testid="stCaptionContainer"] p{font-size:13px;line-height:1.4;color:#D5DFEC!important}
     [data-testid="stMain"] h2{font-size:22px;letter-spacing:0;padding:4px 0}
     [data-testid="stMain"] h3{font-size:19px;letter-spacing:0;padding:4px 0}
     [data-testid="stMain"] button p,[data-testid="stMain"] summary p{font-size:15px;font-weight:600}
-    [data-testid="stMain"] [data-baseweb="select"]>div{background:#102e38!important;color:#effafa!important;border-color:#38616c!important}
-    [data-testid="stMain"] [data-baseweb="select"] input{color:#effafa!important}
+    [data-testid="stMain"] [data-baseweb="select"]>div{background:#151E2E!important;color:#F8FAFC!important;border-color:#475569!important}
+    [data-testid="stMain"] [data-baseweb="select"] input{color:#F8FAFC!important}
     [data-testid="stMain"] .cherry-flow-panel{min-width:0;max-width:100%;font-family:"Segoe UI",Arial,sans-serif}
     [data-testid="stMain"] [data-testid="stAlert"]{background:#302719!important;border:1px solid #a16207;border-radius:10px}
     [data-testid="stMain"] [data-testid="stAlert"] p{color:#fde68a!important}
-    [data-testid="stMain"] h1,[data-testid="stMain"] h2,[data-testid="stMain"] h3,[data-testid="stMain"] p,[data-testid="stMain"] label,[data-testid="stMain"] summary{color:#effafa!important}
-    [data-testid="stCaptionContainer"] p{color:#a8c9ce!important}
-    [data-testid="stExpander"],[data-testid="stVerticalBlockBorderWrapper"]{background:#102e38!important;border-color:#28505c!important}
-    [data-testid="stMetric"],[data-testid="stMain"] button:not([kind="primary"]){background:#102e38!important;color:#effafa!important;border-color:#38616c!important}
-    [data-testid="stMain"] a{color:#a5f3fc!important}
+    [data-testid="stMain"] h1,[data-testid="stMain"] h2,[data-testid="stMain"] h3,[data-testid="stMain"] p,[data-testid="stMain"] label,[data-testid="stMain"] summary{color:#F8FAFC!important}
+    [data-testid="stCaptionContainer"] p{color:#B8C5D6!important}
+    [data-testid="stExpander"],[data-testid="stVerticalBlockBorderWrapper"]{background:#151E2E!important;border-color:#334155!important}
+    [data-testid="stMetric"],[data-testid="stMain"] button:not([kind="primary"]){background:#151E2E!important;color:#F8FAFC!important;border-color:#475569!important}
+    [data-testid="stMain"] a{color:#93C5FD!important}
     [data-testid="stRadio"] [role="radiogroup"]{gap:10px;flex-wrap:wrap}
-    [data-testid="stRadio"] label{background:#102e38;border:1px solid #28505c;border-radius:10px;padding:8px 12px}
-    [data-testid="stRadio"] label:has(input:checked){border-color:#b5bdf9;background:#17434e}
+    [data-testid="stRadio"] label{background:#151E2E;border:1px solid #334155;border-radius:10px;padding:8px 12px}
+    [data-testid="stRadio"] label:has(input:checked){border-color:#B5BDF9;background:#23334B}
     [data-testid="stMain"] iframe{border:0!important}
     </style>""",unsafe_allow_html=True)
 else:
@@ -263,7 +263,7 @@ if page=="Market scanner":
     view=view[[k for k in order if k in view.columns]]
     def condition_style(v):
         return {'Bullish Momentum':'color:#34d399;font-weight:700','Potential Bottom':'color:#fbbf24;font-weight:700','Support Breakdown':'color:#fb7185;font-weight:700'}.get(v,'')
-    styled=view.style.apply(lambda row: ['background-color: #0b2730' if i%2 else 'background-color: #102e38' for i in [view.index.get_loc(row.name)]*len(row)],axis=1).map(condition_style,subset=['Market condition']).map(lambda v: {'Bullish':'color:#34d399;font-weight:700','Bearish':'color:#fb7185;font-weight:700','Mixed / transition':'color:#fbbf24;font-weight:700'}.get(v,''),subset=['Trend Direction']).map(lambda v:'font-weight: 600; color: #effafa',subset=['Pair'])
+    styled=view.style.apply(lambda row: ['background-color: #101827' if i%2 else 'background-color: #151E2E' for i in [view.index.get_loc(row.name)]*len(row)],axis=1).map(condition_style,subset=['Market condition']).map(lambda v: {'Bullish':'color:#34d399;font-weight:700','Bearish':'color:#fb7185;font-weight:700','Mixed / transition':'color:#fbbf24;font-weight:700'}.get(v,''),subset=['Trend Direction']).map(lambda v:'font-weight: 600; color: #F8FAFC',subset=['Pair'])
     selection=st.dataframe(styled,on_select='rerun',selection_mode='single-row',key='market_coin_select',use_container_width=True,hide_index=True,row_height=44,column_config={'Pair':st.column_config.TextColumn('Asset / Pair',width='small'),'Market condition':st.column_config.TextColumn('Market condition',width='medium'),'Score':st.column_config.ProgressColumn('Technical score',min_value=0,max_value=100,format='%d')});st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
     if selection.selection.rows: st.session_state['selected_market_coin']=view.iloc[selection.selection.rows[0]].Pair
     st.warning('Watch signals are technical screening only. Verify identity, liquidity, fundamentals, unlocks and risk/reward. Score is not a probability.')
