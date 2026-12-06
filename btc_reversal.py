@@ -290,6 +290,7 @@ def render(daily, current_price=None, asset="BTC"):
             ready=[(m,c) for m,c in zip(MODELS,candidates) if "Reference entry" in c]
             watching=sum(c["Stage"]!="WAIT" and "Reference entry" not in c for c in candidates)
             positions=[x for x in active if x.get("side")==direction]
+            confirmed_ids=({strategy_id(m) for m,c in ready} | {str(x.get("strategy","")).split(" ",1)[0] for x in positions}) & {strategy_id(m) for m in MODELS}
             tiles=[]
             for x in positions:
                 stamp=pd.to_datetime(x.get("filled_at"),unit="s",utc=True).tz_convert("America/Chicago")
@@ -300,7 +301,7 @@ def render(daily, current_price=None, asset="BTC"):
                 c["TP2"]=cost_target(float(c["Reference entry"]),float(c["Stop"]),1 if direction=="Long" else -1) or float("nan")
                 tiles.append(f'<div class="auto-trade"><b>{escape(m)}</b><small>{escape(str(c.get("Strategy ID",strategy_id(m))))} · Reference signal</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(c[key]):,.2f}</b></span>' for label,key in (("ENTRY","Reference entry"),("SL","Stop"),("TP · net 2R est.","TP2")))+'</div></div>')
             details=''.join(f'<div class="auto-detail"><span>{escape(m)}</span><b>{escape(str(c["Stage"]))}</b></div>' for m,c in zip(MODELS,candidates))
-            panels.append(f'<section class="auto-panel" style="--accent:{accent}"><header><b>{direction.upper()} INTELLIGENCE</b><span class="auto-pulse"></span></header><div class="auto-summary"><strong>{len(positions)}</strong><span>Open paper trades</span><strong style="margin-left:auto">{len(ready)}/{len(candidates)}</strong><span>Confirmed entries</span></div><div class="auto-track"><i style="width:{100*len(ready)/max(1,len(candidates)):.1f}%"></i></div>'+(''.join(tiles) if tiles else '<p>Monitoring · no confirmed reference entry</p>')+'</section>')
+            panels.append(f'<section class="auto-panel" style="--accent:{accent}"><header><b>{direction.upper()} INTELLIGENCE</b><span class="auto-pulse"></span></header><div class="auto-summary"><strong>{len(positions)}</strong><span>Open paper trades</span><strong style="margin-left:auto">{len(confirmed_ids)}/{len(candidates)}</strong><span>Confirmed strategies</span></div><div class="auto-track"><i style="width:{100*len(confirmed_ids)/max(1,len(candidates)):.1f}%"></i></div>'+(''.join(tiles) if tiles else '<p>Monitoring · no confirmed reference entry</p>')+'</section>')
         st.html("""<style>
         .auto-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;color:#dce9f4;font-size:13px}
         .auto-panel{background:#0c2030;border:1px solid #294456;border-top:2px solid var(--accent);border-radius:9px;padding:12px;min-width:0}
