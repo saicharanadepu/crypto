@@ -74,6 +74,17 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None):
                 if pd.isna(signal) or int(signal.timestamp())!=int(bar.timestamp): continue
                 stamp=int(bar.timestamp)+step
                 sid=strategy_id(model); direction=out["Direction"]
+                if not replay:
+                    from adaptive_smc_rsi import confirmations
+                    biases_ad={k:structure_bias(v[v.timestamp+FRAMES[k]<=stamp]) for k,v in (contexts or {}).items() if FRAMES[k]>step}
+                    align_ad=alignment(tf,direction,biases_ad)
+                    for variant in confirmations(window,side, str(align_ad).lower()=="aligned"):
+                        name=sid+"-"+variant+" "+model
+                        if any(x["strategy"]==name for x in active): continue
+                        aid=hashlib.sha256(f"{asset}:{tf}:{name}:{direction}:{stamp}:{mode}".encode()).hexdigest()
+                        if aid in seen or stamp<experiment_start: continue
+                        ar=dict(setup_id=aid,pair=asset+"USD",timeframe=tf,strategy=name,version="2.2",adaptive_variant=variant,recovered=bool(recovering),htf_alignment=align_ad,htf_biases=biases_ad,side=direction,mode=mode,signal_close=stamp,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
+                        rows.append(ar); active.append(ar); seen.add(aid)
                 if not replay and any(str(x.get("strategy","")).split(" ",1)[0]==sid for x in active): continue
                 version="2.0" if replay else "2.2"
                 biases={k:structure_bias(v[v.timestamp+FRAMES[k]<=stamp]) for k,v in (contexts or {}).items() if FRAMES[k]>step}
