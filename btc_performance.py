@@ -5,39 +5,41 @@ import pandas as pd
 import streamlit as st
 
 FRAMES=("5M","15M","30M","1H","4H")
-def render():
-    st.subheader("BTC Setup Performance & Confidence")
-    st.caption("Bitcoin only • Historical replay and forward paper results are kept separate.")
-    st.markdown("""<style>.st-key-btc_perf_nav button{width:100%;min-height:34px;border-radius:8px}.st-key-btc_perf_nav button[kind="primary"]{background:#12384b;color:#67e8f9;border:1px solid #22d3ee;box-shadow:inset 0 -2px #67e8f9}</style>""",unsafe_allow_html=True)
-    timeframe=st.session_state.get("btc_perf_active_tf","ALL")
-    with st.container(key="btc_perf_nav"):
+def render(asset="BTC"):
+    if asset not in ("BTC","ETH"): raise ValueError("Unsupported asset")
+    prefix=asset.lower()+"_perf"
+    st.subheader(f"{asset} Setup Performance & Confidence")
+    st.caption(f"{asset} only • Historical replay and forward paper results are kept separate.")
+    st.markdown("""<style>.st-key-btc_perf_nav button,.st-key-eth_perf_nav button{width:100%;min-height:34px;border-radius:8px}.st-key-btc_perf_nav button[kind="primary"],.st-key-eth_perf_nav button[kind="primary"]{background:#12384b;color:#67e8f9;border:1px solid #22d3ee}</style>""",unsafe_allow_html=True)
+    timeframe=st.session_state.get(prefix+"_active_tf","ALL")
+    with st.container(key=prefix+"_nav"):
         for col,tf in zip(st.columns(6),("ALL",*FRAMES)):
-            if col.button(tf,key="btc_perf_nav_"+tf,type="primary" if tf==timeframe else "secondary",use_container_width=True):
-                st.session_state["btc_perf_active_tf"]=tf
+            if col.button(tf,key=prefix+"_nav_"+tf,type="primary" if tf==timeframe else "secondary",use_container_width=True):
+                st.session_state[prefix+"_active_tf"]=tf
                 st.rerun()
-    mode=st.segmented_control("Evidence",["Forward paper","Historical replay"],default="Forward paper",key="btc_perf_evidence") or "Forward paper"
+    mode=st.segmented_control("Evidence",["Forward paper","Historical replay"],default="Forward paper",key=prefix+"_evidence") or "Forward paper"
     a,b,c=st.columns(3)
-    period=a.selectbox("Report period",["All time","Today","Last 7 days","Last 30 days","Last 90 days","Custom"],key="btc_perf_period")
-    zone=b.selectbox("Time zone",["America/Chicago","UTC","Asia/Kolkata"],key="btc_perf_zone")
+    period=a.selectbox("Report period",["All time","Today","Last 7 days","Last 30 days","Last 90 days","Custom"],key=prefix+"_period")
+    zone=b.selectbox("Time zone",["America/Chicago","UTC","Asia/Kolkata"],key=prefix+"_zone")
     now=pd.Timestamp.now(tz=zone)
     target="tp2"
     c.caption("Fixed evaluation target: 2R (TP2)")
     st.caption("Report generated: "+now.strftime("%Y-%m-%d %H:%M:%S %Z"))
     start=end=None
     if period=="Custom":
-        dates=st.date_input("Signal date range",value=(now.date()-pd.Timedelta(days=7),now.date()),key="btc_perf_dates")
+        dates=st.date_input("Signal date range",value=(now.date()-pd.Timedelta(days=7),now.date()),key=prefix+"_dates")
         if len(dates)!=2: return
         start=pd.Timestamp(dates[0],tz=zone)
         end=pd.Timestamp(dates[1],tz=zone)+pd.DateOffset(days=1)
     elif period=="Today": start=now.normalize()
     elif period!="All time": start=now-pd.Timedelta(days=int(period.split()[1]))
-    path=Path(__file__).with_name("data")/"btc_setup_outcomes.json"
+    path=Path(__file__).with_name("data")/f"{asset.lower()}_setup_outcomes.json"
     try:
         raw=json.loads(path.read_text())
         if not isinstance(raw,list): raise ValueError("Expected list")
         required={"setup_id","pair","timeframe","strategy","side","mode","filled","tp1","tp2","tp3","sl","status"}
         if any(not isinstance(x,dict) or not required.issubset(x) for x in raw): raise ValueError("Invalid outcome schema")
-        rows=[x for x in raw if x["pair"] in ("BTCUSD","BTCUSDT") and x["mode"]==mode and x["timeframe"] in FRAMES]
+        rows=[x for x in raw if x["pair"] in (asset+"USD",asset+"USDT") and x["mode"]==mode and x["timeframe"] in FRAMES]
         if len({x["setup_id"] for x in rows})!=len(rows): raise ValueError("Duplicate setup IDs")
     except FileNotFoundError:
         rows=[]
@@ -84,7 +86,7 @@ def render():
     summary=pd.DataFrame([{"Timeframe":"ALL",**total}]+[{"Timeframe":tf,**summarize([x for x in rows if x["timeframe"]==tf])} for tf in FRAMES if timeframe=="ALL" or tf==timeframe])
     with st.expander("Detailed timeframe comparison & export"):
         st.dataframe(summary,hide_index=True,use_container_width=True)
-        st.download_button("Export consolidated summary",summary.to_csv(index=False),"btc_consolidated_summary.csv")
+        st.download_button("Export consolidated summary",summary.to_csv(index=False),f"{asset.lower()}_consolidated_summary.csv")
     with st.expander("Trade history & strategy breakdown"):
         if not rows: st.info("No recorded setups for the selected filters.")
         else:
@@ -92,7 +94,7 @@ def render():
             st.markdown("#### Strategy and direction breakdown")
             st.dataframe(pd.DataFrame([{"Strategy":s,"Direction":side,"Timeframe":tf,**summarize(g.to_dict("records"))} for (s,side,tf),g in d.groupby(["strategy","side","timeframe"])]),hide_index=True)
             st.markdown("#### Recorded outcomes")
-            outcome=st.selectbox("Trade history result",["All","Success","Failure","Pending","Expired","Ambiguous"],key="btc_perf_result")
+            outcome=st.selectbox("Trade history result",["All","Success","Failure","Pending","Expired","Ambiguous"],key=prefix+"_result")
             if outcome!="All": d=d[d["Trade result"]==outcome].copy()
             for k in ("signal_close","filled_at","tp1_at","tp2_at","tp3_at","sl_at","resolved_at","expires_at"):
                 if k not in d: d[k]=None
@@ -103,5 +105,5 @@ def render():
             first=["signal_close","timeframe","strategy","side","entry","stop","tp1_price","tp2_price","tp3_price","filled_at","tp1_at","tp2_at","tp3_at","sl_at","resolved_at","Trade result","status"]
             d=d[first+[k for k in d.columns if k not in first]]
             st.dataframe(d,hide_index=True)
-            st.download_button("Export BTC outcomes",d.to_csv(index=False),"btc_outcomes.csv")
+            st.download_button(f"Export {asset} outcomes",d.to_csv(index=False),f"{asset.lower()}_outcomes.csv")
     st.caption("TP and SL rates use resolved filled setups; targets and stops may overlap. No calibrated confidence or net expectancy until validated.")
