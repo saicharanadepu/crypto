@@ -317,7 +317,10 @@ def render(daily, current_price=None, asset="BTC"):
         for direction,candidates in groups.items():
             if any("Reference entry" in c for c in candidates):
                 st.caption(direction+" reference signals: "+alignment(selected,direction,biases))
-        st.caption(f"Automatic paper research · {len(MODELS)} models · {selected}")
+        from smc_strategy_registry import configuration_ids
+        from adaptive_smc_rsi import confirmations
+        registered=configuration_ids()
+        st.caption(f"Automatic paper research · {len(registered)} configurations · {selected} · adaptive experimental")
         panels=[]
         for direction,candidates in groups.items():
             accent="#34d399" if direction=="Long" else "#fb7185"
@@ -326,7 +329,7 @@ def render(daily, current_price=None, asset="BTC"):
             locked_ids={str(x.get("strategy","")).split(" ",1)[0] for x in active}
             ready=[(m,c) for m,c in ready if strategy_id(m) not in locked_ids]
             positions=[x for x in active if x.get("side")==direction]
-            confirmed_ids=({strategy_id(m) for m,c in ready} | {str(x.get("strategy","")).split(" ",1)[0] for x in positions}) & {strategy_id(m) for m in MODELS}
+            confirmed_ids=({strategy_id(m) for m,c in ready} | {str(x.get("strategy","")).split(" ",1)[0] for x in positions}) & registered
             tiles=[]
             shown=set()
             for x in sorted(positions,key=lambda x:x.get("filled_at") or 0):
@@ -343,7 +346,7 @@ def render(daily, current_price=None, asset="BTC"):
                 c["TP2"]=cost_target(float(c["Reference entry"]),float(c["Stop"]),1 if direction=="Long" else -1) or float("nan")
                 tiles.append(f'<div class="auto-trade"><b>{escape(m)}</b><small>{escape(str(c.get("Strategy ID",strategy_id(m))))} · Reference signal</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(c[key]):,.2f}</b></span>' for label,key in (("ENTRY","Reference entry"),("SL","Stop"),("TP · net 2R est.","TP2")))+'</div></div>')
             details=''.join(f'<div class="auto-detail"><span>{escape(m)}</span><b>{escape(str(c["Stage"]))}</b></div>' for m,c in zip(MODELS,candidates))
-            panels.append(f'<section class="auto-panel" style="--accent:{accent}"><header><b>{direction.upper()} INTELLIGENCE</b><span class="auto-pulse"></span></header><div class="auto-summary"><strong>{len(confirmed_ids)}/{len(candidates)}</strong><span>Confirmed strategies</span></div><div class="auto-track"><i style="width:{100*len(confirmed_ids)/max(1,len(candidates)):.1f}%"></i></div>'+(''.join(tiles) if tiles else '<p>Monitoring · no confirmed reference entry</p>')+'</section>')
+            panels.append(f'<section class="auto-panel" style="--accent:{accent}"><header><b>{direction.upper()} INTELLIGENCE</b><span class="auto-pulse"></span></header><div class="auto-summary"><strong>{len(confirmed_ids)}/{len(registered)}</strong><span>Confirmed strategies</span></div><div class="auto-track"><i style="width:{100*len(confirmed_ids)/max(1,len(registered)):.1f}%"></i></div>'+(''.join(tiles) if tiles else '<p>Monitoring · no confirmed reference entry</p>')+'</section>')
         st.html("""<style>
         .auto-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;color:#dce9f4;font-size:13px}
         .auto-panel{background:#0c2030;border:1px solid #294456;border-top:2px solid var(--accent);border-radius:9px;padding:12px;min-width:0}
