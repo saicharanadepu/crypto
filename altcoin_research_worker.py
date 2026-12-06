@@ -1,4 +1,4 @@
-import json, time
+import json, time, subprocess, os
 from pathlib import Path
 from datetime import datetime, timezone
 import requests
@@ -30,7 +30,10 @@ def candles(symbol, interval, step):
 def run():
     state=json.loads(PATH.read_text()) if PATH.exists() else {"assets":{}}
     state.setdefault("started_at", now())
-    for symbol in universe():
+    symbols=sorted(universe(),key=lambda s:(s!='AAVEUSDT',state['assets'].get(s,{}).get('updated_at','')))
+    deadline=time.monotonic()+2400
+    for symbol in symbols:
+        if time.monotonic()>deadline: break
         item=state["assets"].setdefault(symbol,{})
         rows=[]; errors=[]
         for tf,step in (("1h",3600),("4h",14400),("1d",86400)):
@@ -56,12 +59,22 @@ def run():
                 except Exception as e: errors.append(tf+": "+type(e).__name__)
             for tf,d in contexts.items():
                 try: scan(d,symbol,tf,ledger,"Forward paper",contexts=contexts)
-                except Exception as e: errors.append(tf+" shared scan: "+type(e).__name__)
+                except Exception as e:
+                    errors.append(tf+" shared scan: "+repr(e))
+                    print(symbol,errors[-1],flush=True)
             save(path,ledger)
         item.update(strategies=rows,updated_at=now(),error="; ".join(errors))
-    state["updated_at"]=now()
-    PATH.parent.mkdir(exist_ok=True)
-    tmp=PATH.with_suffix(".tmp")
-    tmp.write_text(json.dumps(state,allow_nan=False,default=float))
-    tmp.replace(PATH)
+        state["updated_at"]=now()
+        PATH.parent.mkdir(exist_ok=True)
+        tmp=PATH.with_suffix(".tmp")
+        tmp.write_text(json.dumps(state,allow_nan=False,default=float))
+        tmp.replace(PATH)
+        print(symbol,"published locally",len(rows),flush=True)
+        if os.environ.get("GITHUB_ACTIONS")=="true":
+            subprocess.run(["git","add",str(PATH),"data/smc_scan_cursors.json"] if Path("data/smc_scan_cursors.json").exists() else ["git","add",str(PATH)],check=True)
+            if rows: subprocess.run(["git","add",str(path)],check=True)
+            if subprocess.run(["git","diff","--cached","--quiet"]).returncode==1:
+                subprocess.run(["git","commit","-m","Checkpoint altcoin research "+symbol],check=True)
+                subprocess.run(["git","pull","--rebase"],check=True)
+                subprocess.run(["git","push"],check=True)
 if __name__=="__main__": run()
