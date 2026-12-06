@@ -40,6 +40,7 @@ def visual_widgets(w):
         else: rotation,rotation_color="▼ BTC underperforming","#fb7185"
         rotation+=f" · BTC {pc:+.2f}% / D {dc:+.2f}pp (24h)"
     items=[("Bitcoin","? Price trend required","#94a3b8"),("BTC dominance",rotation,rotation_color),("Fear & Greed","▼ Fearful sentiment" if isinstance(score,(int,float)) and score<45 else "▲ Optimistic sentiment" if isinstance(score,(int,float)) and score>=55 else "● Neutral / unavailable",sentiment_color),("Stablecoin supply","? Capital flows required","#94a3b8"),("Funding","● Near neutral" if isinstance(funding,(int,float)) and abs(funding)<.0001 else "↑ Longs pay shorts" if isinstance(funding,(int,float)) and funding>0 else "↓ Shorts pay longs" if isinstance(funding,(int,float)) else "? Unavailable","#facc15"),("Open interest","? Price and OI change required","#94a3b8")]
+    cards=[card.replace("</div>", "</div>",1).replace("</span></div>",f'</span><div style="font-size:12px;font-weight:650;color:{color};line-height:1.2">{escape(reason)}</div></div>') for card,(_,reason,color) in zip(cards,items)]
     interpretation="".join(f'<div class="tile" style="--c:{color}"><small>{escape(name)}</small><span style="color:{color}">{escape(reason)}</span></div>' for name,reason,color in items)
     health=[]
     operational=0
@@ -53,7 +54,7 @@ def visual_widgets(w):
     safeguards="BTC dominance alone does not establish altcoin rotation. News is not configured in this engine. No calibrated probabilities or automatic trade execution."
     css="""<style>
     *{box-sizing:border-box}body{margin:0;font:15px "Segoe UI",Arial,sans-serif;color:#F8FAFC;background:#0B1120}
-    .terminal{padding:8px;border-radius:14px;background:linear-gradient(125deg,#061827,#09283c);border:1px solid #38bdf8;height:100%;display:flex;flex-direction:column;gap:5px}.terminal h4{margin:0;padding:2px 0 5px;border-bottom:1px solid #334155;font-size:16px}.terminal .grid{flex:1;grid-auto-rows:1fr}.terminal .tile{height:auto;min-height:64px}.split{display:grid;grid-template-columns:3fr 2fr;gap:14px;align-items:start}.split h4{margin:0 0 10px}
+    .terminal{padding:8px;border-radius:14px;background:linear-gradient(125deg,#061827,#09283c);border:1px solid #38bdf8;height:100%;display:flex;flex-direction:column;gap:5px}.terminal h4{margin:0;padding:2px 0 5px;border-bottom:1px solid #334155;font-size:16px}.terminal .grid{flex:1;grid-auto-rows:1fr}.terminal .tile{height:auto;min-height:88px}.split{display:grid;grid-template-columns:3fr 2fr;gap:14px;align-items:start}.split h4{margin:0 0 10px}
     header,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
     header{margin-bottom:16px}header b{font-size:20px}header span{color:#34d399;font-size:13px}
     .flow{height:6px;border-radius:8px;background:linear-gradient(90deg,#60A5FA,#B5BDF9,#34d399,#60A5FA);background-size:200% 100%;animation:flow 3s linear infinite;margin-bottom:18px}
