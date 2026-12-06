@@ -373,7 +373,7 @@ def render(daily, current_price=None, asset="BTC"):
         import plotly.graph_objects as go
         f=frames[selected].tail(160)
         dates=pd.to_datetime(f.timestamp,unit="s",utc=True)
-        fig=go.Figure(go.Candlestick(x=dates,open=f.open,high=f.high,low=f.low,close=f.close,name=f"{asset}USD"))
+        fig=go.Figure(go.Candlestick(x=dates,open=f.open,high=f.high,low=f.low,close=f.close,name=f"{asset}USD",increasing=dict(line=dict(color="#089981",width=1),fillcolor="#089981"),decreasing=dict(line=dict(color="#f23645",width=1),fillcolor="#f23645")))
         import re
         seen=set()
         # Independent historical sweep drawings, using only preceding closed bars.
@@ -430,10 +430,13 @@ def render(daily, current_price=None, asset="BTC"):
                     if any(abs(y-q)<.035*span for q in chosen): continue
                     chosen.append(y)
                     fig.add_shape(type="line",xref="paper",x0=.55,x1=1,y0=y,y1=y,line=dict(color=color,width=2 if len(chosen)==1 else 1,dash="dot"))
-                    fig.add_annotation(xref="paper",x=.99,y=y,text=f"{side} {y:,.2f}",showarrow=False,xanchor="right",yshift=9,font=dict(color=color,size=11),bgcolor="#0c1726")
+                    fig.add_annotation(xref="paper",x=.99,y=y,text=f"{side} {y:,.2f}",showarrow=False,xanchor="right",yshift=9,font=dict(color=color,size=11),bgcolor="#ffffff")
                     if len(chosen)>=3: break
-        fig.update_layout(template="plotly_dark",height=460,xaxis_rangeslider_visible=False,margin=dict(l=10,r=65,t=15,b=20),yaxis=dict(side="right",tickformat=",.2f",showticklabels=True),showlegend=False,hovermode="closest")
-        st.plotly_chart(fig,use_container_width=True)
+        fig.update_layout(template="plotly_white",paper_bgcolor="#ffffff",plot_bgcolor="#ffffff",font=dict(color="#334155",size=12),height=540,xaxis_rangeslider_visible=False,margin=dict(l=12,r=85,t=35,b=28),title=dict(text=f"{asset}USD · {selected}",x=.015,font=dict(size=15,color="#131722")),xaxis=dict(showgrid=True,gridcolor="#eef0f3",showspikes=True,spikemode="across",spikesnap="cursor",spikecolor="#87909e",spikedash="dot"),yaxis=dict(side="right",tickformat=",.2f",showticklabels=True,gridcolor="#eef0f3",showspikes=True,spikemode="across",spikesnap="cursor",spikecolor="#87909e",spikedash="dot"),showlegend=False,hovermode="closest",dragmode="pan")
+        last_price=float(f.close.iloc[-1])
+        fig.add_hline(y=last_price,line_color="#089981",line_dash="dot",line_width=1)
+        fig.add_annotation(xref="paper",x=1.005,y=last_price,text=f"{last_price:,.2f}",showarrow=False,xanchor="left",bgcolor="#089981",font=dict(color="white",size=11),borderpad=3)
+        st.plotly_chart(fig,use_container_width=True,config={"scrollZoom":True,"displaylogo":False,"displayModeBar":True})
         with st.expander("Liquidity details & paper performance",expanded=False):
             render_liquidity(frames[selected],steps[selected],liquidity_contexts,records,selected)
     except ImportError:
