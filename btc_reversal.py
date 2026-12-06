@@ -12,6 +12,21 @@ import streamlit as st
 def candles(step, asset='BTC'):
     if asset not in ('BTC','ETH','SOL','ZEC'): raise ValueError('Unsupported asset')
     now=int(time.time())
+    if step in (21600,43200,604800):
+        base=14400 if step==43200 else 7200 if step==21600 else 86400
+        # Fetch enough native candles for at least 100 complete aggregate bars.
+        parts=[]
+        end=now
+        for _ in range(3):
+            response=requests.get(f"https://www.bitstamp.net/api/v2/ohlc/{asset.lower()}usd/",params={"step":base,"limit":1000,"end":end,"exclude_current_candle":"true"},timeout=12)
+            response.raise_for_status()
+            part=pd.DataFrame(response.json()["data"]["ohlc"]).astype(float)
+            if part.empty: break
+            parts.append(part)
+            end=int(part.timestamp.min())-1
+            if sum(len(p) for p in parts)>=500*(step//base): break
+        if not parts: raise ValueError("No native candles")
+        return aggregate_closed(pd.concat(parts),base,step,now)
     r=requests.get(f"https://www.bitstamp.net/api/v2/ohlc/{asset.lower()}usd/",params={"step":step,"limit":500,"exclude_current_candle":"true"},timeout=12)
     r.raise_for_status()
     d=pd.DataFrame(r.json()["data"]["ohlc"]).astype(float).sort_values("timestamp").drop_duplicates("timestamp")
@@ -24,6 +39,20 @@ def candles(step, asset='BTC'):
     if not d.timestamp.diff().dropna().eq(step).all(): raise ValueError("Candle gaps detected")
     if now-d.timestamp.iloc[-1]>2*step: raise ValueError("Latest closed candle is stale")
     return d
+
+def aggregate_closed(d,base,step,now):
+    d=d.sort_values("timestamp").drop_duplicates("timestamp").copy()
+    d=d[(d.timestamp+base<=now)&(d.timestamp%base==0)]
+    offset=345600 if step==604800 else 0
+    d["bucket"]=((d.timestamp-offset)//step)*step+offset
+    g=d.groupby("bucket")
+    out=g.agg(open=("open","first"),high=("high","max"),low=("low","min"),close=("close","last"),volume=("volume","sum"))
+    count=g.timestamp.count()
+    out=out[(count==step//base)&(out.index+step<=now)].reset_index().rename(columns={"bucket":"timestamp"})
+    gaps=out.index[out.timestamp.diff().ne(step)]
+    if len(gaps): out=out.loc[gaps[-1]:].reset_index(drop=True)
+    if len(out)<100 or now-out.timestamp.iloc[-1]>2*step: raise ValueError("Insufficient contiguous fresh aggregate candles")
+    return out.tail(500).reset_index(drop=True)
 
 MODELS=tuple(name for name,status in STRATEGIES.values() if status=='implemented')
 
