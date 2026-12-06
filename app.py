@@ -220,7 +220,9 @@ sections={
 }
 section=st.session_state.get('main_navigation','Overview')
 options=sections[section]
-if len(options)>1:
+if section=='Altcoin Rotation':
+    page=st.radio('Altcoin Rotation',options,horizontal=True,key='altcoin_frame_nav',label_visibility='collapsed')
+elif len(options)>1:
     page=st.selectbox('Explore '+section,options,key='subnav_'+section)
 else: page=options[0]
 if section=="BTC Intelligence":
@@ -292,12 +294,16 @@ if page=="Market scanner":
     selection=st.dataframe(styled,on_select='rerun',selection_mode='single-row',key='market_coin_select',use_container_width=True,hide_index=True,row_height=44,column_config={'Pair':st.column_config.TextColumn('Asset / Pair',width='small'),'Market condition':st.column_config.TextColumn('Market condition',width='medium'),'Score':st.column_config.ProgressColumn('Technical score',min_value=0,max_value=100,format='%d')});st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
     if selection.selection.rows: st.session_state['selected_market_coin']=view.iloc[selection.selection.rows[0]].Pair
     st.warning('Watch signals are technical screening only. Verify identity, liquidity, fundamentals, unlocks and risk/reward. Score is not a probability.')
-if page=="Unlock Intelligence":
-    from unlocks import render
-    render()
-if page=="Coin research":
-    from coin_detail import render as render_coin
-    render_coin(pairs,provider,st.session_state.get('selected_market_coin'))
+if section=="Altcoin Rotation":
+    with st.container(border=True):
+        if page=="Unlock Intelligence":
+            from unlocks import render
+            render()
+        elif page=="Coin research":
+            from coin_detail import render as render_coin
+            render_coin(pairs,provider,st.session_state.get('selected_market_coin'))
+        elif page=="Long-Term Candidates":
+            research()
 
 if page=="Risk calculator":
     capital=st.number_input('Capital (INR)',min_value=1.0,value=500000.0)
@@ -473,8 +479,6 @@ if page=="Timeframe opportunities":
 
 if page=="Opportunity Hub":
     opportunities(df)
-if page=="Long-Term Candidates":
-    research()
 
 from wealth_modules import portfolio, alerts, research_desk, health
 if page=="Portfolio tracker": portfolio(pairs,df)
