@@ -11,12 +11,22 @@ def live_snapshot():
     return {"generated_at":datetime.now(timezone.utc).isoformat(),
             "workers":workers,"scenario":scenario(workers),"new_alert":False}
 
+@st.cache_data(ttl=300, show_spinner=False)
+def live_dominance():
+    from btc_live_worker import dominance
+    try:
+        return {"status":"ok","data":dominance(),"max_age":1800}
+    except Exception as exc:
+        return {"status":"unavailable","error":str(exc)}
+
 @st.fragment(run_every="60s")
 def render():
     st.subheader("BTC Live Intelligence V6 — Institutional Swing Intelligence")
     p=Path("data/btc_live.json")
     force=st.button("Refresh BTC sources now",key="v6_btc_refresh")
-    if force: live_snapshot.clear()
+    if force:
+        live_snapshot.clear()
+        live_dominance.clear()
     try:
         d={}
         try:
@@ -43,6 +53,9 @@ def render():
             if r["status"]=="ok":
                 v=r["data"]; stamp=v.get("source_time",v.get("candle_end",0))
                 if not -60<=time.time()-stamp<=r["max_age"]: w[name]={"status":"stale"}
+        if w.get("dominance",{}).get("status")!="ok":
+            refreshed=live_dominance()
+            w["dominance"]=refreshed
         t=w.get("technical",{})
         if t.get("status")=="ok" and t["data"].get("model")=="swing_v52":
             v=t["data"]; a,b,c=st.columns(3)
