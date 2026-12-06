@@ -1,0 +1,27 @@
+name: Discord BTC notification test
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  test-delivery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send one test message
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          python - <<'PY'
+          import os, json, urllib.request, urllib.parse
+          url = os.environ.get("DISCORD_WEBHOOK_URL", "")
+          parsed = urllib.parse.urlsplit(url)
+          if parsed.scheme != "https" or parsed.hostname != "discord.com" or not parsed.path.startswith("/api/webhooks/"):
+              raise SystemExit("Missing or invalid Discord webhook configuration")
+          payload = {"content": "Bitcoin Global Intelligence | Discord delivery test. This is a test only, not a live market report or trading signal.", "allowed_mentions": {"parse": []}}
+          request = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json", "User-Agent": "CryptoIntelligence/1.0"}, method="POST")
+          try:
+              with urllib.request.urlopen(request, timeout=15) as response:
+                  print("Discord delivery accepted:", response.status)
+          except Exception:
+              raise SystemExit("Discord delivery failed; check webhook configuration")
+          PY
