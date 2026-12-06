@@ -48,11 +48,6 @@ def render_liquidity(frame,step,contexts,records,selected):
             side=min(nearest,key=nearest.get)
             st.caption("Nearest-pool bias: "+side+" · low confidence heuristic based only on distance; not a sweep probability.")
         else: st.caption("Sweep direction: insufficient two-sided evidence.")
-        if not live.empty:
-            chart=live.head(30).copy()
-            chart["pool"]=chart.side+" "+chart.level.map(lambda x:f"{x:,.4f}")
-            chart["proximity"]=1/(1+chart.distance_pct)
-            st.bar_chart(chart,x="pool",y="proximity",color="side",horizontal=True)
         with st.expander("All liquidity pools · swept / unswept / unknown"):
             st.dataframe(df,use_container_width=True)
     st.markdown("**Forward paper performance · execution cohorts**")
