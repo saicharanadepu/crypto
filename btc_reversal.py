@@ -12,6 +12,21 @@ import streamlit as st
 def candles(step, asset='BTC'):
     if asset not in ('BTC','ETH','SOL','ZEC'): raise ValueError('Unsupported asset')
     now=int(time.time())
+    if step in (21600,43200,604800):
+        base=14400 if step==43200 else 7200 if step==21600 else 86400
+        # Fetch enough native candles for at least 100 complete aggregate bars.
+        parts=[]
+        end=now
+        for _ in range(3):
+            response=requests.get(f"https://www.bitstamp.net/api/v2/ohlc/{asset.lower()}usd/",params={"step":base,"limit":1000,"end":end,"exclude_current_candle":"true"},timeout=12)
+            response.raise_for_status()
+            part=pd.DataFrame(response.json()["data"]["ohlc"]).astype(float)
+            if part.empty: break
+            parts.append(part)
+            end=int(part.timestamp.min())-1
+            if sum(len(p) for p in parts)>=500*(step//base): break
+        if not parts: raise ValueError("No native candles")
+        return aggregate_closed(pd.concat(parts),base,step,now)
     r=requests.get(f"https://www.bitstamp.net/api/v2/ohlc/{asset.lower()}usd/",params={"step":step,"limit":500,"exclude_current_candle":"true"},timeout=12)
     r.raise_for_status()
     d=pd.DataFrame(r.json()["data"]["ohlc"]).astype(float).sort_values("timestamp").drop_duplicates("timestamp")
@@ -24,6 +39,20 @@ def candles(step, asset='BTC'):
     if not d.timestamp.diff().dropna().eq(step).all(): raise ValueError("Candle gaps detected")
     if now-d.timestamp.iloc[-1]>2*step: raise ValueError("Latest closed candle is stale")
     return d
+
+def aggregate_closed(d,base,step,now):
+    d=d.sort_values("timestamp").drop_duplicates("timestamp").copy()
+    d=d[(d.timestamp+base<=now)&(d.timestamp%base==0)]
+    offset=345600 if step==604800 else 0
+    d["bucket"]=((d.timestamp-offset)//step)*step+offset
+    g=d.groupby("bucket")
+    out=g.agg(open=("open","first"),high=("high","max"),low=("low","min"),close=("close","last"),volume=("volume","sum"))
+    count=g.timestamp.count()
+    out=out[(count==step//base)&(out.index+step<=now)].reset_index().rename(columns={"bucket":"timestamp"})
+    gaps=out.index[out.timestamp.diff().ne(step)]
+    if len(gaps): out=out.loc[gaps[-1]:].reset_index(drop=True)
+    if len(out)<100 or now-out.timestamp.iloc[-1]>2*step: raise ValueError("Insufficient contiguous fresh aggregate candles")
+    return out.tail(500).reset_index(drop=True)
 
 MODELS=tuple(name for name,status in STRATEGIES.values() if status=='implemented')
 
@@ -218,7 +247,7 @@ def render(daily, current_price=None, asset="BTC"):
         title_col, selector_col = st.columns([2,3],vertical_alignment="center")
         title_col.markdown(f"**{asset} Reversal & Entry Intelligence**")
         with selector_col, st.container(key="reversal_timeframe_selector"):
-            selected=st.segmented_control("Inspect timeframe",["4H","1H","30M","15M","5M","1M"],default="4H",label_visibility="collapsed",key=f"reversal_chart_frame_v9_{asset}") or "4H"
+            selected=st.segmented_control("Inspect timeframe",list(ALIGNMENT_FRAMES),default="4H",label_visibility="collapsed",key=f"reversal_chart_frame_v9_{asset}") or "4H"
             # Native widget state is authoritative; JS only decorates matching buttons.
             import streamlit.components.v1 as components
             import json
@@ -233,7 +262,7 @@ def render(daily, current_price=None, asset="BTC"):
     if (!root) return;
     root.querySelectorAll('button,[role="radio"]').forEach(el => {
       const label = el.textContent.trim();
-      if (!['4H','1H','30M','15M','5M','1M'].includes(label)) return;
+      if (!['1W','1D','12H','6H','4H','1H','30M','15M','5M','1M'].includes(label)) return;
       el.classList.toggle('cherry-tf-active', label === selected);
     });
   };
@@ -260,7 +289,7 @@ def render(daily, current_price=None, asset="BTC"):
         except Exception as exc:
             st.warning("Paper position snapshot unavailable: "+type(exc).__name__)
         try:
-            frames={selected:candles({"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"1M":60}[selected],asset)}
+            frames={selected:candles({"1W":604800,"1D":86400,"12H":43200,"6H":21600,"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"1M":60}[selected],asset)}
         except Exception as e:
             st.warning(f"{selected} candles unavailable: {e}")
             return
@@ -273,12 +302,14 @@ def render(daily, current_price=None, asset="BTC"):
             confirmed.extend(c for c in candidates if "Reference entry" in c)
         # Shared helpers are defined in this module to avoid deployment import races.
         biases={}
-        steps={"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"1M":60}
+        steps={"1W":604800,"1D":86400,"12H":43200,"6H":21600,"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"1M":60}
         for tf,step in steps.items():
             try: biases[tf]=structure_bias(frames[selected] if tf==selected else candles(step,asset))
             except Exception: biases[tf]="Unavailable"
         st.markdown("**Multi-timeframe structure · closed candles**")
-        for col,(tf,bias) in zip(st.columns(6),biases.items()):
+        for col,(tf,bias) in zip(st.columns(5),list(biases.items())[:5]):
+            col.metric(tf,bias)
+        for col,(tf,bias) in zip(st.columns(5),list(biases.items())[5:]):
             col.metric(tf,bias)
         for direction,candidates in groups.items():
             if any("Reference entry" in c for c in candidates):
@@ -383,7 +414,7 @@ def render(daily, current_price=None, asset="BTC"):
 
 # Shared alignment and execution helpers
 import math
-ALIGNMENT_FRAMES={"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"1M":60}
+ALIGNMENT_FRAMES={"1W":604800,"1D":86400,"12H":43200,"6H":21600,"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"1M":60}
 def structure_bias(d):
     if len(d)<20: return "Unavailable"
     h=list(d.high); l=list(d.low)
