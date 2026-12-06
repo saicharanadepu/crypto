@@ -103,19 +103,26 @@ def render_super(d,cycle_table=None):
         after=w.loc[p:]; peak_overlay[str(start.year)]=pd.Series(after.close.to_numpy()/w.close.loc[p],index=(after.index-p).days)
     hist=pd.DataFrame(history); done=hist[hist.Complete] if len(hist) else hist
     phase="Below 200-day trend; recovery unconfirmed" if a.mayer<1 else "Above 200-day trend; macro reversal not established"
-    st.write("**Current assessment:** "+phase)
     learn=st.checkbox("Learning mode — explain technical terms",value=True,key="btc_learning")
     if learn:
         with st.expander("Learn the key terms",expanded=False):
             glossary={"Halving":"Bitcoin mining reward is cut in half roughly every four years; new supply slows, but price is not guaranteed to rise.","Cycle peak":"Highest observed daily close in a cycle; may be exceeded later.","Drawdown":"Percentage decline from a previous high.","Support / resistance":"Areas where price previously found buying / selling pressure; either can break.","MVRV":"Market value divided by realized value, an on-chain cost-basis proxy. Below 1 suggests aggregate unrealized losses.","MVRV Z-score":"Market cap minus realized cap, scaled by historical market-cap volatility. Extreme values are valuation context.","NUPL":"Estimated net unrealized profit or loss as a share of market value.","CHoCH / BOS":"Change of character / break of structure: potential trend shift / continuation; current engine uses proxies.","FVG / OB":"Fair value gap / order block: price imbalance / candidate origin zone; neither guarantees support.","ATR / RVOL":"Average true range measures volatility; relative volume compares current volume with typical volume.","CAGR / Sharpe":"Annualized compound growth / risk-adjusted return; historical results are not promises.","Historical analog":"A previous period with similar measured conditions; not a prediction."}
             for term,meaning in glossary.items(): st.markdown(f"**{term}:** {meaning}")
-    cols=st.columns(3)
-    cols[0].metric("Days since halving",(now-dates[-1]).days,help="Elapsed calendar days from the 2024 mining reward reduction.")
-    cols[1].metric("Days since observed peak",age,help="Days from the highest daily close in this cycle. The peak can change.")
-    cols[2].metric("Close-to-close drawdown",f"{draw:.1%}",help="Loss relative to the highest daily closing price in this cycle.")
+    import streamlit.components.v1 as components
+    from html import escape
+    elapsed=(now-dates[-1]).days
+    window="Historical timing unavailable"
+    timing="Insufficient completed cycles"
+    progress=0
     if len(done):
         lo=int(done["Peak to low"].min()); hi=int(done["Peak to low"].max())
-        st.info(f"Historical bottom timing reference: {(peak_date+pd.Timedelta(days=lo)).date()} to {(peak_date+pd.Timedelta(days=hi)).date()} ({len(done)} completed cycles). "+("Window has passed; timing does not confirm a bottom." if age>hi else "Timing is context, not a signal."))
+        window=f"{(peak_date+pd.Timedelta(days=lo)).date()} — {(peak_date+pd.Timedelta(days=hi)).date()}"
+        timing=("Window passed" if age>hi else "Within historical window" if age>=lo else "Before historical window")+f" · {len(done)} completed cycles"
+        progress=max(0,min(100,100*age/max(hi,1)))
+    pct=max(0,min(100,100*draw))
+    components.html(f"""<style>
+    *{{box-sizing:border-box}}body{{margin:0;background:#0b1220;color:#e2e8f0;font:14px system-ui}}main{{padding:18px}}h3{{margin:0 0 12px}}.grid{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}.tile{{position:relative;overflow:hidden;border:1px solid var(--c);background:#172235;border-radius:15px;padding:16px;min-height:126px}}.tile:after{{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#ffffff12 50%,transparent 70%);animation:sweep 4s infinite;pointer-events:none}}strong{{display:block;color:var(--c);font-size:28px;margin:12px 0}}small{{color:#cbd5e1}}.window{{margin-top:14px;border:1px solid #a78bfa;border-radius:15px;background:#172235;padding:16px}}.track{{height:8px;background:#334155;border-radius:8px;margin:12px 0;overflow:hidden}}.fill{{height:100%;background:linear-gradient(90deg,#38bdf8,#a78bfa,#2dd4bf);background-size:200% 100%;animation:flow 3s infinite linear}}.ring{{width:58px;height:58px;float:right}}.arc{{animation:reveal 1.3s ease-out}}@keyframes reveal{{from{{stroke-dasharray:0 100}}}}@keyframes sweep{{0%{{transform:translateX(-100%)}}70%,100%{{transform:translateX(100%)}}}}@keyframes flow{{to{{background-position:200% 0}}}}@media(prefers-reduced-motion:reduce){{*{{animation:none!important}}}}@media(max-width:550px){{.grid{{grid-template-columns:1fr}}}}
+    </style><main><h3>BITCOIN CYCLE INTELLIGENCE</h3><p>{escape(phase)}</p><div class="grid"><div class="tile" style="--c:#38bdf8"><small>DAYS SINCE HALVING</small><strong>{elapsed:,}</strong><small>Since April 20, 2024</small></div><div class="tile" style="--c:#a78bfa"><small>DAYS SINCE OBSERVED PEAK</small><strong>{age:,}</strong><small>{peak_date.date()}</small></div><div class="tile" style="--c:#f87171"><small>CYCLE DRAWDOWN</small><svg class="ring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" fill="none" stroke="#334155" stroke-width="6"/><circle class="arc" cx="30" cy="30" r="24" fill="none" stroke="#f87171" stroke-width="6" pathLength="100" stroke-dasharray="{pct} 100" transform="rotate(-90 30 30)"/></svg><strong>{draw:.1%}</strong><small>Daily close relative to cycle peak</small></div></div><div class="window"><small>HISTORICAL BOTTOM TIMING REFERENCE</small><strong style="--c:#a78bfa;font-size:19px">{escape(window)}</strong><div>{escape(timing)}</div><div class="track"><div class="fill" style="width:{progress}%"></div></div><small>Elapsed days relative to longest completed peak-to-low interval. Timing does not confirm a bottom.</small></div></main>""",height=420,scrolling=True)
     section=st.radio("Research view",["Market charts","Cycle outlook","Entry & exit","Strategy lab"],horizontal=True,key="btc_clean_view")
     if section=="Market charts":
         render_dashboard(d,f,s)
