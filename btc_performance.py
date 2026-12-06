@@ -129,18 +129,25 @@ def render(asset="BTC"):
             st.dataframe(board,use_container_width=True,hide_index=True)
             st.caption("Provisional ranking by net expectancy; minimum 30 cost-adjusted outcomes. Not out-of-sample validation.")
         else: st.caption("Awaiting recorded outcomes; no winning strategy established.")
-    from html import escape
+    st.markdown("#### Outcome Intelligence")
+    selected=st.session_state.get(prefix+"_card_result","All")
+    for col,(label,key,result) in zip(st.columns(4),[("Total trades","Setups","All"),("Successful","Success","Success"),("Failed","Failure","Failure"),("Open trades","Pending","Pending")]):
+        if col.button(f"{label} · {total[key]}",key=prefix+"_card_"+result,type="primary" if selected==result else "secondary",use_container_width=True):
+            st.session_state[prefix+"_card_result"]=result
+            st.rerun()
     decided=total["Success"]+total["Failure"]
-    cards=[]
-    for label,key,color in (("TOTAL TRADES","Setups","#67e8f9"),("SUCCESSFUL","Success","#34d399"),("FAILED","Failure","#fb7185"),("OPEN TRADES","Pending","#fbbf24")):
-        cards.append(f'<article style="--accent:{color}"><small>{label}</small><strong>{escape(str(total[key]))}</strong></article>')
-    gauges=[]
-    for label,key,color in (("SUCCESS RATE","Success","#34d399"),("FAILURE RATE","Failure","#fb7185")):
-        value=100*total[key]/decided if decided else 0
-        display=f"{value:.1f}%" if decided else "—"
-        gauges.append(f'<article class="gauge" style="--accent:{color}"><small>{label}</small><svg viewBox="0 0 120 120" role="img" aria-label="{label}: {display}"><circle cx="60" cy="60" r="46" fill="none" stroke="#26394a" stroke-width="9"/><circle class="arc" cx="60" cy="60" r="46" fill="none" stroke="{color}" stroke-width="9" pathLength="100" stroke-dasharray="{value} 100" stroke-linecap="round" transform="rotate(-90 60 60)"/><text x="60" y="65" text-anchor="middle" fill="{color}" font-size="22" font-weight="700">{display}</text></svg><small>{decided} decided setups</small></article>')
-    st.html("""<style>.btc-perf-terminal{background:#0b1726;border:1px solid #294456;border-radius:14px;padding:14px;color:#e2e8f0;font-family:inherit}.btc-perf-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:12px;color:#94a3b8}.btc-perf-head b{color:#67e8f9;letter-spacing:.08em}.btc-perf-body{display:grid;grid-template-columns:1fr 1fr;gap:12px}.btc-perf-counts,.btc-perf-gauges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.btc-perf-terminal article{background:linear-gradient(135deg,#102638,#0c1c2d);border:1px solid #294456;border-radius:10px;padding:12px;min-width:0}.btc-perf-terminal small{display:block;color:#a8b9cc;font-size:11px;letter-spacing:.04em}.btc-perf-terminal strong{display:block;color:var(--accent);font-size:29px;margin-top:5px}.btc-perf-terminal .gauge{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center}.btc-perf-terminal svg{width:110px;max-width:100%;height:auto;margin:4px auto}.btc-perf-terminal .arc{animation:btcPerfReveal .7s ease-out}@keyframes btcPerfReveal{from{stroke-dasharray:0 100}}.btc-perf-foot{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;color:#a8b9cc;font-size:12px}@media(max-width:700px){.btc-perf-body{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.btc-perf-terminal .arc{animation:none}}</style>"""+f'<section class="btc-perf-terminal"><header class="btc-perf-head"><b>OUTCOME INTELLIGENCE</b><span>{escape(timeframe)} · {escape(target.upper())}</span></header><div class="btc-perf-body"><div class="btc-perf-counts">'+''.join(cards)+'</div><div class="btc-perf-gauges">'+''.join(gauges)+f'</div></div><footer class="btc-perf-foot"><span>Expired: {total["Expired"]}</span><span>Ambiguous: {total["Ambiguous"]}</span><span>Confidence: {escape(total["Confidence"])}</span></footer></section>')
-    st.caption("Success rate = success / (success + failure). Expired, pending and ambiguous excluded. Result filter affects history only.")
+    m1,m2=st.columns(2)
+    m1.metric("Success rate",pct(total["Success"],decided))
+    m2.metric("Failure rate",pct(total["Failure"],decided))
+    st.caption(f"Expired: {total['Expired']} · Ambiguous: {total['Ambiguous']} · Data gap: {total['Data gap']}")
+    report=[x for x in rows if selected=="All" or x["Trade result"]==selected]
+    st.markdown("#### "+("All executed trades" if selected=="All" else "Open trades" if selected=="Pending" else selected+" trades"))
+    if report:
+        report_df=pd.DataFrame([{"Strategy":x["strategy"],"Timeframe":x["timeframe"],"Direction":x["side"],"Entry time":timestamp(x.get("filled_at")).tz_convert(zone).isoformat() if pd.notna(timestamp(x.get("filled_at"))) else None,"Entry":x.get("entry"),"SL":x.get("stop"),"TP2":x.get("tp2_price"),"Exit":x.get("exit_price"),"Exit time":timestamp(x.get("resolved_at")).tz_convert(zone).isoformat() if pd.notna(timestamp(x.get("resolved_at"))) else None,"Result":"Open" if x["Trade result"]=="Pending" else x["Trade result"],"Net R":x.get("net_r"),"Net P&L USD":x.get("Net P&L USD")} for x in report])
+        st.dataframe(report_df,hide_index=True,use_container_width=True)
+        st.download_button("Export selected trades",report_df.to_csv(index=False),f"{asset.lower()}_{selected.lower()}_trades.csv",key=prefix+"_card_export")
+    else: st.caption("No executed trades match this selection.")
+    st.caption("Success and failure rates exclude open, expired, ambiguous and data-gap trades.")
     summary=pd.DataFrame([{"Timeframe":"ALL",**total}]+[{"Timeframe":tf,**summarize([x for x in rows if x["timeframe"]==tf])} for tf in FRAMES if timeframe=="ALL" or tf==timeframe])
     with st.expander("Detailed timeframe comparison & export"):
         st.dataframe(summary,hide_index=True,use_container_width=True)
