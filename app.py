@@ -35,229 +35,35 @@ with st.sidebar.expander('CoinDCX Futures universe'):
         st.rerun()
 
 st.markdown("""<style>
-.stApp {background:#ffffff;color:#263747}
-[data-testid="stSidebar"] {background:#f5f7f9;border-right:1px solid #e2e7ec}
-[data-testid="stMainBlockContainer"] {max-width:1680px;width:100%;padding:clamp(1rem,3vw,2.5rem) clamp(.8rem,3vw,2.5rem) 3rem}
-[data-testid="stMetric"] {background:#ffffff;border:1px solid #e1e7ec;border-radius:14px;padding:clamp(10px,1.4vw,20px);min-width:0;height:100%;box-shadow:0 2px 8px rgba(38,55,71,.045)}
-[data-testid="stMetricValue"] {color:#263747;font-size:clamp(1.1rem,2vw,1.8rem);overflow-wrap:anywhere}
-[data-testid="stMetricLabel"] {color:#586b7b}
-h1,h2,h3 {color:#263747;letter-spacing:-.025em;overflow-wrap:anywhere}
-.hero {background:linear-gradient(115deg,#eef5f4,#ffffff 70%);border:1px solid #dce7e6;border-radius:18px;box-shadow:0 3px 12px rgba(38,55,71,.04);padding:clamp(18px,3vw,36px);margin-bottom:18px}
-.hero h1 {font-size:clamp(1.55rem,3vw,2.65rem);margin:8px 0;color:#263747;line-height:1.15}
-.hero p {color:#586b7b;margin:0;line-height:1.6}
-.eyebrow {font-size:11px;letter-spacing:1.8px;color:#477c78;font-weight:600}
-.stTabs [data-baseweb="tab-list"] {gap:6px;flex-wrap:wrap;border-bottom:1px solid #e1e7ec;padding-bottom:8px}
-.stTabs [data-baseweb="tab"] {padding:10px 14px;border-radius:9px;color:#586b7b;white-space:normal}
-.stTabs [aria-selected="true"] {background:#e5efee;color:#263747}
-.stButton button,.stDownloadButton button {border-radius:10px;border:1px solid #dce4e9;box-shadow:none;min-height:42px;white-space:normal}
-.stButton button[kind="primary"] {background:#477c78;color:#ffffff;border-color:#477c78}
-.stButton button:hover,.stDownloadButton button:hover {border-color:#477c78}
-[data-testid="stDataFrame"] {border:1px solid #e1e7ec;border-radius:12px;overflow:hidden;width:100%}
-[data-testid="stPlotlyChart"] {border:1px solid #e1e7ec;border-radius:12px;overflow:hidden}
-[data-testid="stExpander"] {border-color:#e1e7ec;border-radius:12px}
-[data-testid="stCaptionContainer"] {color:#586b7b}
-@media(max-width:1000px){
-[data-testid="stHorizontalBlock"] {flex-wrap:wrap;gap:12px}
-[data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {flex:1 1 220px!important;min-width:0!important;width:auto!important}
-}
-@media(max-width:600px){
-[data-testid="stMainBlockContainer"] {padding:1rem .75rem 2rem}
-[data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {flex:1 1 140px!important}
-.stTabs [data-baseweb="tab-list"] {flex-wrap:nowrap;overflow-x:auto}
-.stTabs [data-baseweb="tab"] {flex-shrink:0;padding:9px 11px;white-space:nowrap}
-.hero {border-radius:12px}
-.stButton button,.stDownloadButton button {width:100%}
-}
-
-.stApp {background:#fff;color:#14243b}
-[data-testid="stHeader"] {background:#fff}
-[data-testid="stSidebar"] {background:#f8fafc;border-right:1px solid #e2e8f0}
-[data-testid="stMainBlockContainer"] {max-width:1600px;padding-top:1.6rem}
-.hero {background:linear-gradient(110deg,#f0f7ff 0%,#fff 65%);border:1px solid #dbe7f5;border-left:5px solid #2563eb;padding:22px 28px;margin-bottom:8px}
-.hero h1 {font-size:clamp(1.6rem,2.5vw,2.35rem);color:#14243b;margin:6px 0}
-.eyebrow {color:#2563eb;letter-spacing:2px}
-.hero p {color:#475569}
-[data-testid="stMetric"] {border:1px solid #e2e8f0;border-top:3px solid #2563eb;box-shadow:0 3px 12px #14243b09;padding:16px 18px}
-[data-testid="stMetricValue"] {font-size:1.9rem;font-weight:700;color:#14243b}
-[data-testid="stMetricLabel"] {color:#475569}
-[data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] p {color:#526176}
-.stTabs [data-baseweb="tab-list"] {gap:8px;flex-wrap:wrap}
-.stTabs [data-baseweb="tab"] {background:#f8fafc;border:1px solid #e2e8f0;color:#334155;padding:9px 13px;font-weight:600}
-.stTabs [aria-selected="true"] {background:#eaf2ff;color:#1d4ed8;border-color:#bfdbfe}
-.stButton button[kind="primary"] {background:#2563eb;border-color:#2563eb;color:white}
-.stButton button:hover,.stDownloadButton button:hover {border-color:#2563eb}
-.overview-kicker {font-size:11px;font-weight:700;letter-spacing:1.6px;color:#64748b;margin:8px 0}
-.market-summary {display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:8px 0 18px}
-.market-tile {border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;background:white;box-shadow:0 3px 10px #14243b08}
-.market-tile small {display:block;color:#475569;font-size:12px}
-.market-tile strong {display:block;font-size:26px;line-height:1.5;color:#14243b}
-.market-tile span {font-size:11px;color:#64748b}
-.market-tile.green {border-top:3px solid #16a34a}
-.market-tile.amber {border-top:3px solid #d97706}
-.market-tile.red {border-top:3px solid #dc2626}
-.market-tile.blue {border-top:3px solid #2563eb}
-
-.stApp {color:#111827}
-h1,h2,h3,.hero h1 {color:#0f172a}
-.hero p,.market-tile small,.market-tile span,.overview-kicker {color:#334155}
-[data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] p {color:#334155!important;opacity:1}
-[data-testid="stDataFrame"],[data-testid="stDataEditor"] {border:1px solid #64748b;border-radius:10px;box-shadow:0 3px 12px #0f172a0a;overflow:hidden}
-[data-testid="stTable"] table {border-collapse:collapse;color:#111827}
-[data-testid="stTable"] th {background:#e2e8f0;color:#0f172a;font-weight:700}
-[data-testid="stTable"] td,[data-testid="stTable"] th {border:1px solid #64748b;padding:10px 12px}
-[data-testid="stTable"] tbody tr:nth-child(even) {background:#f8fafc}
-[data-testid="stWidgetLabel"] p {color:#111827;font-weight:600}
-.stTabs [data-baseweb="tab"] {color:#1e293b;border-color:#94a3b8}
-.stTabs [aria-selected="true"] {color:#1d4ed8;border-color:#2563eb}
-.market-tile {border-right-color:#94a3b8;border-bottom-color:#94a3b8;border-left-color:#94a3b8}
-[data-testid="stMetricLabel"] {color:#334155}
-
-/* Refined financial workspace: strong typography, quiet surfaces. */
-.stApp {font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-.hero {border:1px solid #dbeafe;border-radius:20px;background:linear-gradient(120deg,#eff6ff,#fff 75%);padding:24px 30px}
-.market-tile {border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 4px 18px #0f172a08}
-.market-tile.green {border-top:3px solid #16a34a}
-.market-tile.amber {border-top:3px solid #d97706}
-.market-tile.red {border-top:3px solid #dc2626}
-.market-tile.blue {border-top:3px solid #2563eb}
-[data-testid="stDataFrame"],[data-testid="stDataEditor"] {border:1px solid #dbe3ee;border-radius:14px;box-shadow:0 4px 20px #0f172a08;overflow:hidden}
-[data-testid="stTable"] td,[data-testid="stTable"] th {border:0;border-bottom:1px solid #e2e8f0;padding:12px 16px}
-[data-testid="stTable"] th {background:#f1f5f9}
-.stTabs [data-baseweb="tab"] {border:1px solid transparent;background:#f8fafc;border-radius:10px}
-.stTabs [aria-selected="true"] {border-color:#bfdbfe;background:#eff6ff}
-[data-testid="stTextInput"] [data-baseweb="input"],[data-testid="stMultiSelect"] [data-baseweb="select"] > div {border-color:#cbd5e1;border-radius:10px;background:#fff}
-[data-testid="stWidgetLabel"] p {font-size:.85rem;font-weight:600;color:#334155}
-[data-testid="stVerticalBlockBorderWrapper"] {border-color:#e2e8f0;border-radius:14px}
-.stButton button,.stDownloadButton button {border-color:#cbd5e1;border-radius:10px}
-
-/* Editorial fintech typography and page rhythm */
-.stApp, .stApp input, .stApp button, .stApp select {font-family: "Inter", "Segoe UI", system-ui, sans-serif}
-[data-testid="stMainBlockContainer"] {max-width:1440px;padding-top:2rem}
-.hero {padding:30px 34px;background:linear-gradient(115deg,#f0f6ff,#ffffff 80%);border:1px solid #dbe5f2;border-radius:22px}
-.hero h1 {font-size:clamp(1.8rem,3vw,2.8rem);font-weight:750;letter-spacing:-.045em;line-height:1.15;margin:10px 0 12px}
-.hero p {font-size:1rem;line-height:1.65;color:#475569}
-.eyebrow {font-size:11px;font-weight:750;letter-spacing:.16em}
-h2,h3 {font-weight:700;letter-spacing:-.025em;line-height:1.35}
-[data-testid="stMarkdownContainer"] p {line-height:1.65}
-.market-tile {padding:20px;min-height:108px}
-.market-tile strong {font-size:30px;font-weight:750;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.market-tile small {font-size:13px;font-weight:600}
-.market-tile span {font-size:12px;color:#475569}
-.stTabs [data-baseweb="tab"] {font-size:13px;font-weight:600;padding:11px 15px}
-.stButton button,.stDownloadButton button {font-weight:650;min-height:44px}
-[data-testid="stWidgetLabel"] p {font-size:14px}
-[data-testid="stCaptionContainer"] p {font-size:13px;line-height:1.5}
-@media(max-width:600px){.hero{padding:20px}.market-tile{padding:14px;min-height:90px}}
-
-/* Soft slate workspace */
-.stApp,[data-testid="stHeader"] {background:#eef2f6;color:#172b4d}
-[data-testid="stSidebar"] {background:#e5ebf3;border-color:#cbd5e1}
-.hero {background:linear-gradient(115deg,#e2eaf7,#f8fafc);border-color:#cbd8e8}
-.hero h1,h1,h2,h3 {color:#172b4d}
-.hero p,.market-tile small,.market-tile span {color:#334155}
-.market-tile,[data-testid="stMetric"] {background:#f8fafc;border-color:#d5dde7}
-.market-tile.green {border-top-color:#15803d}
-.market-tile.red {border-top-color:#b91c1c}
-.market-tile.amber {border-top-color:#b45309}
-.market-tile.blue {border-top-color:#2563eb}
-.stTabs [data-baseweb="tab"] {background:#e5ebf3;color:#243b53}
-.stTabs [aria-selected="true"] {background:#dbeafe;color:#1e40af}
-[data-testid="stTextInput"] [data-baseweb="input"],[data-testid="stMultiSelect"] [data-baseweb="select"] > div {background:#f8fafc}
-[data-testid="stDataFrame"],[data-testid="stDataEditor"] {border-color:#cbd5e1}
-
-/* Focused workspace navigation */
-[data-testid="stSidebar"] [role="radiogroup"] {gap:6px}
-[data-testid="stSidebar"] [role="radiogroup"] label {padding:12px 14px;border-radius:10px;background:transparent;min-height:44px}
-[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {background:#dbeafe;color:#1e40af;font-weight:700}
-[data-testid="stSidebar"] [role="radiogroup"] label:hover {background:#dce5ef}
-.section-heading {font-size:24px;font-weight:700;letter-spacing:-.035em;color:#172b4d;margin:14px 0 18px}
-.hero {padding:20px 26px;margin-bottom:12px}
-.hero h1 {font-size:clamp(1.5rem,2.4vw,2.2rem)}
-
-/* Pill navigation: distinct surfaces, full-width sidebar items */
-.stTabs [data-baseweb="tab-list"] {background:#dfe7f1;border:1px solid #cbd7e5;border-radius:13px;padding:6px;gap:6px;flex-wrap:wrap}
-.stTabs [data-baseweb="tab"] {background:#f4f7fb;color:#334155;border:1px solid #d5deea;border-radius:9px;padding:10px 16px;min-height:42px;font-weight:600}
-.stTabs [data-baseweb="tab"]:hover {background:#dbeafe;color:#1e40af}
-.stTabs [data-baseweb="tab"][aria-selected="true"] {background:#244b80;color:#ffffff;border-color:#244b80;box-shadow:0 2px 5px #244b8022}
-.stTabs [data-baseweb="tab"][aria-selected="true"] p {color:#ffffff}
-.stTabs [data-baseweb="tab-highlight"],.stTabs [data-baseweb="tab-border"] {display:none}
-[data-testid="stSidebar"] [role="radiogroup"] {width:100%;gap:8px}
-[data-testid="stSidebar"] [role="radiogroup"] label {width:100%;box-sizing:border-box;background:#f2f5f9;border:1px solid #d5deea;padding:12px 14px;border-radius:10px}
-[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {background:#244b80;border-color:#244b80;color:#ffffff}
-[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p {color:#ffffff}
-[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked):hover {background:#244b80}
-[data-testid="stSidebar"] [role="radiogroup"] label:hover {background:#dbeafe}
-
-/* Layered slate surfaces: clear separation without harsh grid lines */
-.stApp,[data-testid="stHeader"] {background:#e3e9f0;color:#172b4d}
-[data-testid="stSidebar"] {background:#d7e0eb;border-right:1px solid #b9c7d8}
-.hero {background:linear-gradient(115deg,#d3dfef,#e9eff7);border:1px solid #b9c9dd}
-.market-tile,[data-testid="stMetric"] {background:#f0f4f9;border:1px solid #b9c8da;box-shadow:0 3px 10px #233b5710}
-.market-tile.green {border-top:3px solid #15803d}
-.market-tile.red {border-top:3px solid #b91c1c}
-.market-tile.amber {border-top:3px solid #b45309}
-.market-tile.blue {border-top:3px solid #2563eb}
-[data-testid="stDataFrame"],[data-testid="stDataEditor"] {background:#eaf0f7;border:1px solid #aebfd2;border-radius:12px;box-shadow:0 3px 12px #233b5710}
-[data-testid="stExpander"],[data-testid="stVerticalBlockBorderWrapper"] {background:#edf2f8;border-color:#b9c8da;border-radius:12px}
-[data-testid="stTextInput"] [data-baseweb="input"],[data-baseweb="select"] > div,[data-baseweb="base-input"] {background:#f0f4f9;border-color:#aebfd2}
-[data-testid="stWidgetLabel"] p {color:#243b53;font-weight:600}
-[data-testid="stCaptionContainer"] p {color:#43566e}
-.stButton button,.stDownloadButton button {border-color:#aebfd2}
-.stTabs [data-baseweb="tab-list"] {background:#cfdbea;border-color:#b5c5d8}
-.stTabs [data-baseweb="tab"]:not([aria-selected="true"]) {background:#eaf0f7;border-color:#b9c8da}
-[data-testid="stSidebar"] [class*="st-key-nav_"] {width:100%;margin:0}
-[data-testid="stSidebar"] [class*="st-key-nav_"] button {width:100%;min-height:46px;border-radius:9px;justify-content:flex-start;text-align:left;padding:10px 15px;box-shadow:none;font-weight:600}
-[data-testid="stSidebar"] [class*="st-key-nav_"] button p {text-align:left;font-size:14px}
-[data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="secondary"] {background:#e7edf5;border:1px solid #c4d1e0;color:#243b53}
-[data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="primary"] {background:#244b80;border:1px solid #244b80;color:#fff}
-[data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="primary"] p {color:#fff}
-[data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="secondary"]:hover {background:#d5e2f2;border-color:#aebfd2}
-
-/* Comfortable reading scale across the workspace */
-.stApp {font-size:16px}
-[data-testid="stMarkdownContainer"] p {font-size:16px;line-height:1.65}
-[data-testid="stSidebar"] [class*="st-key-nav_"] button {min-height:52px;padding:12px 16px}
-[data-testid="stSidebar"] [class*="st-key-nav_"] button p {font-size:16px;font-weight:600;line-height:1.4}
-[data-testid="stSidebar"] h3 {font-size:22px}
-[data-testid="stWidgetLabel"] p {font-size:15px;font-weight:600}
-[data-testid="stCaptionContainer"] p {font-size:14px;line-height:1.5}
-.stTabs [data-baseweb="tab"] {font-size:15px;min-height:46px}
-.stTabs [data-baseweb="tab"] p {font-size:15px;font-weight:600}
-.stButton button p,.stDownloadButton button p {font-size:15px}
-[data-baseweb="select"],[data-baseweb="input"] {font-size:16px}
-.hero h1 {font-size:clamp(1.8rem,3vw,2.6rem)}
-.hero p {font-size:16px}
-.section-heading {font-size:28px}
-.market-tile small {font-size:15px}
-.market-tile span {font-size:14px}
-.market-tile strong {font-size:32px}
-
-/* High contrast radio controls, independent of navigation button colors */
-[data-testid="stRadio"] [role="radiogroup"] label {color:#111827;font-weight:600}
-[data-testid="stRadio"] [role="radiogroup"] label p {color:#111827;font-size:15px;font-weight:600}
-[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child {border:2px solid #111827!important;background:#f0f4f9!important}
-[data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) > div:first-child {background:#111827!important;border-color:#111827!important}
-[data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) > div:first-child > div {background:#ffffff!important}
-[data-testid="stRadio"] input[type="radio"] {accent-color:#111827}
-[data-testid="stRadio"] label:focus-within {outline:2px solid #64748b;outline-offset:3px;border-radius:4px}
-
-/* Consistent local system typography and brand identity */
-.stApp,.stApp button,.stApp input,.stApp select,.stApp textarea {font-family: "Segoe UI", Arial, sans-serif}
-.stApp h1,.stApp h2,.stApp h3 {font-family:"Segoe UI",Arial,sans-serif;font-weight:700;letter-spacing:-.025em}
-.brand-lockup {display:flex;align-items:center;gap:12px;padding:10px 0 22px;border-bottom:1px solid #b9c7d8;margin-bottom:14px}
-.brand-symbol {width:46px;height:46px;flex:0 0 46px;border-radius:12px;background:#244b80;display:flex;align-items:center;justify-content:center}
-.brand-name {font-size:19px;font-weight:700;color:#172b4d;line-height:1.3;white-space:nowrap}
-.brand-subtitle {font-size:10px;font-weight:600;letter-spacing:1.25px;color:#43566e;margin-top:4px}
-[data-testid="stSidebar"] [data-testid="stSidebarContent"] {padding-left:16px;padding-right:16px}
-[data-testid="stSidebar"] [class*="st-key-nav_"] button {font-family:"Segoe UI",Arial,sans-serif;font-weight:600;min-height:50px;letter-spacing:0}
-[data-testid="stSidebar"] [class*="st-key-nav_"] button p {font-size:15px;font-weight:600}
-[data-testid="stSidebar"] [data-testid="stExpander"] summary {font-size:14px;font-weight:600}
-[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {font-size:12px;overflow-wrap:anywhere}
+.stApp,[data-testid="stHeader"]{background:#071e26;color:#effafa;font-family:"Segoe UI",Arial,sans-serif}
+.stApp button,.stApp input,.stApp textarea,.stApp select{font-family:"Segoe UI",Arial,sans-serif}
+[data-testid="stSidebar"]{background:#0b2730;border-right:1px solid #28505c}
+[data-testid="stMainBlockContainer"]{max-width:1680px;width:100%;padding:3rem clamp(12px,1.5vw,24px) 2rem}
+[data-testid="stVerticalBlock"],[data-testid="stHorizontalBlock"]{gap:10px}
+h1,h2,h3,.section-heading{color:#effafa;font-weight:700;letter-spacing:0}
+[data-testid="stMarkdownContainer"] p,[data-testid="stWidgetLabel"] p{font-size:15px;line-height:1.45;color:#effafa}
+[data-testid="stCaptionContainer"] p{font-size:13px;color:#a8c9ce!important}
+.hero,.market-tile,[data-testid="stMetric"],[data-testid="stExpander"],[data-testid="stVerticalBlockBorderWrapper"]{background:#102e38;border:1px solid #28505c;border-radius:12px;padding:12px;color:#effafa}
+.hero h1{font-size:30px;margin:4px 0}.hero p{color:#a8c9ce}.eyebrow,.overview-kicker{color:#67e8f9;font-size:13px;font-weight:600}
+.market-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.market-tile small,.market-tile span{display:block;color:#a8c9ce;font-size:13px}.market-tile strong{display:block;font-size:26px;color:#effafa}
+.market-tile.green{border-top:3px solid #34d399}.market-tile.red{border-top:3px solid #fb7185}.market-tile.amber{border-top:3px solid #fbbf24}.market-tile.blue{border-top:3px solid #67e8f9}
+[data-testid="stMetricValue"]{color:#effafa;font-size:26px;overflow-wrap:anywhere}
+.stButton button,.stDownloadButton button,[data-baseweb="select"]>div,[data-baseweb="input"],[data-baseweb="base-input"]{background:#102e38;color:#effafa;border-color:#28505c;border-radius:9px}
+.stButton button[kind="primary"]{background:#17434e;color:#effafa;border-color:#67e8f9}
+.stTabs [data-baseweb="tab-list"]{gap:6px;flex-wrap:wrap}.stTabs [data-baseweb="tab"]{background:#102e38;color:#effafa;border:1px solid #28505c;border-radius:8px;padding:8px 12px}.stTabs [aria-selected="true"]{background:#17434e;border-color:#67e8f9}
+[data-testid="stTable"] th,[data-testid="stTable"] td{padding:8px 12px;border-bottom:1px solid #28505c;color:#effafa}[data-testid="stTable"] th{background:#17434e}
+[data-testid="stDataFrame"],[data-testid="stPlotlyChart"]{border:1px solid #28505c;border-radius:10px;overflow:hidden}
+.brand-lockup{display:flex;align-items:center;gap:12px;padding:8px 0 14px;border-bottom:1px solid #28505c}.brand-symbol{width:44px;height:44px;flex:0 0 44px;border-radius:10px;background:#17434e;display:flex;align-items:center;justify-content:center}.brand-name{font-size:19px;font-weight:700;color:#effafa}.brand-subtitle{font-size:11px;color:#a8c9ce}
+[data-testid="stSidebar"] [class*="st-key-nav_"] button{width:100%;justify-content:flex-start;min-height:44px;text-align:left;font-weight:600}
+[data-testid="stSidebar"] [class*="st-key-nav_"] button p{font-size:15px}
+a{color:#67e8f9}
+@media(max-width:800px){[data-testid="stHorizontalBlock"]{flex-wrap:wrap}[data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{flex:1 1 220px;min-width:0}}
 </style>""",unsafe_allow_html=True)
 import streamlit.components.v1 as cherry_components
 btc_page_header=st.session_state.get('main_navigation','Overview')=='BTC Intelligence'
 header_title="Bitcoin Intelligence" if btc_page_header else "Crypto Wealth Intelligence"
-st.markdown("""<style>.cherry-page-hero{box-sizing:border-box;padding:12px 16px;margin:0;background:linear-gradient(120deg,#101a2d,#19263b);border:1px solid #475569;border-radius:16px;color:#e2e8f0}.cherry-page-hero .brandline{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#2dd4bf;font-size:12px;letter-spacing:1px}.cherry-page-hero h1{font-size:clamp(24px,3vw,30px);padding:0;margin:6px 0;color:#e2e8f0!important}.cherry-page-hero .flow{height:4px;border-radius:8px;background:linear-gradient(90deg,#38bdf8,#a78bfa,#2dd4bf,#38bdf8);background-size:200% 100%;animation:cherryHeaderFlow 3s linear infinite;margin-top:6px}@keyframes cherryHeaderFlow{to{background-position:200% 0}}@media(prefers-reduced-motion:reduce){.cherry-page-hero .flow{animation:none}}</style>""",unsafe_allow_html=True)
+st.markdown("""<style>.cherry-page-hero{box-sizing:border-box;padding:12px 16px;margin:0;background:linear-gradient(120deg,#0b2730,#153b46);border:1px solid #38616c;border-radius:16px;color:#effafa}.cherry-page-hero .brandline{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#34d399;font-size:12px;letter-spacing:1px}.cherry-page-hero h1{font-size:clamp(24px,3vw,30px);padding:0;margin:6px 0;color:#effafa!important}.cherry-page-hero .flow{height:4px;border-radius:8px;background:linear-gradient(90deg,#67e8f9,#b5bdf9,#34d399,#67e8f9);background-size:200% 100%;animation:cherryHeaderFlow 3s linear infinite;margin-top:6px}@keyframes cherryHeaderFlow{to{background-position:200% 0}}@media(prefers-reduced-motion:reduce){.cherry-page-hero .flow{animation:none}}</style>""",unsafe_allow_html=True)
 st.markdown(f'<div class="cherry-page-hero"><div class="brandline"><b>CHERRY CRYPTO / 2029</b><span>RESEARCH TERMINAL</span></div><h1>{header_title}</h1><div class="flow"></div></div>',unsafe_allow_html=True)
 from market_alerts import render_alerts
 if st.session_state.get('main_navigation','Overview')=='BTC Intelligence':
@@ -344,18 +150,18 @@ try:
 except Exception as exc:
     bg=None
     st.sidebar.caption(f'Background snapshot unavailable: {exc}')
-st.session_state['background_health'] = {'label':'Market scanner unavailable','color':'#f87171'}
+st.session_state['background_health'] = {'label':'Market scanner unavailable','color':'#fb7185'}
 if bg:
     age=(pd.Timestamp.now(tz='UTC')-pd.Timestamp(bg[1])).total_seconds()/3600
     from html import escape as cherry_escape
     covered=int((bg[0].Signal!="NO DATA").sum())
     coverage=100*covered/max(1,len(pairs))
     status="STALE" if age>5 or age<0 else "WITHIN FRESHNESS LIMIT"
-    color="#fbbf24" if status=="STALE" else "#2dd4bf"
+    color="#fbbf24" if status=="STALE" else "#34d399"
     if st.session_state.get('main_navigation','Overview')=='BTC Intelligence':
         st.session_state['background_health'] = {'label': f'Market scanner delayed · {age:.1f}h' if status=='STALE' else f'Market scanner fresh · {age:.1f}h', 'color': color}
     else:
-        cherry_components.html(f"""<style>body{{margin:0;background:#0b1220;color:#e2e8f0;font:13px system-ui}}main{{padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}article{{background:#172235;border:1px solid #475569;border-radius:12px;padding:12px}}strong{{display:block;font-size:20px;margin:8px 0;color:#38bdf8}}small{{color:#cbd5e1}}.track{{height:5px;background:#334155;border-radius:5px;overflow:hidden}}.fill{{height:100%;background:#2dd4bf;animation:reveal 1s ease-out}}@keyframes reveal{{from{{opacity:.2}}}}@media(prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style><main><article><small>BACKGROUND SCANNER</small><strong style="color:{color}">{status}</strong><small>{ "Scheduled scan overdue — check workflow" if status=="STALE" else "Five-hour freshness limit" }</small></article><article><small>SNAPSHOT AGE</small><strong>{age:.1f} hours</strong><small>{cherry_escape(str(bg[1]))}</small></article><article><small>MARKET COVERAGE</small><strong>{covered}/{len(pairs)}</strong><div class="track"><div class="fill" style="width:{min(100,coverage):.2f}%"></div></div><small>{coverage:.1f}%</small></article></main>""",height=155,scrolling=True)
+        cherry_components.html(f"""<style>body{{margin:0;background:#071e26;color:#effafa;font:13px Segoe UI,Arial,sans-serif}}main{{padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}article{{background:#102e38;border:1px solid #38616c;border-radius:12px;padding:12px}}strong{{display:block;font-size:20px;margin:8px 0;color:#67e8f9}}small{{color:#c5e0e4}}.track{{height:5px;background:#28505c;border-radius:5px;overflow:hidden}}.fill{{height:100%;background:#34d399;animation:reveal 1s ease-out}}@keyframes reveal{{from{{opacity:.2}}}}@media(prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style><main><article><small>BACKGROUND SCANNER</small><strong style="color:{color}">{status}</strong><small>{ "Scheduled scan overdue — check workflow" if status=="STALE" else "Five-hour freshness limit" }</small></article><article><small>SNAPSHOT AGE</small><strong>{age:.1f} hours</strong><small>{cherry_escape(str(bg[1]))}</small></article><article><small>MARKET COVERAGE</small><strong>{covered}/{len(pairs)}</strong><div class="track"><div class="fill" style="width:{min(100,coverage):.2f}%"></div></div><small>{coverage:.1f}%</small></article></main>""",height=155,scrolling=True)
     if age>5 and st.session_state.get('main_navigation','Overview')!='BTC Intelligence': st.warning('Background results are stale. Check scheduled workflow status.')
 else:
     if st.session_state.get('main_navigation','Overview')!='BTC Intelligence':
@@ -394,44 +200,44 @@ if len(options)>1:
 else: page=options[0]
 if section=="BTC Intelligence":
     st.markdown("""<style>
-    .stApp,[data-testid="stHeader"]{background:#0b1220!important;color:#e2e8f0!important}
-    [data-testid="stSidebar"]{background:#101a2d!important;border-color:#334155!important;color:#e2e8f0!important}
-    [data-testid="stSidebar"] :is(p,label,summary,h1,h2,h3,h4,small,span){color:#cbd5e1!important}
-    [data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="secondary"]{background:#172235!important;border:1px solid #334155!important;color:#e2e8f0!important}
-    [data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="primary"]{background:#20344e!important;border:1px solid #38bdf8!important;box-shadow:inset 3px 0 #38bdf8;color:#fff!important}
-    [data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="primary"] p{color:#7dd3fc!important}
-    [data-testid="stSidebar"] [class*="st-key-nav_"] button:hover{background:#26364b!important;border-color:#a78bfa!important}
-    [data-testid="stSidebar"] [data-baseweb="select"]>div{background:#172235!important;color:#e2e8f0!important;border-color:#475569!important}
-    [data-testid="stSidebar"] [data-testid="stExpander"]{background:#172235!important;border-color:#475569!important}
-    [data-testid="stSidebar"] button[kind="secondary"]{background:#172235!important;color:#e2e8f0!important;border-color:#475569!important}
-    [data-testid="stSidebar"] button:disabled{opacity:.55!important;background:#172235!important;color:#94a3b8!important}
-    [data-testid="stSidebar"] button[kind="primary"]:not([disabled]){border-color:#38bdf8!important}
-    [data-testid="stSidebar"] svg{color:#94a3b8!important}
-    [data-testid="stSidebar"] hr{border-color:#334155!important}
+    .stApp,[data-testid="stHeader"]{background:#071e26!important;color:#effafa!important}
+    [data-testid="stSidebar"]{background:#0b2730!important;border-color:#28505c!important;color:#effafa!important}
+    [data-testid="stSidebar"] :is(p,label,summary,h1,h2,h3,h4,small,span){color:#c5e0e4!important}
+    [data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="secondary"]{background:#102e38!important;border:1px solid #28505c!important;color:#effafa!important}
+    [data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="primary"]{background:#17434e!important;border:1px solid #67e8f9!important;box-shadow:inset 3px 0 #67e8f9;color:#fff!important}
+    [data-testid="stSidebar"] [class*="st-key-nav_"] button[kind="primary"] p{color:#a5f3fc!important}
+    [data-testid="stSidebar"] [class*="st-key-nav_"] button:hover{background:#28505c!important;border-color:#b5bdf9!important}
+    [data-testid="stSidebar"] [data-baseweb="select"]>div{background:#102e38!important;color:#effafa!important;border-color:#38616c!important}
+    [data-testid="stSidebar"] [data-testid="stExpander"]{background:#102e38!important;border-color:#38616c!important}
+    [data-testid="stSidebar"] button[kind="secondary"]{background:#102e38!important;color:#effafa!important;border-color:#38616c!important}
+    [data-testid="stSidebar"] button:disabled{opacity:.55!important;background:#102e38!important;color:#a8c9ce!important}
+    [data-testid="stSidebar"] button[kind="primary"]:not([disabled]){border-color:#67e8f9!important}
+    [data-testid="stSidebar"] svg{color:#a8c9ce!important}
+    [data-testid="stSidebar"] hr{border-color:#28505c!important}
     [data-testid="stSidebar"] [data-testid="stVerticalBlock"]{gap:.65rem}
-    [data-testid="stSidebar"] [class*="brand"]{color:#e2e8f0!important}
+    [data-testid="stSidebar"] [class*="brand"]{color:#effafa!important}
     [data-testid="stMainBlockContainer"]{padding:3rem clamp(12px,1.5vw,24px) 2rem!important;max-width:1680px!important;width:100%!important;margin-inline:auto!important;box-sizing:border-box}
     [data-testid="stMain"] [data-testid="stVerticalBlock"]{gap:10px}
     [data-testid="stMain"] [data-testid="stHorizontalBlock"]{gap:10px}
     [data-testid="stMain"] [data-testid="stColumn"]{min-width:0}
     [data-testid="stMain"] [data-testid="stMarkdownContainer"] p{font-size:15px;line-height:1.45}
-    [data-testid="stMain"] [data-testid="stCaptionContainer"] p{font-size:13px;line-height:1.4;color:#d5e0ef!important}
+    [data-testid="stMain"] [data-testid="stCaptionContainer"] p{font-size:13px;line-height:1.4;color:#c5e0e4!important}
     [data-testid="stMain"] h2{font-size:22px;letter-spacing:0;padding:4px 0}
     [data-testid="stMain"] h3{font-size:19px;letter-spacing:0;padding:4px 0}
     [data-testid="stMain"] button p,[data-testid="stMain"] summary p{font-size:15px;font-weight:600}
-    [data-testid="stMain"] [data-baseweb="select"]>div{background:#172235!important;color:#f1f5f9!important;border-color:#475569!important}
-    [data-testid="stMain"] [data-baseweb="select"] input{color:#f1f5f9!important}
+    [data-testid="stMain"] [data-baseweb="select"]>div{background:#102e38!important;color:#effafa!important;border-color:#38616c!important}
+    [data-testid="stMain"] [data-baseweb="select"] input{color:#effafa!important}
     [data-testid="stMain"] .cherry-flow-panel{min-width:0;max-width:100%;font-family:"Segoe UI",Arial,sans-serif}
     [data-testid="stMain"] [data-testid="stAlert"]{background:#302719!important;border:1px solid #a16207;border-radius:10px}
     [data-testid="stMain"] [data-testid="stAlert"] p{color:#fde68a!important}
-    [data-testid="stMain"] h1,[data-testid="stMain"] h2,[data-testid="stMain"] h3,[data-testid="stMain"] p,[data-testid="stMain"] label,[data-testid="stMain"] summary{color:#e2e8f0!important}
-    [data-testid="stCaptionContainer"] p{color:#aabbd0!important}
-    [data-testid="stExpander"],[data-testid="stVerticalBlockBorderWrapper"]{background:#172235!important;border-color:#334155!important}
-    [data-testid="stMetric"],[data-testid="stMain"] button:not([kind="primary"]){background:#172235!important;color:#e2e8f0!important;border-color:#475569!important}
-    [data-testid="stMain"] a{color:#7dd3fc!important}
+    [data-testid="stMain"] h1,[data-testid="stMain"] h2,[data-testid="stMain"] h3,[data-testid="stMain"] p,[data-testid="stMain"] label,[data-testid="stMain"] summary{color:#effafa!important}
+    [data-testid="stCaptionContainer"] p{color:#a8c9ce!important}
+    [data-testid="stExpander"],[data-testid="stVerticalBlockBorderWrapper"]{background:#102e38!important;border-color:#28505c!important}
+    [data-testid="stMetric"],[data-testid="stMain"] button:not([kind="primary"]){background:#102e38!important;color:#effafa!important;border-color:#38616c!important}
+    [data-testid="stMain"] a{color:#a5f3fc!important}
     [data-testid="stRadio"] [role="radiogroup"]{gap:10px;flex-wrap:wrap}
-    [data-testid="stRadio"] label{background:#172235;border:1px solid #334155;border-radius:10px;padding:8px 12px}
-    [data-testid="stRadio"] label:has(input:checked){border-color:#a78bfa;background:#25304b}
+    [data-testid="stRadio"] label{background:#102e38;border:1px solid #28505c;border-radius:10px;padding:8px 12px}
+    [data-testid="stRadio"] label:has(input:checked){border-color:#b5bdf9;background:#17434e}
     [data-testid="stMain"] iframe{border:0!important}
     </style>""",unsafe_allow_html=True)
 else:
@@ -456,8 +262,8 @@ if page=="Market scanner":
     order=['Pair','Data source','Data status','Market condition','Potential action','Trend Direction','Score','Daily close','4H RVOL','Retest reference','Evidence']
     view=view[[k for k in order if k in view.columns]]
     def condition_style(v):
-        return {'Bullish Momentum':'color:#166534;font-weight:700','Potential Bottom':'color:#854d0e;font-weight:700','Support Breakdown':'color:#991b1b;font-weight:700'}.get(v,'')
-    styled=view.style.apply(lambda row: ['background-color: #e5edf6' if i%2 else 'background-color: #f0f4f9' for i in [view.index.get_loc(row.name)]*len(row)],axis=1).map(condition_style,subset=['Market condition']).map(lambda v: {'Bullish':'color:#166534;font-weight:700','Bearish':'color:#991b1b;font-weight:700','Mixed / transition':'color:#854d0e;font-weight:700'}.get(v,''),subset=['Trend Direction']).map(lambda v:'font-weight: 600; color: #0f172a',subset=['Pair'])
+        return {'Bullish Momentum':'color:#34d399;font-weight:700','Potential Bottom':'color:#fbbf24;font-weight:700','Support Breakdown':'color:#fb7185;font-weight:700'}.get(v,'')
+    styled=view.style.apply(lambda row: ['background-color: #0b2730' if i%2 else 'background-color: #102e38' for i in [view.index.get_loc(row.name)]*len(row)],axis=1).map(condition_style,subset=['Market condition']).map(lambda v: {'Bullish':'color:#34d399;font-weight:700','Bearish':'color:#fb7185;font-weight:700','Mixed / transition':'color:#fbbf24;font-weight:700'}.get(v,''),subset=['Trend Direction']).map(lambda v:'font-weight: 600; color: #effafa',subset=['Pair'])
     selection=st.dataframe(styled,on_select='rerun',selection_mode='single-row',key='market_coin_select',use_container_width=True,hide_index=True,row_height=44,column_config={'Pair':st.column_config.TextColumn('Asset / Pair',width='small'),'Market condition':st.column_config.TextColumn('Market condition',width='medium'),'Score':st.column_config.ProgressColumn('Technical score',min_value=0,max_value=100,format='%d')});st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
     if selection.selection.rows: st.session_state['selected_market_coin']=view.iloc[selection.selection.rows[0]].Pair
     st.warning('Watch signals are technical screening only. Verify identity, liquidity, fundamentals, unlocks and risk/reward. Score is not a probability.')
