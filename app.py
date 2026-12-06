@@ -383,7 +383,7 @@ sections={
     'Altcoin Rotation':['Coin research','Long-Term Candidates'],
     'Opportunities':['Integrated Opportunities','Opportunity Hub','Timeframe opportunities','Buy & sell zones','Intelligence lab','Mover Reversal Intelligence'],
     'My Portfolio':['Portfolio tracker','Risk calculator'],
-    'Research Desk':['Research queries','Data health','Token Unlock Calendar','Decision calendar','Market News','Coin News & Alerts','Technical alerts']
+    'Research Desk':['Technical glossary','Research queries','Data health','Token Unlock Calendar','Decision calendar','Market News','Coin News & Alerts','Technical alerts']
 }
 section=st.session_state.get('main_navigation','Overview')
 options=sections[section]
@@ -636,6 +636,9 @@ if page=="Long-Term Candidates":
 from wealth_modules import portfolio, alerts, research_desk, health
 if page=="Portfolio tracker": portfolio(pairs,df)
 if page=="Technical alerts": alerts(df)
+if page=="Technical glossary":
+    from btc_super import render_glossary
+    render_glossary()
 if page=="Research queries": research_desk(df)
 if page=="Data health": health(df)
 
