@@ -36,10 +36,13 @@ def visual_widgets(w):
         symbol={"bullish":"▲","bearish":"▼","mixed":"◆"}.get(trend,"–")
         trends.append(f'<div class="trend" style="--c:{color}"><small>{key.upper()}</small><div>{symbol} {escape(trend.title())}</div></div>')
     health=[]
+    operational=0
     for k in ("technical","dominance","liquidity","sentiment","derivatives"):
         status=w.get(k,{}).get("status","unavailable")
-        color="#2dd4bf" if status=="ok" else "#94a3b8"
-        health.append(f'<span style="--c:{color}"><i></i>{k.title()} · {escape(status)}</span>')
+        operational+=int(status=="ok")
+        color="#4ade80" if status=="ok" else "#fbbf24" if status=="stale" else "#f87171"
+        health.append(f'<span style="--c:{color}"><i></i>{k.title()} · {escape(status.upper())}</span>')
+    safeguards="BTC dominance alone does not establish altcoin rotation. News is not configured in this engine. No calibrated probabilities or automatic trade execution."
     components.html("""<style>
     *{box-sizing:border-box}body{margin:0;font:15px Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#f1f5f9;background:#0b1220}
     .terminal{padding:8px;border-radius:16px;background:#0b1220}.split{display:grid;grid-template-columns:3fr 2fr;gap:14px;align-items:start}.split h4{margin:0 0 10px}
@@ -53,11 +56,11 @@ def visual_widgets(w):
     small{color:#f1f5f9;font-size:13px;font-weight:650;letter-spacing:.025em}.tile strong{color:var(--c);font-size:clamp(19px,2vw,28px);font-weight:750;letter-spacing:-.025em;font-variant-numeric:tabular-nums;line-height:1.2;overflow-wrap:anywhere}.tile span{color:#dbe5f1;font-size:13px;font-weight:500;line-height:1.3}
     .ring{width:52px;height:52px;flex-shrink:0}.arc{animation:reveal 1.4s ease-out}
     h4{font-size:14px;font-weight:700;margin:20px 0 10px}.trends{display:grid;grid-template-columns:1fr;gap:10px}.trend{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:8px}.trend div{color:var(--c);margin:0;font-size:16px;font-weight:650}
-    .health{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:12px;color:#cbd5e1}.health i,header i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c,#2dd4bf);margin-right:5px;animation:pulse 2s infinite}
+    .healthbar{margin-top:10px;padding:9px 12px;border:1px solid #334155;border-radius:10px;background:#172235;display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;font-size:13px}.health{display:flex;flex:1;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:#e2e8f0}.healthbar details{margin-left:auto}.healthbar summary{cursor:pointer;color:#7dd3fc;font-size:18px;list-style:none}.healthbar details[open]{flex-basis:100%}.healthbar details p{margin:4px 0;line-height:1.5;color:#cbd5e1}.health i,header i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c,#2dd4bf);margin-right:5px;animation:pulse 2s infinite}
     @keyframes flow{to{background-position:200% 0}}@keyframes sweep{0%{transform:translateX(-100%)}70%,100%{transform:translateX(100%)}}@keyframes pulse{50%{opacity:.35}}@keyframes reveal{from{stroke-dasharray:0 100}}
     @media(max-width:900px){.split{grid-template-columns:1fr}.trends{grid-template-columns:repeat(3,minmax(0,1fr))}} @media(max-width:480px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trends{grid-template-columns:1fr}.terminal{padding:9px}.tile,.trend{padding:10px}.ring{width:42px;height:42px}.tile strong{font-size:18px}.trend div{font-size:12px}}
     @media(prefers-reduced-motion:reduce){*{animation:none!important}}
-    </style><div class="terminal"><div class="split"><section><h4>MARKET INTELLIGENCE</h4><div class="grid">"""+ "".join(cards)+ '</div></section><section><h4>TREND INTELLIGENCE</h4><div class="trends">'+ "".join(trends)+'</div></section></div><h4>DATA SOURCE HEALTH</h4><div class="health">'+ "".join(health)+'</div></div>',height=390,scrolling=True)
+    </style><div class="terminal"><div class="split"><section><h4>MARKET INTELLIGENCE</h4><div class="grid">"""+ "".join(cards)+ '</div></section><section><h4>TREND INTELLIGENCE</h4><div class="trends">'+ "".join(trends)+'</div></section></div><div class="healthbar"><b>Data health · '+str(operational)+'/5 operational</b><div class="health">'+ "".join(health)+'</div><details><summary aria-label="Research safeguards" title="Research safeguards">ⓘ</summary><p>'+escape(safeguards)+'</p></details></div></div>',height=390,scrolling=True)
 
 @st.cache_data(ttl=300, show_spinner=False)
 def live_snapshot():
@@ -148,17 +151,6 @@ def render():
             if decision.get("missing"): st.warning("Missing evidence: "+", ".join(decision["missing"]))
             if d.get("new_alert"): st.info("New swing alignment state in latest scan.")
         else: st.warning("Technical scenario unavailable.")
-        import streamlit.components.v1 as components
-        panels=[]
-        for name,r in sorted(w.items()):
-            status=r.get("status","unavailable")
-            color="#2dd4bf" if status=="ok" else "#f59e0b" if status=="stale" else "#94a3b8"
-            payload=r.get("data",{})
-            stamp=payload.get("source_time",payload.get("candle_end"))
-            freshness=datetime.fromtimestamp(stamp,timezone.utc).strftime("%Y-%m-%d %H:%M UTC") if isinstance(stamp,(int,float)) and math.isfinite(stamp) and 0<stamp<4102444800 else "Timestamp unavailable"
-            details=escape(json.dumps(r.get("data",r.get("error","Source unavailable")),indent=2,default=str))
-            panels.append(f'<details style="--c:{color}"><summary><i></i><b>{escape(name.title())}</b><span>{escape(status.upper())}</span></summary><small>{escape(freshness)}</small><pre>{details}</pre></details>')
-        components.html("""<style>
-        *{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e2e8f0;font:14px system-ui}main{padding:8px}h3{margin:0 0 10px;font-size:17px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}details{background:#172235;border:1px solid var(--c);border-radius:12px;padding:12px}summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap}summary span{color:var(--c);font-size:13px;margin-left:auto}i{width:8px;height:8px;background:var(--c);border-radius:50%;animation:pulse 2s infinite}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}small{display:block;color:#94a3b8;margin-top:12px}.foot{margin-top:10px;padding:10px;border-radius:10px;background:#172235;color:#e2e8f0;font-size:14px;line-height:1.5}@keyframes pulse{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
-        </style><main><h3>SOURCE INTELLIGENCE &amp; SYSTEM HEALTH</h3><div class="grid">"""+''.join(panels)+'</div><div class="foot"><b>Research safeguards</b><br>BTC dominance alone does not establish altcoin rotation. News is not configured in this engine. No calibrated probabilities or automatic trade execution.</div></main>',height=210,scrolling=True)
+        with st.expander("Detailed source evidence"):
+            st.json(w)
     except (ValueError,KeyError,TypeError) as e: st.warning("Invalid research snapshot: "+str(e))
