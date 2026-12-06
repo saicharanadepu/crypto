@@ -116,8 +116,10 @@ def render_super(d,cycle_table=None):
     if len(done):
         lo=int(done["Peak to low"].min()); hi=int(done["Peak to low"].max())
         st.info(f"Historical bottom timing reference: {(peak_date+pd.Timedelta(days=lo)).date()} to {(peak_date+pd.Timedelta(days=hi)).date()} ({len(done)} completed cycles). "+("Window has passed; timing does not confirm a bottom." if age>hi else "Timing is context, not a signal."))
-    render_dashboard(d,f,s)
-    section=st.radio("Research view",["Cycle outlook","Entry & exit","Strategy lab"],horizontal=True,key="btc_clean_view")
+    section=st.radio("Research view",["Market charts","Cycle outlook","Entry & exit","Strategy lab"],horizontal=True,key="btc_clean_view")
+    if section=="Market charts":
+        render_dashboard(d,f,s)
+        return
     if section=="Cycle outlook":
         with st.expander("Cross-market intelligence V4",expanded=False):
             if st.checkbox("Load cross-market research",key="cross_v4_load"):
