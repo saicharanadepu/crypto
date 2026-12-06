@@ -42,14 +42,17 @@ def advance(row,bar,step):
 def scan(d,asset,tf,rows,mode,replay=False):
     step=FRAMES[tf]; seen={r["setup_id"] for r in rows}
     active=[r for r in rows if r["timeframe"]==tf and r["mode"]==mode and r["status"]=="PENDING"]
-    indices=range(99,len(d)) if replay else [len(d)-1]
+    cursor_key=f"{asset}:{tf}"
+    cursor_path=Path("data/smc_scan_cursors.json")
+    cursors=json.loads(cursor_path.read_text()) if cursor_path.exists() else {}
+    last=cursors.get(cursor_key)
+    indices=range(99,len(d)) if replay else [i for i in range(99,len(d)) if int(d.timestamp.iloc[i])>(last if last is not None else int(d.timestamp.iloc[-1])-step)]
+    if not replay and last is not None and int(d.timestamp.iloc[99])>last+step:
+        print(f"Coverage gap: {cursor_key}; missing warmup or candles")
     for i in indices:
         bar=d.iloc[i]
         for row in active:
-            if replay: advance(row,bar,step)
-            else:
-                for b in d.itertuples(index=False):
-                    if b.timestamp>=row["signal_close"]: advance(row,b,step)
+            advance(row,bar,step)
         active=[r for r in active if r["status"]=="PENDING"]
         window=d.iloc[max(0,i-499):i+1].reset_index(drop=True)
         for model in MODELS:
@@ -62,6 +65,10 @@ def scan(d,asset,tf,rows,mode,replay=False):
                 if key in seen: continue
                 row=dict(setup_id=key,pair=asset+"USD",timeframe=tf,strategy=sid+" "+model,version="2.0",side=direction,mode=mode,signal_close=stamp,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
                 rows.append(row); active.append(row); seen.add(key)
+    if not replay and len(indices):
+        cursors[cursor_key]=int(d.timestamp.iloc[-1])
+        cursor_path.parent.mkdir(exist_ok=True)
+        cursor_path.write_text(json.dumps(cursors,indent=2))
 def main():
     p=argparse.ArgumentParser(); p.add_argument("--asset",choices=ASSETS); p.add_argument("--tf",choices=FRAMES); p.add_argument("--csv"); args=p.parse_args()
     if args.csv:
