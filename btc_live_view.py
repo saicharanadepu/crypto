@@ -57,7 +57,14 @@ def live_dominance():
 
 @st.fragment(run_every="60s")
 def render():
-    st.subheader("BTC Intelligence — V8 Visual Dashboard (V6 engine)")
+    st.markdown("""<style>
+    @keyframes cherry-flow {from{background-position:0% 50%}to{background-position:200% 50%}}
+    .cherry-flow{height:4px;border-radius:8px;background:linear-gradient(90deg,#38bdf8,#a78bfa,#2dd4bf,#38bdf8);background-size:200% 100%;animation:cherry-flow 3s linear infinite}
+    @media(prefers-reduced-motion:reduce){.cherry-flow{animation:none}}
+    </style>""",unsafe_allow_html=True)
+    st.subheader("BTC Intelligence — Live market terminal")
+    st.markdown('<div class="cherry-flow"></div>',unsafe_allow_html=True)
+    st.caption("Auto-check every 60 seconds • animation indicates monitoring, not price movement")
     p=Path("data/btc_live.json")
     force=st.button("Refresh BTC sources now",key="v6_btc_refresh")
     if force:
@@ -77,7 +84,8 @@ def render():
             age=time.time()-datetime.fromisoformat(d["generated_at"]).timestamp()
         except (KeyError,ValueError,TypeError,OverflowError): age=float("inf")
         if force or not 0<=age<=900 or d.get("workers",{}).get("technical",{}).get("status")!="ok":
-            d=live_snapshot()
+            with st.spinner("Refreshing market evidence…"):
+                d=live_snapshot()
             st.caption("Source: direct public-data refresh (five-minute cache)")
         else:
             st.caption("Source: background snapshot")
@@ -95,8 +103,7 @@ def render():
         visual_widgets(w)
         t=w.get("technical",{})
         if t.get("status")=="ok" and t["data"].get("model")=="swing_v52":
-            v=t["data"]; a,b,c=st.columns(3)
-            a.metric("BTC live price",f"${v['live_price']:,.2f}")
+            v=t["data"]; b,c=st.columns(2)
             b.metric("Support",f"${v['support']:,.2f}",help="Lowest low of prior 20 completed four-hour candles.")
             c.metric("Resistance",f"${v['resistance']:,.2f}",help="Highest high of prior 20 completed four-hour candles.")
             from institutional_v6 import assess
