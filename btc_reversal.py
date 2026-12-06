@@ -252,22 +252,11 @@ def render(daily, current_price=None, asset="BTC"):
 </script>""",height=0)
 
         from pathlib import Path
-        st.markdown("**Active paper positions · "+selected+"**")
+        active=[]
         try:
             store=Path(__file__).resolve().parent/"data"/f"{asset.lower()}_setup_outcomes.json"
             records=json.loads(store.read_text())
             active=[x for x in records if x.get("timeframe")==selected and x.get("mode")=="Forward paper" and x.get("filled") is True and x.get("status")=="PENDING"]
-            if active:
-                for x in active:
-                    with st.container(border=True):
-                        st.markdown("**"+str(x["strategy"])+" · "+str(x["side"]).upper()+" · OPEN**")
-                        cols=st.columns(3)
-                        for col,label,key in zip(cols,("Executed entry","Stop-loss","Target"),("entry","stop","tp2_price")):
-                            col.metric(label,f"{float(x[key]):,.2f}")
-                        st.caption("Filled UTC: "+str(pd.to_datetime(x.get("filled_at"),unit="s",utc=True))+" · "+str(x.get("htf_alignment","Not classified"))+" · Version "+str(x.get("version","Unknown")))
-            else:
-                st.caption("No open paper positions in the stored snapshot.")
-            st.caption("Stored paper positions remain visible independently of new reference signals. Snapshot updates depend on collector and deployment freshness.")
         except Exception as exc:
             st.warning("Paper position snapshot unavailable: "+type(exc).__name__)
         try:
@@ -300,13 +289,18 @@ def render(daily, current_price=None, asset="BTC"):
             accent="#34d399" if direction=="Long" else "#fb7185"
             ready=[(m,c) for m,c in zip(MODELS,candidates) if "Reference entry" in c]
             watching=sum(c["Stage"]!="WAIT" and "Reference entry" not in c for c in candidates)
+            positions=[x for x in active if x.get("side")==direction]
             tiles=[]
+            for x in positions:
+                stamp=pd.to_datetime(x.get("filled_at"),unit="s",utc=True).tz_convert("America/Chicago")
+                meta=f'OPEN PAPER TRADE · {stamp:%m/%d %H:%M %Z} · {x.get("htf_alignment","Not classified")} · v{x.get("version","Unknown")}'
+                tiles.append(f'<div class="auto-trade"><b>{escape(str(x["strategy"]))}</b><small>{escape(meta)}</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(x[key]):,.2f}</b></span>' for label,key in (("ENTRY","entry"),("SL","stop"),("TARGET","tp2_price")))+'</div></div>')
             for m,c in ready:
                 c=dict(c)
                 c["TP2"]=cost_target(float(c["Reference entry"]),float(c["Stop"]),1 if direction=="Long" else -1) or float("nan")
                 tiles.append(f'<div class="auto-trade"><b>{escape(m)}</b><small>{escape(str(c.get("Strategy ID",strategy_id(m))))} · Reference signal</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(c[key]):,.2f}</b></span>' for label,key in (("ENTRY","Reference entry"),("SL","Stop"),("TP · net 2R est.","TP2")))+'</div></div>')
             details=''.join(f'<div class="auto-detail"><span>{escape(m)}</span><b>{escape(str(c["Stage"]))}</b></div>' for m,c in zip(MODELS,candidates))
-            panels.append(f'<section class="auto-panel" style="--accent:{accent}"><header><b>{direction.upper()} INTELLIGENCE</b><span class="auto-pulse"></span></header><div class="auto-summary"><strong>{len(ready)}/{len(candidates)}</strong><span>Confirmed models<br>{watching} developing · {len(candidates)-len(ready)-watching} waiting</span></div><div class="auto-track"><i style="width:{100*(len(ready)+watching)/max(1,len(candidates)):.1f}%"></i></div>'+(''.join(tiles) if tiles else '<p>Monitoring · no confirmed reference entry</p>')+f'<details><summary>All {len(candidates)} strategy statuses</summary>{details}</details></section>')
+            panels.append(f'<section class="auto-panel" style="--accent:{accent}"><header><b>{direction.upper()} INTELLIGENCE</b><span class="auto-pulse"></span></header><div class="auto-summary"><strong>{len(ready)}/{len(candidates)}</strong><span>Confirmed models · {len(positions)} open trades<br>{watching} developing · {len(candidates)-len(ready)-watching} waiting</span></div><div class="auto-track"><i style="width:{100*(len(ready)+watching)/max(1,len(candidates)):.1f}%"></i></div>'+(''.join(tiles) if tiles else '<p>Monitoring · no confirmed reference entry</p>')+f'<details><summary>All {len(candidates)} strategy statuses</summary>{details}</details></section>')
         st.html("""<style>
         .auto-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;color:#dce9f4;font-size:13px}
         .auto-panel{background:#0c2030;border:1px solid #294456;border-top:2px solid var(--accent);border-radius:9px;padding:12px;min-width:0}
@@ -321,7 +315,7 @@ def render(daily, current_price=None, asset="BTC"):
         .auto-panel details{margin-top:8px}.auto-detail{padding:4px 0;border-bottom:1px solid #294456}.auto-panel p{margin:8px 0;color:#a6bacc}
         @media(max-width:650px){.auto-grid{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.auto-pulse,.auto-track i{animation:none}}
         </style><div class="auto-grid">"""+''.join(panels)+"</div>")
-        st.caption("Reference signals only; background paper fills are recorded separately.")
+        st.caption("Open paper trades use stored execution prices; reference signals are new setup observations, not confirmed fills.")
         with st.expander("Market context & setup diagnostics"):
             st.json(context_features(frames[selected]))
             st.caption("Experimental context proxies; not entry requirements or calibrated probabilities.")
