@@ -282,6 +282,7 @@ def render(daily, current_price=None, asset="BTC"):
 
         from pathlib import Path
         active=[]
+        records=[]
         try:
             store=Path(__file__).resolve().parent/"data"/f"{asset.lower()}_setup_outcomes.json"
             records=json.loads(store.read_text())
@@ -303,8 +304,11 @@ def render(daily, current_price=None, asset="BTC"):
         # Shared helpers are defined in this module to avoid deployment import races.
         biases={}
         steps={"1W":604800,"1D":86400,"12H":43200,"6H":21600,"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"1M":60}
+        liquidity_contexts={}
         for tf,step in steps.items():
-            try: biases[tf]=structure_bias(frames[selected] if tf==selected else candles(step,asset))
+            try:
+                liquidity_contexts[tf]=frames[selected] if tf==selected else candles(step,asset)
+                biases[tf]=structure_bias(liquidity_contexts[tf])
             except Exception: biases[tf]="Unavailable"
         st.markdown("**Multi-timeframe structure · closed candles**")
         from html import escape as _escape
@@ -317,6 +321,9 @@ def render(daily, current_price=None, asset="BTC"):
         for direction,candidates in groups.items():
             if any("Reference entry" in c for c in candidates):
                 st.caption(direction+" reference signals: "+alignment(selected,direction,biases))
+        from liquidity_dashboard import render_liquidity
+        with st.expander("Liquidity heatmap and cohort performance",expanded=True):
+            render_liquidity(frames[selected],steps[selected],liquidity_contexts,records,selected)
         from smc_strategy_registry import configuration_ids
         from adaptive_smc_rsi import confirmations
         registered=configuration_ids()
