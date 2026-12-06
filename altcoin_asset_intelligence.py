@@ -20,10 +20,11 @@ def render():
     b.metric("Pairs with research", len(eligible))
     c.metric("Evaluation start", state.get("started_at") or "Not started")
     with st.expander("Potential breakout opportunities",expanded=True):
+        selected_frames=st.multiselect('Breakout timeframes',['15m','30m','1h','4h','1d'],default=['15m','30m','1h','4h','1d'],key='alt_breakout_frames')
         opportunities=[]
         for s in eligible:
             for r in assets[s].get("strategies",[]):
-                if r.get("side")==1 and r.get("strategy") in ("Trendline","Triangle compression"):
+                if r.get("timeframe") in selected_frames and r.get("side")==1 and r.get("strategy") in ("Trendline","Triangle compression"):
                     opportunities.append(dict(Coin=s,Timeframe=r.get("timeframe"),Strategy=r.get("strategy"),Evidence=r.get("reason"),Entry=r.get("entry"),SL=r.get("stop"),Target=r.get("target"),Candle=pd.to_datetime(r["candle"],unit="s",utc=True)))
         if opportunities:
             st.dataframe(pd.DataFrame(opportunities),hide_index=True,use_container_width=True)
