@@ -321,9 +321,6 @@ def render(daily, current_price=None, asset="BTC"):
         for direction,candidates in groups.items():
             if any("Reference entry" in c for c in candidates):
                 st.caption(direction+" reference signals: "+alignment(selected,direction,biases))
-        from liquidity_dashboard import render_liquidity
-        with st.expander("Liquidity heatmap and cohort performance",expanded=True):
-            render_liquidity(frames[selected],steps[selected],liquidity_contexts,records,selected)
         from smc_strategy_registry import configuration_ids
         from adaptive_smc_rsi import confirmations
         registered=configuration_ids()
@@ -418,8 +415,27 @@ def render(daily, current_price=None, asset="BTC"):
                     start=dates.iloc[max(0,len(dates)-25)]
                     fig.add_shape(type="rect",x0=start,x1=dates.iloc[-1],y0=lo,y1=hi,fillcolor=color if key=="OB zone" else "#eab308",opacity=.15,line_width=0)
                     fig.add_annotation(x=start,y=(lo+hi)/2,text=f"{key.split()[0]} {lo:,.2f}–{hi:,.2f}",showarrow=False,xanchor="left",font=dict(size=10,color=color if key=="OB zone" else "#eab308"))
+        from liquidity_dashboard import pools, render_liquidity
+        st.markdown("**Price action & liquidity · "+selected+"**")
+        overlay=st.checkbox("Show liquidity levels",value=True,key=f"liq_overlay_{asset}_{selected}")
+        if overlay:
+            price=float(f.close.iloc[-1])
+            low=float(f.low.min()); high=float(f.high.max()); span=high-low
+            levels=pools(frames[selected],steps[selected],liquidity_contexts)
+            for side,color,sign in (("BSL","#f59e0b",1),("SSL","#38bdf8",-1)):
+                chosen=[]
+                for p in sorted(levels,key=lambda p:p["distance_pct"]):
+                    y=p["level"]
+                    if p["side"]!=side or p["status"]!="Unswept" or sign*(y-price)<=0 or not low-.15*span<=y<=high+.15*span: continue
+                    if any(abs(y-q)<.035*span for q in chosen): continue
+                    chosen.append(y)
+                    fig.add_shape(type="line",xref="paper",x0=.55,x1=1,y0=y,y1=y,line=dict(color=color,width=2 if len(chosen)==1 else 1,dash="dot"))
+                    fig.add_annotation(xref="paper",x=.99,y=y,text=f"{side} {y:,.2f}",showarrow=False,xanchor="right",yshift=9,font=dict(color=color,size=11),bgcolor="#0c1726")
+                    if len(chosen)>=3: break
         fig.update_layout(template="plotly_dark",height=460,xaxis_rangeslider_visible=False,margin=dict(l=10,r=65,t=15,b=20),yaxis=dict(side="right",tickformat=",.2f",showticklabels=True),showlegend=False,hovermode="closest")
         st.plotly_chart(fig,use_container_width=True)
+        with st.expander("Liquidity details & paper performance",expanded=False):
+            render_liquidity(frames[selected],steps[selected],liquidity_contexts,records,selected)
     except ImportError:
         st.caption("Interactive chart requires Plotly.")
     st.caption("Independent experimental entry models; strict baseline requires OB and FVG rejection with relative volume ≥1.2. Higher-timeframe alignment is not required for this experimental setup. Displayed targets use estimated fees and slippage; actual fills and futures eligibility not verified. No orders.")
