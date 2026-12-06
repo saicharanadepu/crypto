@@ -38,10 +38,18 @@ def render(d):
         st.caption(f"Bitstamp quote UTC: {stamp}; cached up to five minutes.")
     except Exception:
         st.caption("Current spot quote unavailable; chart uses confirmed closes.")
-    st.metric("Confirmed closure",f"${last.close:,.2f}",bias,delta_color="off")
+    st.metric("Previous confirmed closure (historical)",f"${last.close:,.2f}",bias,delta_color="off")
+    if current is not None:
+        st.caption(f"Current spot differs from the previous confirmed closure by {100*(current/last.close-1):+.2f}%. The open period is not a confirmed signal.")
     st.caption(f"Closure UTC: {last.end}. Structural liquidity proxies, not actual liquidation orders.")
     w=periods.tail(45)
     fig=go.Figure(go.Candlestick(x=w.end,open=w.open,high=w.high,low=w.low,close=w.close,name="Confirmed candles",increasing_line_color="#12633b",decreasing_line_color="#a51d2d"))
+    if current is not None and frame!="12M":
+        active=bars[bars.timestamp>=int(last.end.timestamp())]
+        if not active.empty:
+            t=pd.Timestamp.now(tz="UTC")
+            fig.add_trace(go.Candlestick(x=[t],open=[float(active.open.iloc[0])],high=[max(float(active.high.max()),current)],low=[min(float(active.low.min()),current)],close=[current],name="Developing candle (unconfirmed)",increasing_line_color="#12633b",decreasing_line_color="#a51d2d",opacity=.65))
+        fig.add_scatter(x=[pd.Timestamp.now(tz="UTC")],y=[current],mode="markers+text",text=[f"${current:,.0f}"],textposition="middle right",marker=dict(color="#2563eb",size=9),name="Current spot")
     for z in [x for x in (up,down) if x]:
         fig.add_hrect(y0=z["low"],y1=z["high"],fillcolor="#12633b" if z["side"]=="buy-side" else "#a51d2d",opacity=.12,line_width=1,annotation_text=f'{z["side"]} proxy ${z["level"]:,.0f}')
     fig.add_hline(y=pivot,line_dash="dot",line_color="#475569",annotation_text=f"Retest reference ${pivot:,.0f}")
