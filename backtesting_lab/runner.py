@@ -44,8 +44,24 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
         if remaining==0 or state["cursor"]>=end-60:
             return dict(strategy=sid,batch=[],cumulative=state["trades"],active=state["active"],resolved=0,exhausted=state["cursor"]>=end-60,target_reached=remaining==0)
         limit=min(limit,remaining)
-        initial=len(state["trades"])
-        resolved=0
+        pending=state.get("pending_batch")
+        if pending:
+            initial=pending["first"]
+            limit=pending["limit"]
+        else:
+            initial=len(state["trades"])
+            state["pending_batch"]=dict(first=initial,limit=limit)
+        resolved=sum(row["status"] in ("SL","TP2") for row in state["trades"][initial:])
+        completed-=resolved
+        def checkpoint():
+            payload=json.dumps(state,allow_nan=False)
+            conn.execute("INSERT OR REPLACE INTO state VALUES (?,?)",(key,payload))
+            conn.commit()
+            conn.execute("BEGIN IMMEDIATE")
+            current=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
+            if current is None or current[0]!=payload:
+                raise RuntimeError("Checkpoint changed concurrently; retry execution.")
+
         first_index=int(d.timestamp.searchsorted(max(start,state['cursor']+60)))
         for i,bar in enumerate(d.iloc[first_index:].itertuples(index=False),start=first_index):
             t=int(bar.timestamp)
@@ -90,8 +106,11 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
                             candidate[f"tp{k}_price"]=target["price"]
                     state["active"]=candidate
                     break
-            if progress and i%100==0: progress(resolved,limit)
+            if (i-first_index+1)%100==0:
+                checkpoint()
+                if progress: progress(resolved,limit)
         batch=state["trades"][initial:]
+        state.pop("pending_batch",None)
         state["batches"].append(dict(resolved=resolved,first=initial,last=len(state["trades"]),cursor=state["cursor"]))
         conn.execute("INSERT OR REPLACE INTO state VALUES (?,?)",(key,json.dumps(state,allow_nan=False)))
     return dict(strategy=sid,batch=batch,cumulative=state["trades"],active=state["active"],resolved=resolved,exhausted=state["cursor"]>=end-60,target_reached=completed+resolved>=500)
