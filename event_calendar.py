@@ -274,6 +274,20 @@ def discover_cboe():
         rows.extend(cboe_listing_events(r.text,url))
     return rows,len(links)
 
+def classify_event_assets(row):
+    result=dict(row)
+    if row.get("category") not in ("ETF launch","ETF regulatory","Regulatory","Regulatory hearing"): return result
+    title=row.get("title","")
+    aliases={"BTC":r"bitcoin|BTC","ETH":r"ethereum|ether|ETH","SOL":r"solana|SOL","XRP":r"XRP","DOGE":r"dogecoin|DOGE","LTC":r"litecoin|LTC","ADA":r"cardano|ADA","AVAX":r"avalanche|AVAX","DOT":r"polkadot|DOT","LINK":r"chainlink|LINK","HBAR":r"hedera|HBAR","TRX":r"tron|TRX","BNB":r"BNB","SUI":r"SUI"}
+    assets=[ticker for ticker,pattern in aliases.items() if re.search(r"(?<!\w)(?:"+pattern+r")(?!\w)",title,re.I)]
+    if assets and row.get("asset")=="Market-wide":
+        result["asset"]=", ".join(assets)
+        result["relevance"]="Explicit asset mention; exposure not independently verified"
+    else:
+        result["relevance"]="Market-wide or underlying exposure unspecified" if row.get("asset")=="Market-wide" else "Curated asset classification"
+    result["impact_direction"]="Unknown until outcome and market response"
+    return result
+
 def load():
     rows=confirmed_launches();health=["ETF launches: curated primary-source historical records; historical records; bounded SEC discovery below"]
     try:
@@ -325,7 +339,7 @@ def load():
                 rows.append(dict(date=x["Unlock UTC"],asset=x["Pair"],title="Token unlock",category="Unlock",source=x["Source URL"],precision="Provider schedule"))
         health.append(f"Unlock snapshot: {len(d.get('events',[]))} sourced records; {d.get('timestamp')}; coverage incomplete")
     except Exception as e: health.append("Unlock snapshot unavailable: "+type(e).__name__)
-    return rows,health
+    return [classify_event_assets(row) for row in rows],health
 
 def render():
     import streamlit as st
@@ -344,7 +358,10 @@ def render():
         d["Dallas time"]=pd.to_datetime(d.date,utc=True).dt.tz_convert("America/Chicago").dt.strftime("%b %d %Y %H:%M %Z")
         date_only=d.precision.str.startswith("Date only")
         d.loc[date_only,"Dallas time"]=pd.to_datetime(d.loc[date_only,"date"],utc=True).dt.tz_convert("America/New_York").dt.strftime("%b %d %Y")+" · time TBD"
-        st.dataframe(d[["Dallas time","asset","title","category","precision","source"]],hide_index=True,column_config={"source":st.column_config.LinkColumn("Source")})
+        for col in ("relevance","impact_direction"):
+            if col not in d: d[col]=""
+            d[col]=d[col].fillna("")
+        st.dataframe(d[["Dallas time","asset","title","category","relevance","impact_direction","precision","source"]],hide_index=True,column_config={"source":st.column_config.LinkColumn("Source")})
     else: st.warning("No verified upcoming events retrieved for this window. Coverage is incomplete.")
     with st.expander("Confirmed ETF launch history"):
         history=pd.DataFrame(confirmed_launches())
