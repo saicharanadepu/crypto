@@ -131,8 +131,18 @@ def fetch_regulatory():
                 except requests.RequestException: continue
     return rows
 
+def confirmed_launches():
+    # Curated primary-source evidence, not an automated discovery feed.
+    records=[
+        ("2024-01-11","BTC","BITB","https://www.nyse.com/publicdocs/nyse/markets/nyse/rule-interpretations/2024/NYSE_RB-24-010.pdf"),
+        ("2024-01-11","BTC","EZBC","https://cdn.cboe.com/resources/regulation/circulars/products/IC-2024-011.pdf"),
+        ("2025-09-19","Multi-asset","GDLC","https://www.sec.gov/Archives/edgar/data/1729997/000119312525208899/gdlc_press_release_9.19.htm"),
+        ("2026-07-16","Multi-asset","TKNZ","https://investors.troweprice.com/news-releases/news-release-details/t-rowe-price-debuts-industrys-first-actively-managed-multi-token"),
+    ]
+    return [dict(date=datetime.fromisoformat(day).replace(tzinfo=ZoneInfo("America/New_York")).astimezone(timezone.utc).isoformat(),asset=asset,title="Confirmed ETF trading launch: "+ticker,category="ETF launch",source=url,precision="Date only; primary-source announcement") for day,asset,ticker,url in records]
+
 def load():
-    rows=[];health=[]
+    rows=confirmed_launches();health=["ETF launches: curated primary-source historical records; automatic discovery unavailable"]
     try:
         items=fetch_regulatory();rows.extend(items)
         health.append(f"Federal Register SEC/CFTC: {len(items)} dated regulatory records; bounded search, not exhaustive")
@@ -190,6 +200,10 @@ def render():
         d.loc[date_only,"Dallas time"]=pd.to_datetime(d.loc[date_only,"date"],utc=True).dt.tz_convert("America/New_York").dt.strftime("%b %d %Y")+" · time TBD"
         st.dataframe(d[["Dallas time","asset","title","category","precision","source"]],hide_index=True,column_config={"source":st.column_config.LinkColumn("Source")})
     else: st.warning("No verified upcoming events retrieved for this window. Coverage is incomplete.")
+    with st.expander("Confirmed ETF launch history"):
+        history=pd.DataFrame(confirmed_launches())
+        history["Launch date"]=pd.to_datetime(history.date,utc=True).dt.tz_convert("America/New_York").dt.strftime("%Y-%m-%d")
+        st.dataframe(history[["Launch date","asset","title","source"]],hide_index=True,column_config={"source":st.column_config.LinkColumn("Primary source")})
     with st.expander("Event source health"):
         for item in health: st.write(item)
         st.caption("Exchange listings, project catalysts, ETF launches are not yet automated. Decision deadlines are extracted only from explicit SEC designations in retrieved notices; coverage is incomplete. Federal Register comment and effective dates are distinct from decision deadlines.")
