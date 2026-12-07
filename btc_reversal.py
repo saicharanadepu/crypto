@@ -279,6 +279,20 @@ def paper_history_stats(records, sid, direction, timeframe):
             f'<span>Fail <b style="color:#fb7185">{failed}</b></span><span>Open <b>{opened}</b></span>'
             f'<span>Win rate <b>{rate}</b></span></div>')
 
+def paper_quote_state(trade, quote, direction):
+    """Live marks are informational; only the ledger can close a trade."""
+    try:
+        p, stop, target = (float(v) for v in (quote, trade["stop"], trade["tp2_price"]))
+        if not all(math.isfinite(v) and v > 0 for v in (p, stop, target)):
+            return "QUOTE_UNAVAILABLE"
+        if direction == "Long" and stop < target:
+            return "STOP_CROSSED" if p <= stop else "TARGET_CROSSED" if p >= target else "LIVE"
+        if direction == "Short" and target < stop:
+            return "STOP_CROSSED" if p >= stop else "TARGET_CROSSED" if p <= target else "LIVE"
+    except (TypeError, ValueError, KeyError, OverflowError):
+        pass
+    return "QUOTE_UNAVAILABLE"
+
 def paper_pnl_meter(trade, quote, direction, asset="BTC", label="Gross P&amp;L"):
     """Gross mark-to-market P&L using the same fixed unit sizing as Performance."""
     try:
@@ -287,6 +301,9 @@ def paper_pnl_meter(trade, quote, direction, asset="BTC", label="Gross P&amp;L")
         risk, reward = sign*(entry-stop), sign*(target-entry)
         if not all(math.isfinite(v) and v > 0 for v in (entry, stop, target, price, risk, reward)):
             raise ValueError("Invalid levels")
+        state = paper_quote_state(trade, price, direction)
+        if state != "LIVE":
+            return '<small>Live mark crossed SL/TP; awaiting verified ledger exit</small>' if state != "QUOTE_UNAVAILABLE" else '<small>Live P&amp;L unavailable</small>'
         delta = sign*(price-entry)
         ratio = delta/(reward if delta >= 0 else risk)
         pos = 50+50*max(-1,min(1,ratio))
@@ -406,7 +423,8 @@ def render(daily, current_price=None, asset="BTC"):
                 locked_ids={str(x.get("strategy","")).split(" ",1)[0] for x in active}
                 ready=[]  # Reference observations are not executed positions.
                 positions=[x for x in active if x.get("side")==direction]
-                awaiting=sum(not within_levels(x.get("stop"),x.get("tp2_price"),direction) for x in positions)
+                awaiting=sum(paper_quote_state(x,quote,direction) in ("STOP_CROSSED","TARGET_CROSSED") for x in positions)
+                unavailable=sum(paper_quote_state(x,quote,direction)=="QUOTE_UNAVAILABLE" for x in positions)
                 confirmed_ids=({strategy_id(m) for m,c in ready} | {str(x.get("strategy","")).split(" ",1)[0] for x in positions}) & registered
                 tiles=[]
                 def rank(sid):
@@ -429,7 +447,7 @@ def render(daily, current_price=None, asset="BTC"):
                     ref_trade={"entry":c["Reference entry"],"stop":c["Stop"],"tp2_price":c["TP2"]}
                     tiles.append((rank(strategy_id(m)), f'<div class="auto-trade"><div class="auto-trade-head"><b>{escape(m)}</b>{paper_history_stats(records, strategy_id(m), direction, selected)}</div><small>{escape(str(c.get("Strategy ID",strategy_id(m))))} · Reference signal · mark-to-market only, not a filled trade</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(c[key]):,.2f}</b></span>' for label,key in (("ENTRY","Reference entry"),("SL","Stop"),("TP · net 2R est.","TP2")))+'</div>'+paper_pnl_meter(ref_trade, quote, direction, asset, "Reference P&amp;L")+'</div>'))
                 details=''.join(f'<div class="auto-detail"><span>{escape(m)}</span><b>{escape(str(c["Stage"]))}</b></div>' for m,c in zip(MODELS,candidates))
-                panels.append(f'<section class="auto-panel" style="--accent:{accent}"><header><b>{direction.upper()} INTELLIGENCE</b><span class="auto-pulse"></span></header><div class="auto-summary"><strong>{len(confirmed_ids)}/{len(registered)}</strong><span>Active paper strategies</span></div><div class="auto-track"><i style="width:{100*len(confirmed_ids)/max(1,len(registered)):.1f}%"></i></div>'+(''.join(html for _, html in sorted(tiles, key=lambda item: item[0], reverse=True)) if tiles else '<p>Monitoring · no active paper entry</p>')+(f'<p>{awaiting} position(s) awaiting ledger reconciliation or live quote</p>' if awaiting else '')+'</section>')
+                panels.append(f'<section class="auto-panel" style="--accent:{accent}"><header><b>{direction.upper()} INTELLIGENCE</b><span class="auto-pulse"></span></header><div class="auto-summary"><strong>{len(confirmed_ids)}/{len(registered)}</strong><span>Active paper strategies</span></div><div class="auto-track"><i style="width:{100*len(confirmed_ids)/max(1,len(registered)):.1f}%"></i></div>'+(''.join(html for _, html in sorted(tiles, key=lambda item: item[0], reverse=True)) if tiles else '<p>Monitoring · no active paper entry</p>')+(f'<p>{awaiting} position(s) awaiting ledger reconciliation</p>' if awaiting else '')+(f'<p>{unavailable} position(s) with live quote unavailable</p>' if unavailable else '')+'</section>')
             st.html("""<style>
             .auto-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px;color:#dce9f4;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
             .auto-panel{background:#0c2030;border:1px solid #294456;border-top:2px solid var(--accent);border-radius:9px;padding:12px;min-width:0}
