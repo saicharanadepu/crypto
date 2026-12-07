@@ -24,13 +24,24 @@ def download(asset, start, end, db=DEFAULT_DB, progress=None, session=None):
         if cached==(end-start)//60:
             if progress: progress(1.0)
             return dict(asset=asset,expected=cached,available=cached,missing=0,complete=True)
-        for cursor in range(start, end, 1000*60):
-            boundary = min(end, cursor + 1000*60)
-            known = conn.execute("SELECT count(*) FROM candles WHERE asset=? AND timestamp>=? AND timestamp<?",(asset,cursor,boundary)).fetchone()[0]
-            if known < (boundary-cursor)//60:
+        # Find exact missing intervals, without downloading cached candles.
+        gaps=[]
+        next_minute=start
+        for (stamp,) in conn.execute("SELECT timestamp FROM candles WHERE asset=? AND timestamp>=? AND timestamp<? ORDER BY timestamp",(asset,start,end)):
+            if stamp>next_minute:
+                gaps.append((next_minute,stamp))
+            next_minute=max(next_minute,stamp+60)
+        if next_minute<end:
+            gaps.append((next_minute,end))
+        expected=(end-start)//60
+        available=cached
+        if progress: progress(available/expected)
+        for gap_start,gap_end in gaps:
+            for cursor in range(gap_start,gap_end,1000*60):
+                boundary=min(gap_end,cursor+1000*60)
                 for attempt in range(4):
                     try:
-                        response = http.get(f"https://www.bitstamp.net/api/v2/ohlc/{asset.lower()}usd/", params=dict(step=60,limit=1000,start=cursor,end=boundary-1,exclude_current_candle="true"),timeout=30)
+                        response = http.get(f"https://www.bitstamp.net/api/v2/ohlc/{asset.lower()}usd/", params=dict(step=60,limit=(boundary-cursor)//60,start=cursor,end=boundary-1,exclude_current_candle="true"),timeout=30)
                         response.raise_for_status()
                         raw = response.json()["data"]["ohlc"]
                         break
@@ -46,10 +57,12 @@ def download(asset, start, end, db=DEFAULT_DB, progress=None, session=None):
                     if not all(map(math.isfinite,(o,h,l,c,v))) or not 0<l<=min(o,c)<=max(o,c)<=h or v<0:
                         raise ValueError(f"Invalid candle {asset} {t}")
                     rows.append((asset,t,o,h,l,c,v))
+                before=conn.total_changes
                 conn.executemany("INSERT OR IGNORE INTO candles VALUES(?,?,?,?,?,?,?)",rows)
                 conn.commit()
+                available+=conn.total_changes-before
+                if progress: progress(min(1.0,available/expected))
                 time.sleep(.25)
-            if progress: progress((boundary-start)/(end-start))
         count=conn.execute("SELECT count(*) FROM candles WHERE asset=? AND timestamp>=? AND timestamp<?",(asset,start,end)).fetchone()[0]
     expected=(end-start)//60
     return dict(asset=asset,expected=expected,available=count,missing=expected-count,complete=count==expected)
