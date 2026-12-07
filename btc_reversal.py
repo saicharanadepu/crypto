@@ -66,7 +66,25 @@ def aggregate_closed(d,base,step,now):
 
 MODELS=tuple(name for name,status in STRATEGIES.values() if status=='implemented')
 
-def detect(d,side,model='Strict',htf=None,peer=None):
+def detect(d,side,model='Strict',htf=None,peer=None,confirmation_mode="baseline"):
+    if confirmation_mode not in ("baseline", "balanced"):
+        raise ValueError("Unknown confirmation mode")
+    out = _detect_native(d,side,model,htf,peer)
+    if confirmation_mode == "balanced" and "Reference entry" in out:
+        from balanced_confirmation import secondary_confirmation, VERSION
+        # Evaluate only at the original signal candle, never on later bars.
+        stamp = pd.to_datetime(out.get("Signal UTC"), utc=True, errors="coerce")
+        if pd.isna(stamp):
+            return {"Direction":out["Direction"],"Stage":"WAIT","Model":model}
+        window = d[d.timestamp <= int(stamp.timestamp())]
+        accepted, matched = secondary_confirmation(strategy_id(model),window,side)
+        if not accepted:
+            return {"Direction":out["Direction"],"Stage":"WAIT","Model":model,
+                    "Confirmation mode":VERSION,"Confirmation status":"Missing secondary evidence"}
+        out.update({"Confirmation mode":VERSION,"Secondary evidence":matched})
+    return out
+
+def _detect_native(d,side,model='Strict',htf=None,peer=None):
     if model not in MODELS: raise ValueError('Unknown entry model')
     sid=strategy_id(model)
     if sid.startswith("DOW"):
