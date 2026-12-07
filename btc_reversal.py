@@ -387,14 +387,26 @@ def render(daily, current_price=None, asset="BTC"):
         @st.fragment(run_every=15)
         def directional_panels():
             quote=spot_quote(asset)
+            try:
+                records=json.loads(store.read_text())
+            except Exception:
+                records=[]
+            active=[x for x in records if x.get("timeframe")==selected and x.get("mode")=="Forward paper" and x.get("filled") is True and x.get("status")=="PENDING"]
+            def within_levels(stop,target,direction):
+                try:
+                    p=float(quote); s=float(stop); t=float(target)
+                    return s<p<t if direction=="Long" else t<p<s
+                except (TypeError,ValueError):
+                    return False
             panels=[]
             for direction,candidates in groups.items():
                 accent="#34d399" if direction=="Long" else "#fb7185"
                 ready=[(m,c) for m,c in zip(MODELS,candidates) if "Reference entry" in c]
                 watching=sum(c["Stage"]!="WAIT" and "Reference entry" not in c for c in candidates)
                 locked_ids={str(x.get("strategy","")).split(" ",1)[0] for x in active}
-                ready=[(m,c) for m,c in ready if strategy_id(m) not in locked_ids]
-                positions=[x for x in active if x.get("side")==direction]
+                ready=[]  # Reference observations are not executed positions.
+                positions=[x for x in active if x.get("side")==direction and within_levels(x.get("stop"),x.get("tp2_price"),direction)]
+                awaiting=sum(x.get("side")==direction for x in active)-len(positions)
                 confirmed_ids=({strategy_id(m) for m,c in ready} | {str(x.get("strategy","")).split(" ",1)[0] for x in positions}) & registered
                 tiles=[]
                 def rank(sid):
@@ -417,7 +429,7 @@ def render(daily, current_price=None, asset="BTC"):
                     ref_trade={"entry":c["Reference entry"],"stop":c["Stop"],"tp2_price":c["TP2"]}
                     tiles.append((rank(strategy_id(m)), f'<div class="auto-trade"><div class="auto-trade-head"><b>{escape(m)}</b>{paper_history_stats(records, strategy_id(m), direction, selected)}</div><small>{escape(str(c.get("Strategy ID",strategy_id(m))))} · Reference signal · mark-to-market only, not a filled trade</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(c[key]):,.2f}</b></span>' for label,key in (("ENTRY","Reference entry"),("SL","Stop"),("TP · net 2R est.","TP2")))+'</div>'+paper_pnl_meter(ref_trade, quote, direction, asset, "Reference P&amp;L")+'</div>'))
                 details=''.join(f'<div class="auto-detail"><span>{escape(m)}</span><b>{escape(str(c["Stage"]))}</b></div>' for m,c in zip(MODELS,candidates))
-                panels.append(f'<section class="auto-panel" style="--accent:{accent}"><header><b>{direction.upper()} INTELLIGENCE</b><span class="auto-pulse"></span></header><div class="auto-summary"><strong>{len(confirmed_ids)}/{len(registered)}</strong><span>Confirmed strategies</span></div><div class="auto-track"><i style="width:{100*len(confirmed_ids)/max(1,len(registered)):.1f}%"></i></div>'+(''.join(html for _, html in sorted(tiles, key=lambda item: item[0], reverse=True)) if tiles else '<p>Monitoring · no confirmed reference entry</p>')+'</section>')
+                panels.append(f'<section class="auto-panel" style="--accent:{accent}"><header><b>{direction.upper()} INTELLIGENCE</b><span class="auto-pulse"></span></header><div class="auto-summary"><strong>{len(confirmed_ids)}/{len(registered)}</strong><span>Active paper strategies</span></div><div class="auto-track"><i style="width:{100*len(confirmed_ids)/max(1,len(registered)):.1f}%"></i></div>'+(''.join(html for _, html in sorted(tiles, key=lambda item: item[0], reverse=True)) if tiles else '<p>Monitoring · no active paper entry</p>')+(f'<p>{awaiting} position(s) awaiting ledger reconciliation or live quote</p>' if awaiting else '')+'</section>')
             st.html("""<style>
             .auto-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px;color:#dce9f4;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
             .auto-panel{background:#0c2030;border:1px solid #294456;border-top:2px solid var(--accent);border-radius:9px;padding:12px;min-width:0}
@@ -435,7 +447,7 @@ def render(daily, current_price=None, asset="BTC"):
             @media(max-width:650px){.auto-grid{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.auto-pulse,.auto-track i{animation:none}}
             </style><div class="auto-grid">"""+''.join(panels)+"</div>")
         directional_panels()
-        st.caption("Open paper trades use stored execution prices; reference signals are new setup observations, not confirmed fills.")
+        st.caption("Only filled paper trades within their live stop/target range appear here. Boundary crossings await ledger reconciliation; reference signals are excluded.")
         with st.expander("Market context & setup diagnostics"):
             st.json(context_features(frames[selected]))
             st.caption("Experimental context proxies; not entry requirements or calibrated probabilities.")
