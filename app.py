@@ -199,13 +199,13 @@ if bg:
     from html import escape as cherry_escape
     covered=int((bg[0].Signal!="NO DATA").sum())
     coverage=100*covered/max(1,len(pairs))
-    status="STALE" if age>5 or age<0 else "WITHIN FRESHNESS LIMIT"
-    color="#fbbf24" if status=="STALE" else "#34d399"
+    status="STALE" if age>0.5 or age<0 else ("DELAYED" if age>1/3 else "FRESH")
+    color={"STALE":"#fb7185","DELAYED":"#fbbf24","FRESH":"#34d399"}[status]
     if st.session_state.get('main_navigation','Overview')=='BTC Intelligence':
-        st.session_state['background_health'] = {'label': f'Market scanner delayed · {age:.1f}h' if status=='STALE' else f'Market scanner fresh · {age:.1f}h', 'color': color}
+        st.session_state['background_health'] = {'label': f'Market scanner {status.lower()} · {age:.1f}h', 'color': color}
     else:
-        cherry_components.html(f"""<style>body{{margin:0;background:#0B1120;color:#F8FAFC;font:13px Segoe UI,Arial,sans-serif}}main{{padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}article{{background:#151E2E;border:1px solid #475569;border-radius:12px;padding:12px}}strong{{display:block;font-size:20px;margin:8px 0;color:#60A5FA}}small{{color:#D5DFEC}}.track{{height:5px;background:#334155;border-radius:5px;overflow:hidden}}.fill{{height:100%;background:#34d399;animation:reveal 1s ease-out}}@keyframes reveal{{from{{opacity:.2}}}}@media(prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style><main><article><small>BACKGROUND SCANNER</small><strong style="color:{color}">{status}</strong><small>{ "Scheduled scan overdue — check workflow" if status=="STALE" else "Five-hour freshness limit" }</small></article><article><small>SNAPSHOT AGE</small><strong>{age:.1f} hours</strong><small>{cherry_escape(str(bg[1]))}</small></article><article><small>MARKET COVERAGE</small><strong>{covered}/{len(pairs)}</strong><div class="track"><div class="fill" style="width:{min(100,coverage):.2f}%"></div></div><small>{coverage:.1f}%</small></article></main>""",height=155,scrolling=True)
-    if age>5 and st.session_state.get('main_navigation','Overview')!='BTC Intelligence': st.warning('Background results are stale. Check scheduled workflow status.')
+        cherry_components.html(f"""<style>body{{margin:0;background:#0B1120;color:#F8FAFC;font:13px Segoe UI,Arial,sans-serif}}main{{padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}}article{{background:#151E2E;border:1px solid #475569;border-radius:12px;padding:12px}}strong{{display:block;font-size:20px;margin:8px 0;color:#60A5FA}}small{{color:#D5DFEC}}.track{{height:5px;background:#334155;border-radius:5px;overflow:hidden}}.fill{{height:100%;background:#34d399;animation:reveal 1s ease-out}}@keyframes reveal{{from{{opacity:.2}}}}@media(prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style><main><article><small>BACKGROUND SCANNER</small><strong style="color:{color}">{status}</strong><small>{ "Scheduled scan overdue — check workflow" if status=="STALE" else "15-minute schedule; 20-minute freshness limit" }</small></article><article><small>SNAPSHOT AGE</small><strong>{age:.1f} hours</strong><small>{cherry_escape(str(bg[1]))}</small></article><article><small>MARKET COVERAGE</small><strong>{covered}/{len(pairs)}</strong><div class="track"><div class="fill" style="width:{min(100,coverage):.2f}%"></div></div><small>{coverage:.1f}%</small></article></main>""",height=155,scrolling=True)
+    if age>0.5 and st.session_state.get('main_navigation','Overview')!='BTC Intelligence': st.warning('Background results are stale. Check scheduled workflow status.')
 else:
     if st.session_state.get('main_navigation','Overview')!='BTC Intelligence':
         st.info('No saved market snapshot yet. Use Scan live market to retrieve data now, or run the background workflow.')
@@ -231,8 +231,8 @@ df['Potential action']=df.Signal.map(actions).fillna('Review evidence')
 sections={
     'Overview':['Market scanner'],
     'BTC Intelligence':['BTC Macro Cycles'],
-    'Altcoin Rotation':['Coin research','Long-Term Candidates','Unlock Intelligence'],
-    'Opportunities':['Integrated Opportunities','Opportunity Hub','Timeframe opportunities','Buy & sell zones','Intelligence lab','Mover Reversal Intelligence'],
+    'Altcoin Rotation':['Rotation overview','Coin research','Long-Term Candidates','Unlock Intelligence'],
+    'Opportunities':['Integrated Opportunities','Timeframe opportunities','Buy & sell zones','Intelligence lab','Mover Reversal Intelligence'],
     'My Portfolio':['Portfolio tracker','Risk calculator'],
     'Research Desk':['Technical glossary','Research queries','Data health','Decision calendar','Market News','Coin News & Alerts','Technical alerts']
 }
@@ -318,7 +318,10 @@ if page=="Market scanner":
     st.warning('Watch signals are technical screening only. Verify identity, liquidity, fundamentals, unlocks and risk/reward. Score is not a probability.')
 if section=="Altcoin Rotation":
     with st.container(border=True):
-        if page=="Unlock Intelligence":
+        if page=="Rotation overview":
+            from rotation_overview import render
+            render(df, bg[1] if bg else None)
+        elif page=="Unlock Intelligence":
             from unlocks import render
             render()
         elif page=="Coin research":
