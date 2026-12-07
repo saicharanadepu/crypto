@@ -24,3 +24,12 @@ def test_fed():
     rows=parse_fed("<h2>2026 FOMC Meetings</h2><div>December</div><div>8-9</div>")
     assert len(rows)==1
     assert rows[0]["date"].startswith("2026-12-09")
+
+def test_regulatory_events():
+    from event_calendar import regulatory_events
+    doc=dict(title="Bitcoin ETF proposed rule",html_url="https://www.federalregister.gov/documents/example",comments_close_on="2026-12-20",effective_on=None)
+    rows=regulatory_events({"results":[doc]})
+    assert len(rows)==1 and rows[0]["category"]=="ETF regulatory"
+    assert rows[0]["title"].startswith("Public comment deadline")
+    assert not regulatory_events({"results":[dict(doc,html_url="https://example.com")]})
+    assert not regulatory_events({"results":[dict(doc,title="Unrelated rule")]})
