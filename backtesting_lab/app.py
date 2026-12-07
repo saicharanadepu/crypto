@@ -220,7 +220,7 @@ def render():
             try:
                 for item in live_rows:
                     if item["Execution"] not in ("Target reached","History exhausted"):
-                        item["Execution"]="Waiting for historical data"
+                        item["Execution"]="Queued"
                 show_live()
                 # Execution never initiates network downloads.
                 for asset,begin in required:
