@@ -66,7 +66,10 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None):
     step=FRAMES[tf]; seen={r["setup_id"] for r in rows}
     active=[r for r in rows if r["timeframe"]==tf and r["mode"]==mode and r["status"]=="PENDING"]
     cursor_key=f"{asset}:{tf}"
-    cursor_path=Path("data/smc_scan_cursors.json")
+    cursor_path=Path("data/altcoin_smc_scan_cursors.json" if asset.endswith("USDT") else "data/smc_scan_cursors.json")
+    if not cursor_path.exists() and asset.endswith("USDT") and Path("data/smc_scan_cursors.json").exists():
+        legacy=json.loads(Path("data/smc_scan_cursors.json").read_text())
+        cursor_path.write_text(json.dumps({k:v for k,v in legacy.items() if k.split(":")[0].endswith("USDT")}))
     cursors=json.loads(cursor_path.read_text()) if cursor_path.exists() else {}
     last=cursors.get(cursor_key)
     recovery_key=cursor_key+":recovery_v1"
