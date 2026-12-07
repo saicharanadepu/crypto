@@ -1,0 +1,33 @@
+"""Bounded real-market pilot; no production writes."""
+import tempfile
+import time
+from pathlib import Path
+from backtesting_lab.historical_data import download,load
+from backtesting_lab.context import build_context
+from backtesting_lab.runner import run_batch
+from smc_strategy_registry import STRATEGIES
+
+def main():
+    start=1735689600
+    end=start+3*86400
+    warm=start-499*60
+    with tempfile.TemporaryDirectory() as folder:
+        cache=Path(folder)/"history.sqlite3"
+        db=Path(folder)/"results.sqlite3"
+        report=download("BTC",warm,end,db=cache)
+        print("Pilot coverage:",report,flush=True)
+        assert report["complete"]
+        data=load("BTC",warm,end,db=cache)
+        context=build_context(data)
+        for sid in ("SMC01","SMC02","SMC03"):
+            clock=time.monotonic()
+            result=run_batch(data,STRATEGIES[sid][0],start=start,end=end,limit=50,db=db,prepared_context=context)
+            rows=result["cumulative"]
+            wins=sum(r["status"]=="TP2" for r in rows)
+            losses=sum(r["status"]=="SL" for r in rows)
+            assert wins+losses==result["resolved"]
+            assert result["exhausted"] or result["resolved"]==50
+            print(dict(strategy=sid,resolved=wins+losses,wins=wins,losses=losses,expired=sum(r["status"]=="EXPIRED" for r in rows),net_r=sum(float(r.get("net_r") or 0) for r in rows),seconds=round(time.monotonic()-clock,2)),flush=True)
+
+if __name__=="__main__":
+    main()
