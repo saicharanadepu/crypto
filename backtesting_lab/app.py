@@ -150,6 +150,8 @@ def render():
             delete_asset=st.selectbox("Cached asset",["BTC","ETH","SOL","ZEC"],key="bt_cache_delete_asset")
             delete_scope=st.radio("Candle deletion scope",["Selected date range (including warmup)","All downloaded candles for this asset"],key="bt_cache_delete_scope")
             delete_begin=peer_warm if delete_asset=="ETH" else warm
+            if delete_scope.startswith("Selected"):
+                st.warning("This cache is shared across backtests. Deleting overlapping candles may require other date ranges to be repaired as well.")
             clause="asset=?" if delete_scope.startswith("All") else "asset=? AND timestamp>=? AND timestamp<?"
             params=(delete_asset,) if delete_scope.startswith("All") else (delete_asset,delete_begin,end)
             count=0
@@ -165,6 +167,7 @@ def render():
                 with sqlite3.connect(DEFAULT_DB,timeout=30) as conn:
                     conn.execute("BEGIN IMMEDIATE")
                     current=conn.execute("SELECT count(*) FROM candles WHERE "+clause,params).fetchone()[0]
+                    if current==0: conn.rollback()
                     if current!=count:
                         st.error("Cache changed. Review the selection again before deleting.")
                     else:
