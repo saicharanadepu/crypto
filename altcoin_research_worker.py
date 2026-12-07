@@ -71,7 +71,7 @@ def run():
         tmp.replace(PATH)
         print(symbol,"published locally",len(rows),flush=True)
         if os.environ.get("GITHUB_ACTIONS")=="true":
-            subprocess.run(["git","add",str(PATH),"data/smc_scan_cursors.json"] if Path("data/smc_scan_cursors.json").exists() else ["git","add",str(PATH)],check=True)
+            subprocess.run(["git","add",str(PATH),"data/altcoin_smc_scan_cursors.json"] if Path("data/altcoin_smc_scan_cursors.json").exists() else ["git","add",str(PATH)],check=True)
             if rows: subprocess.run(["git","add",str(path)],check=True)
             if subprocess.run(["git","diff","--cached","--quiet"]).returncode==1:
                 subprocess.run(["git","commit","-m","Checkpoint altcoin research "+symbol],check=True)
