@@ -24,7 +24,7 @@ def render():
         def progress(self,value,text=""):
             from html import escape
             pct=max(0.0,min(100.0,float(value)*100))
-            self.slot.markdown(f'<div style="font-size:14px;margin-bottom:5px">{escape(text or f"{pct:.1f}%")}</div><div role="progressbar" aria-valuenow="{pct:.1f}" aria-valuemin="0" aria-valuemax="100" style="height:12px;background:#dc2626;border-radius:6px;overflow:hidden"><div style="height:100%;width:{pct:.2f}%;background:#16a34a"></div></div>',unsafe_allow_html=True)
+            self.slot.markdown(f'<div style="font-size:14px;margin-bottom:5px">{escape(text or f"{pct:.1f}%")}</div><div role="progressbar" aria-valuenow="{pct:.1f}" aria-valuemin="0" aria-valuemax="100" style="height:8px;background:#dc2626;border-radius:6px;overflow:hidden"><div style="height:100%;width:{pct:.2f}%;background:#16a34a"></div></div>',unsafe_allow_html=True)
         def empty(self):
             self.slot.empty()
     def trading_colors(frame):
@@ -44,6 +44,13 @@ def render():
             if name in frame.columns:
                 styled=styled.map(lambda v,c=color: f"background-color:{c};color:#ffffff" if pd.notna(v) and v>0 else "",subset=[name])
         return styled
+    st.markdown("""<style>
+    .stMainBlockContainer, .main .block-container {padding-top:1.5rem;padding-bottom:1rem;max-width:100%;}
+    [data-testid="stVerticalBlock"] {gap:0.55rem;}
+    [data-testid="stHorizontalBlock"] {gap:0.6rem;}
+    [data-testid="stMarkdownContainer"] p {margin-bottom:0.25rem;}
+    @media(max-width:700px){.stMainBlockContainer,.main .block-container{padding-left:0.65rem;padding-right:0.65rem;}}
+    </style>""",unsafe_allow_html=True)
     st.title("BTC Backtesting Lab")
     st.caption("Local research only | BTC/USD | Multi-timeframe research prototype")
     st.warning("Research prototype: full historical warmup and execution validation pending. Results are not production-equivalent.")
@@ -134,7 +141,7 @@ def render():
         except (sqlite3.Error,ValueError,KeyError) as exc:
             st.warning(f"Could not load saved execution results: {exc}")
         def show_live():
-            live_table.dataframe(trading_colors(pd.DataFrame(live_rows)),hide_index=True,use_container_width=True)
+            live_table.dataframe(trading_colors(pd.DataFrame(live_rows)),hide_index=True,use_container_width=True,height=min(420, 38+35*max(1,len(live_rows))))
         show_live()
         if st.button("Run next 50 orders",type="primary",disabled=not plans):
             try:
@@ -258,7 +265,7 @@ def render():
                     if profitable: frame=frame[frame["Net R"]>0]
                     frame=frame.sort_values(["Net R","Win rate %","Resolved"],ascending=False,na_position="last").reset_index(drop=True)
                     frame.insert(0,"Rank",range(1,len(frame)+1))
-                st.dataframe(trading_colors(frame),use_container_width=True,hide_index=True)
+                st.dataframe(trading_colors(frame),use_container_width=True,hide_index=True,height=min(480,38+35*max(1,len(frame))))
                 st.download_button("Download CSV",frame.to_csv(index=False),file_name=title.lower().replace(" ","_")+".csv",key=title)
             else: st.info("No results yet.")
 
