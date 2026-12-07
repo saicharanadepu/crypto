@@ -69,7 +69,7 @@ MODELS=tuple(name for name,status in STRATEGIES.values() if status=='implemented
 def detect(d,side,model='Strict',htf=None,peer=None,confirmation_mode="baseline"):
     if confirmation_mode not in ("baseline", "balanced"):
         raise ValueError("Unknown confirmation mode")
-    out = _detect_native(d,side,model,htf,peer)
+    out = _detect_native(d,side,model,htf,peer,confirmation_mode)
     if confirmation_mode == "balanced" and "Reference entry" in out:
         from balanced_confirmation import secondary_confirmation, VERSION
         # Evaluate only at the original signal candle, never on later bars.
@@ -84,12 +84,12 @@ def detect(d,side,model='Strict',htf=None,peer=None,confirmation_mode="baseline"
         out.update({"Confirmation mode":VERSION,"Secondary evidence":matched})
     return out
 
-def _detect_native(d,side,model='Strict',htf=None,peer=None):
+def _detect_native(d,side,model='Strict',htf=None,peer=None,confirmation_mode='baseline'):
     if model not in MODELS: raise ValueError('Unknown entry model')
     sid=strategy_id(model)
     if sid.startswith("DOW"):
         from dow_theory import detect_dow
-        return detect_dow(d,side,sid,model,htf,peer)
+        return detect_dow(d,side,sid,model,htf,peer,confirmation_mode)
     if int(sid[3:])>=8: return advanced(d,side,sid,model)
     # Transform bearish prices so the same causal rules apply in both directions.
     q=d.copy()
@@ -130,7 +130,7 @@ def _detect_native(d,side,model='Strict',htf=None,peer=None):
                 opposite=[j for j in range(max(state["break_i"],i-10),i) if c.iloc[j]<o.iloc[j]]
                 if opposite:
                     j=opposite[-1]; state["ob"]=(l.iloc[j],h.iloc[j])
-                if model=="Momentum" and rv.iloc[i]>=adaptive.iloc[i]:
+                if model=="Momentum" and (rv.iloc[i]>=adaptive.iloc[i] or (confirmation_mode=="balanced" and c.iloc[i]-o.iloc[i]>=atr.iloc[i])):
                     state.update(stage="RETEST",entry_i=i,entry=c.iloc[i],stop=state["extreme"]-.2*atr.iloc[i])
                     state["events"].append(("Momentum",i))
         elif stage=="BOS":
@@ -150,6 +150,11 @@ def _detect_native(d,side,model='Strict',htf=None,peer=None):
             if model=="Continuation":
                 level=state["bos_level"]
                 valid=l.iloc[i]<=level and c.iloc[i]>level and c.iloc[i]>o.iloc[i] and rv.iloc[i]>=adaptive.iloc[i]
+            if confirmation_mode=="balanced":
+                support = rv.iloc[i]>=1.2 or c.iloc[i]-o.iloc[i]>=.8*atr.iloc[i]
+                if model=="Strict": valid=bool(rejected) and support
+                elif model=="Sequential retest": valid=bool(rejected) and (state.get("rejected")=={"ob","fvg"} or support)
+                elif model=="Continuation": valid=l.iloc[i]<=level and c.iloc[i]>level and c.iloc[i]>o.iloc[i] and (rv.iloc[i]>=adaptive.iloc[i] or c.iloc[i]-o.iloc[i]>=.8*atr.iloc[i])
             if valid:
                 state.update(stage="RETEST",entry_i=i,entry=c.iloc[i],stop=state["extreme"]-.2*atr.iloc[i])
                 state["events"].append(("OB + FVG rejection" if model=="Strict" else model,i))
