@@ -65,6 +65,7 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None,checkpoint=No
     config=load_config()
     step=FRAMES[tf]; seen={r["setup_id"] for r in rows}
     active=[r for r in rows if r["timeframe"]==tf and r["mode"]==mode and r["status"]=="PENDING"]
+    cursor_key=f"{asset}:{tf}"
     if checkpoint is not None:
         if replay: raise ValueError("Checkpoint mode requires forward scan")
         last=int(checkpoint)
