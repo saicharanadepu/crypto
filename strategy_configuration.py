@@ -27,13 +27,50 @@ def render():
     models={**{k:v[0] for k,v in STRATEGIES.items()},"PAT01":"Historical analog breakout","PAT02":"Historical swing breakout"}
     sid=st.selectbox("Strategy",list(models),format_func=lambda k:k+" — "+models[k])
     r=resolve(scope,sid,config)
+    from datetime import date,timedelta
     with st.form("strategy_editor"):
         enabled=st.checkbox("Enabled",value=r["enabled"])
-        frames=st.multiselect("Timeframes",FRAMES,default=r["frames"])
+        available=["15M","30M","1H","4H","1D"] if sid.startswith("PAT") else FRAMES
+        frames=st.multiselect("Timeframes",available,default=[x for x in r["frames"] if x in available])
         directions=st.multiselect("Directions",["Long","Short"],default=r["directions"])
+        if sid=="PAT02":
+            start=st.date_input("Historical start date",date.fromisoformat(r["start"]) if r.get("start") else date.today()-timedelta(days=60))
+            end=st.date_input("Historical end date",date.fromisoformat(r["end"]) if r.get("end") else date.today()-timedelta(days=30))
+            similarity=st.slider("Minimum swing similarity (%)",50,100,int(r.get("similarity",80)))
+            st.caption("The entire selected historical range is the reference template.")
         save=st.form_submit_button("Prepare configuration")
+        run=st.form_submit_button("Run current pattern comparison") if sid=="PAT02" else False
+    if sid=="PAT02" and run:
+        from pattern_custom import historical_range,compare
+        from altcoin_market_data import candles
+        from pattern_workspace import FRAMES as pattern_frames
+        if scope=="ALL":
+            st.warning("Select an individual coin to preview its historical pattern.")
+        else:
+            symbol=scope if scope.endswith("USDT") else scope+"USDT"
+            for tf in frames:
+                if tf.lower() not in pattern_frames: continue
+                try:
+                    step=pattern_frames[tf.lower()]
+                    ref,source=historical_range(symbol,step,start,end)
+                    current=candles(symbol,step)
+                    result=compare(ref,current,similarity)
+                    st.metric(tf+" similarity",f"{result['score']:.1f}%")
+                    st.write({k:v for k,v in result.items() if k not in ("reference","current")})
+                    import plotly.graph_objects as go
+                    fig=go.Figure()
+                    for name,points in [("Historical template",result["reference"]),("Current swings",result["current"])]:
+                        prices=[p for _,_,p in points]
+                        fig.add_scatter(x=list(range(len(prices))),y=[100*(p/prices[0]-1) for p in prices],mode="lines+markers",name=name)
+                    st.plotly_chart(fig,use_container_width=True)
+                except Exception as e: st.warning(tf+": "+str(e))
     if save:
         rule=dict(enabled=enabled,frames=frames,directions=directions)
+        if sid=="PAT02":
+            if start>end or end>=date.today():
+                st.error("Select a completed historical date range.")
+                return
+            rule.update(start=start.isoformat(),end=end.isoformat(),similarity=similarity)
         rule["version"]=hashlib.sha256(json.dumps(rule,sort_keys=True).encode()).hexdigest()[:12]
         key=scope+":"+sid
         config["history"].append(dict(key=key,previous=config["rules"].get(key),updated_at=datetime.now(timezone.utc).isoformat(),new=rule))
