@@ -4,9 +4,11 @@ from smc_monitor import FRAMES
 from fresh_persistence_v2 import persist_scan
 
 ASSETS = frozenset(("BTC","ETH","SOL","ZEC"))
+ACTIVE_SCOPES = tuple((asset,tf) for asset in sorted(ASSETS) for tf in FRAMES
+                      if (asset,tf)!=("ZEC","1W"))
 
 def normalize_trade(row, asset, timeframe):
-    if asset not in ASSETS or timeframe not in FRAMES:
+    if (asset,timeframe) not in ACTIVE_SCOPES:
         raise ValueError("Unsupported scope")
     if row.get("pair") != asset+"USD" or row.get("timeframe") != timeframe:
         raise ValueError("Unexpected original venue pair or timeframe")
@@ -17,7 +19,7 @@ def normalize_trade(row, asset, timeframe):
     return result
 
 def load_scope(conn, asset, timeframe):
-    if asset not in ASSETS or timeframe not in FRAMES:
+    if (asset,timeframe) not in ACTIVE_SCOPES:
         raise ValueError("Unsupported scope")
     with conn.transaction():
         with conn.cursor() as cur:
