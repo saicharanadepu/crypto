@@ -45,6 +45,30 @@ class LocalRegression(unittest.TestCase):
                 self.assertTrue(result["target_reached"])
                 self.assertEqual(result["resolved"],0)
                 detector.assert_not_called()
+    def test_interrupted_batch_resume(self):
+        import sqlite3,json
+        def signal(window,side,model,htf,peer):
+            if side==-1 or int(window.timestamp.iloc[-1])%600: return {}
+            return {"Reference entry":100.,"Direction":"Long","Stop":95.,"TP2":110.,"Signal UTC":pd.Timestamp(int(window.timestamp.iloc[-1]),unit="s",tz="UTC")}
+        def interrupt(*args):
+            raise RuntimeError("Simulated interruption")
+        with tempfile.TemporaryDirectory() as tmp, patch("backtesting_lab.runner.detect",side_effect=signal):
+            a=Path(tmp)/"interrupted.sqlite"
+            b=Path(tmp)/"baseline.sqlite"
+            args=dict(start=30000,end=72000,limit=50)
+            with self.assertRaisesRegex(RuntimeError,"Simulated interruption"):
+                run_batch(history(),"Strict",db=a,progress=interrupt,**args)
+            with sqlite3.connect(a) as conn:
+                saved=json.loads(conn.execute("SELECT payload FROM state").fetchone()[0])
+            self.assertIn("pending_batch",saved)
+            self.assertGreater(saved["cursor"],args["start"])
+            resumed=run_batch(history(),"Strict",db=a,**args)
+            baseline=run_batch(history(),"Strict",db=b,**args)
+            self.assertEqual(resumed,baseline)
+            with sqlite3.connect(a) as conn:
+                final=json.loads(conn.execute("SELECT payload FROM state").fetchone()[0])
+            self.assertNotIn("pending_batch",final)
+            self.assertEqual(len(final["batches"]),1)
     def test_missing_peer(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaisesRegex(ValueError,"ETH"):
