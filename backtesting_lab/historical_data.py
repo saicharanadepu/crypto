@@ -1,0 +1,57 @@
+"""Local-only Bitstamp minute history. Never writes production ledger."""
+import sqlite3
+import time
+from pathlib import Path
+import pandas as pd
+import requests
+
+ASSETS = ("BTC", "ETH", "SOL", "ZEC")
+DEFAULT_DB = Path.home() / "CryptoBacktesting" / "minute_history.sqlite3"
+
+def download(asset, start, end, db=DEFAULT_DB, progress=None, session=None):
+    """UTC epoch bounds, start inclusive/end exclusive. Returns coverage report."""
+    if asset not in ASSETS or start % 60 or end % 60 or not start < end:
+        raise ValueError("Invalid asset or minute-aligned interval")
+    if end > int(time.time()) // 60 * 60:
+        raise ValueError("Only closed candles allowed")
+    db = Path(db)
+    db.parent.mkdir(parents=True, exist_ok=True)
+    http = session or requests.Session()
+    with sqlite3.connect(db) as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS candles(asset TEXT, timestamp INTEGER, open REAL, high REAL, low REAL, close REAL, volume REAL, PRIMARY KEY(asset,timestamp))")
+        for cursor in range(start, end, 1000*60):
+            boundary = min(end, cursor + 1000*60)
+            known = {r[0] for r in conn.execute("SELECT timestamp FROM candles WHERE asset=? AND timestamp>=? AND timestamp<?",(asset,cursor,boundary))}
+            if len(known) < (boundary-cursor)//60:
+                for attempt in range(4):
+                    try:
+                        response = http.get(f"https://www.bitstamp.net/api/v2/ohlc/{asset.lower()}usd/", params=dict(step=60,limit=1000,start=cursor,end=boundary-1,exclude_current_candle="true"),timeout=30)
+                        response.raise_for_status()
+                        raw = response.json()["data"]["ohlc"]
+                        break
+                    except (requests.RequestException, ValueError, KeyError):
+                        if attempt == 3: raise
+                        time.sleep(2**attempt)
+                rows=[]
+                for bar in raw:
+                    t=int(bar["timestamp"])
+                    if not cursor<=t<boundary or t%60: continue
+                    o,h,l,c,v=(float(bar[k]) for k in ("open","high","low","close","volume"))
+                    import math
+                    if not all(map(math.isfinite,(o,h,l,c,v))) or not 0<l<=min(o,c)<=max(o,c)<=h or v<0:
+                        raise ValueError(f"Invalid candle {asset} {t}")
+                    rows.append((asset,t,o,h,l,c,v))
+                conn.executemany("INSERT OR IGNORE INTO candles VALUES(?,?,?,?,?,?,?)",rows)
+                conn.commit()
+                time.sleep(.25)
+            if progress: progress((boundary-start)/(end-start))
+        count=conn.execute("SELECT count(*) FROM candles WHERE asset=? AND timestamp>=? AND timestamp<?",(asset,start,end)).fetchone()[0]
+    expected=(end-start)//60
+    return dict(asset=asset,expected=expected,available=count,missing=expected-count,complete=count==expected)
+
+def load(asset,start,end,db=DEFAULT_DB):
+    with sqlite3.connect(db) as conn:
+        data=pd.read_sql_query("SELECT timestamp,open,high,low,close,volume FROM candles WHERE asset=? AND timestamp>=? AND timestamp<? ORDER BY timestamp",conn,params=(asset,start,end))
+    if len(data)!=(end-start)//60 or not (data.timestamp.to_numpy()==range(start,end,60)).all():
+        raise ValueError("Incomplete minute coverage; backtest blocked")
+    return data
