@@ -12,7 +12,7 @@ from smc_monitor import FRAMES
 
 DEFAULT_RESULTS = Path.home() / "CryptoBacktesting" / "btc_results.sqlite3"
 
-def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=False, db=DEFAULT_RESULTS, progress=None, prepared_context=None):
+def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=False, db=DEFAULT_RESULTS, progress=None, prepared_context=None, peer=None):
     """Run one base model, preserving state between nonoverlapping batches."""
     if (liquidity and variant is None) or variant not in (None,*VARIANTS) or model not in MODELS or not 1<=limit<=500 or start>=end:
         raise ValueError("Invalid batch settings")
@@ -21,10 +21,15 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
         raise ValueError("Incomplete minute coverage")
     if int(d.timestamp.iloc[0])>start-99*60 or int(d.timestamp.iloc[-1])<end-60:
         raise ValueError("Missing warmup or requested history")
+    if strategy_id(model)=="DOW09":
+        if peer is None: raise ValueError("DOW09 requires ETH minute confirmation history")
+        peer=peer.sort_values("timestamp").reset_index(drop=True)
+        if peer.empty or not (peer.timestamp.diff().dropna()==60).all() or int(peer.timestamp.iloc[0])>start-499*60 or int(peer.timestamp.iloc[-1])<end-60:
+            raise ValueError("Incomplete ETH confirmation history")
     db=Path(db); db.parent.mkdir(parents=True,exist_ok=True)
     context=build_context(d) if prepared_context is None else prepared_context
     sid=strategy_id(model)+(":"+variant if variant else "")+(":LIQ" if liquidity else "")
-    key=f"BTC:1M:{sid}:{start}:{end}:baseline-htf-v2"
+    key=f"BTC:1M:{sid}:{start}:{end}:peer-v3"
     with sqlite3.connect(db,timeout=30) as conn:
         conn.execute("CREATE TABLE IF NOT EXISTS state (scope TEXT PRIMARY KEY, payload TEXT NOT NULL)")
         conn.execute("BEGIN IMMEDIATE")
@@ -51,7 +56,8 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
                 closed=closed_context(context,t+60)
                 htf=closed.get('5M')
                 for side in (1,-1):
-                    out=detect(window,side,model,htf,None)
+                    peer_closed=None if peer is None else peer.iloc[:peer.timestamp.searchsorted(t,side='right')].tail(500)
+                    out=detect(window,side,model,htf,peer_closed)
                     if "Reference entry" not in out: continue
                     stamp=pd.to_datetime(out.get("Signal UTC"),utc=True,errors="coerce")
                     if pd.isna(stamp) or int(stamp.timestamp())!=t: continue
