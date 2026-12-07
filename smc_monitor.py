@@ -188,6 +188,9 @@ def main():
             if "1M" in contexts:
                 reconcile_filled(rows,asset,contexts["1M"])
             for tf in ([args.tf] if args.tf else FRAMES):
+                if tf not in contexts:
+                    print(f"Skipping {asset} {tf}: validated candles unavailable; cursor and trades retained")
+                    continue
                 peer=None
                 try: peer=candles(FRAMES[tf],"ETH" if asset=="BTC" else "BTC")
                 except Exception as e: print(f"Peer confirmation unavailable: {asset} {tf}: {e}")
