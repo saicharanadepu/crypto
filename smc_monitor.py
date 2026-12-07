@@ -173,13 +173,15 @@ def recover_minutes(asset,start,minute_data):
         chunks.append(d[(d.timestamp>=cursor)&(d.timestamp<boundary)])
     return pd.concat([*chunks,minute_data],ignore_index=True).drop_duplicates("timestamp").sort_values("timestamp") if chunks else minute_data
 
-def reconcile_filled(rows, asset, minute_data):
+def reconcile_filled(rows, asset, minute_data, *, closed_before=None):
     # Reconcile only already-filled forward trades using the same exchange.
     # Do not invent fills or infer ordering inside a candle.
     starts=[max(int(r["filled_at"]),int(r.get("last_bar",r["filled_at"]-FRAMES[r["timeframe"]]))+FRAMES[r["timeframe"]],int(r.get("minute_checked_until",0))) for r in rows if r.get("mode")=="Forward paper" and r.get("status")=="PENDING" and r.get("filled")]
     if starts:
         try: minute_data=recover_minutes(asset,min(starts),minute_data)
         except Exception as e: print(f"{asset} minute recovery failed: {e}",flush=True)
+    if closed_before is not None:
+        minute_data=minute_data[minute_data.timestamp+60<=closed_before]
     for row in rows:
         if row.get("mode")!="Forward paper" or row.get("status")!="PENDING" or not row.get("filled"):
             continue
