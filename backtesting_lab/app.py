@@ -60,7 +60,9 @@ def render():
             signal_cache=BoundedSignals()
             failures=[]
             detail=st.empty()
-            for i,sid in enumerate(models):
+            # Group related configurations to reuse signals before cache eviction.
+            execution_order=sorted(models,key=lambda sid:(sid.split(':')[0],sid.count(':'),sid))
+            for i,sid in enumerate(execution_order):
                 try:
                     model,variant,liquidity=unpack(sid)
                     with st.spinner(f"Running {sid} ({i+1}/{len(models)})"):
