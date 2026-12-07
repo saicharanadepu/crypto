@@ -4,16 +4,16 @@ import json
 class StaleCheckpoint(RuntimeError):
     pass
 
-def persist_scan(conn, asset, timeframe, expected_revision, next_closed, trades):
+def persist_scan(conn, asset, timeframe, expected_revision, next_closed, trades, *, reconcile_only=False):
     """Commit one scan atomically; roll back all changes on any conflict."""
     with conn.transaction():
         with conn.cursor() as cur:
             cur.execute("""UPDATE public.paper_scan_checkpoint_fresh_v2
                 SET last_closed_epoch=%s,revision=revision+1,updated_at=now()
                 WHERE asset=%s AND timeframe=%s AND revision=%s
-                AND last_closed_epoch < %s
+                AND ((%s AND last_closed_epoch = %s) OR (NOT %s AND last_closed_epoch < %s))
                 RETURNING activation_epoch""",
-                (next_closed,asset,timeframe,expected_revision,next_closed))
+                (next_closed,asset,timeframe,expected_revision,reconcile_only,next_closed,reconcile_only,next_closed))
             checkpoint=cur.fetchone()
             if checkpoint is None:
                 raise StaleCheckpoint("Missing, stale or non-advancing checkpoint")
@@ -23,6 +23,10 @@ def persist_scan(conn, asset, timeframe, expected_revision, next_closed, trades)
                 if int(trade["signal_close"])<checkpoint[0]:
                     raise ValueError("Trade predates fresh activation")
                 revision=trade.get("revision",0)
+                if reconcile_only:
+                    cur.execute("SELECT 1 FROM public.paper_trade_fresh_v2 WHERE setup_id=%s AND asset=%s AND timeframe=%s AND filled AND status=\'PENDING\'",(trade["setup_id"],asset,timeframe))
+                    if cur.fetchone() is None:
+                        raise StaleCheckpoint("Reconciliation requires existing filled pending trade")
                 cur.execute("""INSERT INTO public.paper_trade_fresh_v2
                     (setup_id,asset,timeframe,strategy,side,mode,status,filled,signal_close,revision,payload)
                     VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,0,%s::jsonb)
