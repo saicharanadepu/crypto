@@ -142,9 +142,30 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None):
         print(f"{cursor_key}: scanned {len(indices)} candles; recovered={recovering}; stored={sum(x['timeframe']==tf and x['mode']==mode for x in rows)}")
         cursor_path.parent.mkdir(exist_ok=True)
         cursor_path.write_text(json.dumps(cursors,indent=2))
+def recover_minutes(asset,start,minute_data):
+    import requests,time
+    if minute_data.empty or start>=int(minute_data.timestamp.iloc[0]): return minute_data
+    end=int(minute_data.timestamp.iloc[0])
+    # Bound each run; never skip an unverified gap.
+    stop=min(end,start+10000*60)
+    chunks=[]
+    for cursor in range(start,stop,1000*60):
+        boundary=min(stop,cursor+1000*60)
+        r=requests.get(f"https://www.bitstamp.net/api/v2/ohlc/{asset.lower()}usd/",params={"step":60,"limit":1000,"start":cursor,"end":boundary-1,"exclude_current_candle":"true"},timeout=12)
+        r.raise_for_status()
+        d=pd.DataFrame(r.json()["data"]["ohlc"])
+        if d.empty: break
+        for col in ("timestamp","open","high","low","close"): d[col]=pd.to_numeric(d[col])
+        chunks.append(d[(d.timestamp>=cursor)&(d.timestamp<boundary)])
+    return pd.concat([*chunks,minute_data],ignore_index=True).drop_duplicates("timestamp").sort_values("timestamp") if chunks else minute_data
+
 def reconcile_filled(rows, asset, minute_data):
     # Reconcile only already-filled forward trades using the same exchange.
     # Do not invent fills or infer ordering inside a candle.
+    starts=[max(int(r["filled_at"]),int(r.get("last_bar",r["filled_at"]-FRAMES[r["timeframe"]]))+FRAMES[r["timeframe"]],int(r.get("minute_checked_until",0))) for r in rows if r.get("mode")=="Forward paper" and r.get("status")=="PENDING" and r.get("filled")]
+    if starts:
+        try: minute_data=recover_minutes(asset,min(starts),minute_data)
+        except Exception as e: print(f"{asset} minute recovery failed: {e}",flush=True)
     for row in rows:
         if row.get("mode")!="Forward paper" or row.get("status")!="PENDING" or not row.get("filled"):
             continue
