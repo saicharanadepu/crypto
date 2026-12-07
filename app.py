@@ -65,7 +65,11 @@ for col, (destination, glyph, label) in zip(st.columns(6), [('Overview','▦','M
 asset_pages={"BTC Intelligence":"BTC","ETH Intelligence":"ETH","SOL Intelligence":"SOL","ZEC Intelligence":"ZEC","XAU Intelligence":"XAU"}
 active_page=st.session_state.get("main_navigation")
 if active_page == 'Altcoin Rotation':
-    view = st.segmented_control('Altcoin workspace', ['Rotation','Altcoin Asset Intelligence','Altcoin Performance'], default='Rotation', key='altcoin_workspace')
+    view = st.segmented_control('Altcoin workspace', ['Rotation','Altcoin Asset Intelligence','Altcoin Performance','Pattern Intelligence'], default='Rotation', key='altcoin_workspace')
+    if view == 'Pattern Intelligence':
+        from pattern_workspace import render
+        render()
+        st.stop()
     if view == 'Altcoin Performance':
         from altcoin_performance import render
         render()
