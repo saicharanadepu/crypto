@@ -147,7 +147,7 @@ def render():
         if not ready: st.info("Use Download / repair historical data to approve missing history before execution.")
         st.subheader("Live execution results")
         live_table=st.empty()
-        live_rows=[{"Strategy":sid,"HTF":",".join(frames) or "None","Execution":"Not started","Batch resolved":0,"Wins":0,"Losses":0,"Win rate %":None,"Total resolved":0,"Qualification":"Not evaluated","Error":""} for sid,frames in sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))]
+        live_rows=[{"Strategy":sid,"HTF":",".join(frames) or "None","Execution":"Not started","Batch resolved":0,"Wins":0,"Losses":0,"Win rate %":None,"Total resolved":0,"Qualification":"Not evaluated","Net R":0.0,"Profit factor":None,"Error":""} for sid,frames in sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))]
         def hydrate_live():
             if not DEFAULT_RESULTS.exists():
                 return
@@ -164,6 +164,10 @@ def render():
                     wins=sum(row["status"]=="TP2" for row in rows)
                     losses=sum(row["status"]=="SL" for row in rows)
                     n=wins+losses
+                    returns=[float(row["net_r"]) for row in rows if row.get("net_r") is not None]
+                    item["Net R"]=round(sum(returns),3)
+                    gross_loss=sum(max(0,-v) for v in returns)
+                    item["Profit factor"]=round(sum(max(0,v) for v in returns)/gross_loss,3) if gross_loss else None
                     rate=100*wins/n if n else None
                     pending=state.get("pending_batch")
                     last=pending or (state["batches"][-1] if state["batches"] else None)
@@ -222,6 +226,7 @@ def render():
                                 detail.caption(f"{sid} | {resolved}/{target} resolved trades in current batch | Historical scan active")
                             detail.caption(f"{sid} | Starting or resuming historical scan")
                             result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith('DOW09') else None,progress=report_progress,signal_cache=signal_cache,timeframe=timeframe,confirmation_frames=frames,scan_progress=report_scan)
+                            hydrate_live()
                             rows=result["cumulative"]
                             wins=sum(row["status"]=="TP2" for row in rows)
                             losses=sum(row["status"]=="SL" for row in rows)
@@ -306,6 +311,23 @@ def render():
                 st.download_button("Download CSV",frame.to_csv(index=False),file_name=title.lower().replace(" ","_")+".csv",key=title)
             else: st.info("No results yet.")
 
+        st.subheader("Expandable strategy report")
+        if cumulative:
+            totals=pd.DataFrame(cumulative)
+            st.caption(f"{timeframe} | {len(totals)} saved configurations | {int(totals.Resolved.sum()):,} resolved trades")
+            with st.expander(f"{timeframe} — strategy summary",expanded=True):
+                ranked=totals.sort_values(["Net R","Max drawdown R","Resolved"],ascending=[False,True,False])
+                st.dataframe(trading_colors(ranked),hide_index=True,use_container_width=True)
+            # Streamlit expanders cannot be nested reliably across supported versions.
+            for item in ranked.to_dict("records"):
+                label=item["Strategy"]+" | "+item["HTF"]
+                with st.expander(f"{timeframe} / {label} — {item['Resolved']} trades | {item['Pass']}W / {item['Fail']}L | {item['Net R']:+.3f} R"):
+                    st.dataframe(trading_colors(pd.DataFrame([item])),hide_index=True,use_container_width=True)
+                    comparison_key=item["Strategy"]+" | "+("No HTF" if item["HTF"]=="None" else item["HTF"])
+                    records=[row for row in trades if row["Comparison"]==comparison_key]
+                    if records: st.dataframe(trading_colors(pd.DataFrame(records)),hide_index=True,use_container_width=True)
+                    else: st.caption("No closed trade records.")
+        else: st.info("Run a strategy to populate the report.")
         st.subheader("Execution Data Management")
         st.caption("Manage local backtest results only. Historical candle cache and production data are not affected.")
         if DEFAULT_RESULTS.exists():
