@@ -2,7 +2,7 @@
 import pandas as pd
 import math
 
-def detect_dow(d,side,sid,model,htf=None,peer=None):
+def detect_dow(d,side,sid,model,htf=None,peer=None,confirmation_mode='baseline'):
     out={"Direction":"Long" if side==1 else "Short","Stage":"WAIT","Model":model,"Strategy ID":sid}
     if len(d)<65: return out
     h,l,c,o=(d.high,d.low,d.close,d.open) if side==1 else (-d.low,-d.high,-d.close,-d.open)
@@ -25,6 +25,12 @@ def detect_dow(d,side,sid,model,htf=None,peer=None):
         hi,lo=(frame.high,frame.low) if side==1 else (-frame.low,-frame.high)
         return bool(hi.iloc[-10:].max()>hi.iloc[-20:-10].max() and lo.iloc[-10:].min()>lo.iloc[-20:-10].min())
     rules={"DOW06":trend and breakout and aligned(htf),"DOW09":trend and breakout and aligned(peer),"DOW01":trend and breakout,"DOW02":old_down and breakout,"DOW03":trend and pullback and rebound,"DOW04":breakout and volume,"DOW05":trend and pullback and rebound and l.iloc[-4:-1].min()>x,"DOW07":side==1 and narrow and breakout and volume,"DOW08":side==-1 and narrow and breakout and volume,"DOW10":trend and sweep and rebound}
+    if confirmation_mode == "balanced":
+        rules.update({
+            "DOW05": trend and pullback and rebound,
+            "DOW06": breakout and aligned(htf),
+            "DOW09": breakout and aligned(peer),
+        })
     if not rules.get(sid,False): return out
     entry=float(c.iloc[-1]); stop=float(min(l.iloc[-4:])-0.2*atr); risk=entry-stop
     if risk<=0 or not all(math.isfinite(z) for z in (entry,stop,risk)): return out
