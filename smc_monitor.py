@@ -136,6 +136,13 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None,checkpoint=No
         bar=d.iloc[i]
         for row in active:
             advance(row,bar,step)
+        if not replay and mode=="Forward paper" and checkpoint is None:
+            minute=(contexts or {}).get("1M")
+            if minute is None:
+                raise ValueError("Missing minute exit context")
+            reconcile_filled(active,asset,minute,closed_before=int(bar.timestamp)+step)
+            if any(r.get("coverage_gap") for r in active if r.get("filled") and r.get("status")=="PENDING"):
+                raise ValueError("Unverified minute coverage; entry scan halted")
         active=[r for r in active if r["status"]=="PENDING"]
         window=d.iloc[max(0,i-499):i+1].reset_index(drop=True)
         adaptive_start=int(pd.Timestamp('2026-12-06T19:45:00Z').timestamp())
@@ -370,10 +377,10 @@ def main():
                     continue
                 try: contexts[tf]=candles(step,asset)
                 except Exception as e: errors.append(f"{asset} {tf}: {e}")
+                save(path,rows)
             if "1M" in contexts:
                 gap_result=reconcile_gap_rows(rows,asset,contexts["1M"])
                 print(f"{asset} GAP reconciliation: {gap_result}",flush=True)
-                reconcile_filled(rows,asset,contexts["1M"])
             for tf in ([args.tf] if args.tf else FRAMES):
                 if asset == 'ZEC' and tf == '1W':
                     continue
