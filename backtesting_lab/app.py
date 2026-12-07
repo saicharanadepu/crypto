@@ -13,7 +13,7 @@ from backtesting_lab.runner import run_batch,DEFAULT_RESULTS,MODELS,strategy_id
 st.set_page_config(page_title="BTC Backtesting Lab",layout="wide")
 st.title("BTC Backtesting Lab")
 st.caption("Local research only | BTC/USD | 1M | Baseline prototype")
-st.warning("Base strategies only. Higher-timeframe, peer and adaptive confirmations are not yet integrated. Results are not production-equivalent.")
+st.warning("Base strategies only. Closed 5M context is integrated; peer and adaptive confirmations are not yet integrated. Results are not production-equivalent.")
 a,b,c=st.columns(3)
 start_date=a.date_input("Start date (UTC)",dt.date.today()-dt.timedelta(days=30))
 end_date=b.date_input("End date (exclusive, UTC)",dt.date.today())
@@ -57,7 +57,7 @@ if DEFAULT_RESULTS.exists():
     with sqlite3.connect(DEFAULT_RESULTS) as conn:
         for model in models:
             sid=strategy_id(model)
-            key=f"BTC:1M:{sid}:{start}:{end}:baseline-v1"
+            key=f"BTC:1M:{sid}:{start}:{end}:baseline-htf-v2"
             row=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
             if not row: continue
             state=json.loads(row[0])
