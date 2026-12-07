@@ -7,12 +7,14 @@ import pandas as pd
 from backtesting_lab.context import build_context, closed_context
 from adaptive_smc_rsi import VARIANTS, confirmations
 from btc_reversal import structure_bias, alignment
+from liquidity_exits import plan_exits
+from smc_monitor import FRAMES
 
 DEFAULT_RESULTS = Path.home() / "CryptoBacktesting" / "btc_results.sqlite3"
 
-def run_batch(data, model, *, start, end, limit=50, variant=None, db=DEFAULT_RESULTS, progress=None):
+def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=False, db=DEFAULT_RESULTS, progress=None):
     """Run one base model, preserving state between nonoverlapping batches."""
-    if variant not in (None,*VARIANTS) or model not in MODELS or not 1<=limit<=500 or start>=end:
+    if (liquidity and variant is None) or variant not in (None,*VARIANTS) or model not in MODELS or not 1<=limit<=500 or start>=end:
         raise ValueError("Invalid batch settings")
     d=data.sort_values("timestamp").reset_index(drop=True)
     if d.empty or not (d.timestamp.diff().dropna()==60).all():
@@ -21,7 +23,7 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, db=DEFAULT_RES
         raise ValueError("Missing warmup or requested history")
     db=Path(db); db.parent.mkdir(parents=True,exist_ok=True)
     context=build_context(d)
-    sid=strategy_id(model)+(":"+variant if variant else "")
+    sid=strategy_id(model)+(":"+variant if variant else "")+(":LIQ" if liquidity else "")
     key=f"BTC:1M:{sid}:{start}:{end}:baseline-htf-v2"
     with sqlite3.connect(db,timeout=30) as conn:
         conn.execute("CREATE TABLE IF NOT EXISTS state (scope TEXT PRIMARY KEY, payload TEXT NOT NULL)")
@@ -55,10 +57,24 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, db=DEFAULT_RES
                     if variant:
                         biases={k:structure_bias(v) for k,v in closed.items()}
                         if variant not in confirmations(window,side,alignment("1M",out["Direction"],biases)=="HTF aligned"): continue
-                    state["active"]=dict(pair="BTCUSD",timeframe="1M",strategy=sid,version="2.2",mode="Local backtest",side=out["Direction"],signal_close=t+60,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
+                    candidate=dict(pair="BTCUSD",timeframe="1M",strategy=sid,version="2.2",mode="Local backtest",side=out["Direction"],signal_close=t+60,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
+                    if liquidity:
+                        def close_frame(frame,step):
+                            return None if frame is None else frame.assign(close_time=frame.timestamp+step)
+                        zones=[]
+                        for name in ("OB zone","FVG zone"):
+                            val=out.get(name)
+                            if isinstance(val,(list,tuple)) and len(val)==2:
+                                zones.append(tuple(sorted(map(float,val))))
+                        plan=plan_exits(close_frame(window,60),candidate["reference_entry"],side,candidate["stop"],signal_close=t+60,daily=close_frame(closed.get("1D"),FRAMES["1D"]),weekly=close_frame(closed.get("1W"),FRAMES["1W"]),zones=zones)
+                        if not plan["accepted"]: continue
+                        candidate.update(version="liquidity-v1",reference_entry=plan["entry"],stop=plan["stop"],atr=plan["atr"],target_pools=plan["targets"])
+                        for k,target in enumerate(plan["targets"],1):
+                            candidate[f"tp{k}_price"]=target["price"]
+                    state["active"]=candidate
                     break
             if progress and i%100==0: progress(resolved,limit)
         batch=state["trades"][initial:]
         state["batches"].append(dict(resolved=resolved,first=initial,last=len(state["trades"]),cursor=state["cursor"]))
         conn.execute("INSERT OR REPLACE INTO state VALUES (?,?)",(key,json.dumps(state,allow_nan=False)))
-    return dict(strategy=strategy_id(model),batch=batch,cumulative=state["trades"],active=state["active"],resolved=resolved,exhausted=state["cursor"]>=end-60)
+    return dict(strategy=sid,batch=batch,cumulative=state["trades"],active=state["active"],resolved=resolved,exhausted=state["cursor"]>=end-60)
