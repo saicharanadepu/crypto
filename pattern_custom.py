@@ -3,20 +3,23 @@ import numpy as np
 import pandas as pd
 import requests
 from historical_pattern import swing_points
-from altcoin_market_data import HOSTS, INTERVALS
+from altcoin_market_data import endpoints, INTERVALS, candles
 
 def historical_range(symbol,step,start,end):
     a=int(pd.Timestamp(start,tz="UTC").timestamp()); b=int((pd.Timestamp(end,tz="UTC")+pd.Timedelta(days=1)).timestamp())
-    return fetch_range(symbol,step,a,b)
+    market=candles(symbol,step).attrs.get('market')
+    if not market: raise ValueError('Current market identity unavailable')
+    return fetch_range(symbol,step,a,b,market)
 
-def fetch_range(symbol,step,a,b):
+def fetch_range(symbol,step,a,b,market):
     if b>time.time() or b<=a: raise ValueError("Choose a completed historical date range")
     if (b-a)//step>20000: raise ValueError("Range exceeds 20,000 candles; select a higher timeframe")
-    for host in HOSTS:
+    for host,prefix,kind in endpoints():
+        if kind!=market: continue
         try:
             rows=[]; cursor=a
             while cursor<b:
-                r=requests.get(host+"/api/v3/klines",params={"symbol":symbol,"interval":INTERVALS[step],"startTime":cursor*1000,"endTime":b*1000-1,"limit":1000},timeout=10)
+                r=requests.get(host+prefix+"/klines",params={"symbol":symbol,"interval":INTERVALS[step],"startTime":cursor*1000,"endTime":b*1000-1,"limit":1000},timeout=10)
                 r.raise_for_status(); batch=r.json()
                 if not batch: break
                 rows.extend(x[:6] for x in batch)
@@ -27,15 +30,16 @@ def fetch_range(symbol,step,a,b):
             d.timestamp/=1000
             d=d[(d.timestamp>=a)&(d.timestamp+step<=b)].drop_duplicates("timestamp").sort_values("timestamp").reset_index(drop=True)
             if len(d)<20 or not d.timestamp.diff().dropna().eq(step).all() or d.timestamp.iloc[0]>=a+step or d.timestamp.iloc[-1]+2*step<=b: raise ValueError("Incomplete historical coverage")
-            return d,host
+            d.attrs.update(market=kind,host=host)
+            return d,kind+' · '+host
         except (requests.RequestException,ValueError,TypeError,KeyError,IndexError): continue
-    raise ValueError("Historical candles unavailable for the exact symbol and date range")
+    raise ValueError(f"{market} historical candles unavailable for {symbol}; check listing date and full range coverage")
 
 def comparable_current(symbol,step,reference):
     end=int(time.time())//step*step
     count=min(20000,max(500,int(len(reference)*1.25)))
     start=max(end-count*step,int(reference.timestamp.iloc[-1])+step)
-    current,_=fetch_range(symbol,step,start,end)
+    current,_=fetch_range(symbol,step,start,end,reference.attrs['market'])
     return current
 
 def compare(reference,current,similarity=80):
