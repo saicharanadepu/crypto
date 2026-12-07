@@ -51,8 +51,8 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
     key=f"BTC:{timeframe}:{sid}:{start}:{end}:{suffix}"
     with sqlite3.connect(db,timeout=30) as conn:
         conn.execute("CREATE TABLE IF NOT EXISTS state (scope TEXT PRIMARY KEY, payload TEXT NOT NULL)")
-        conn.execute("BEGIN IMMEDIATE")
         saved=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
+        expected_payload=saved[0] if saved else None
         state=json.loads(saved[0]) if saved else dict(cursor=start-step,active=None,trades=[],batches=[])
         completed=sum(row["status"] in ("SL","TP2") for row in state["trades"])
         remaining=max(0,500-completed)
@@ -69,13 +69,16 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
         resolved=sum(row["status"] in ("SL","TP2") for row in state["trades"][initial:])
         completed-=resolved
         def checkpoint():
+            nonlocal expected_payload
             payload=json.dumps(state,allow_nan=False)
-            conn.execute("INSERT OR REPLACE INTO state VALUES (?,?)",(key,payload))
-            conn.commit()
             conn.execute("BEGIN IMMEDIATE")
             current=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
-            if current is None or current[0]!=payload:
+            if (current[0] if current else None)!=expected_payload:
+                conn.rollback()
                 raise RuntimeError("Checkpoint changed concurrently; retry execution.")
+            conn.execute("INSERT OR REPLACE INTO state VALUES (?,?)",(key,payload))
+            conn.commit()
+            expected_payload=payload
 
         first_index=int(d.timestamp.searchsorted(max(start,state['cursor']+step)))
         for i,bar in enumerate(d.iloc[first_index:].itertuples(index=False),start=first_index):
@@ -145,5 +148,5 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
         batch=state["trades"][initial:]
         state.pop("pending_batch",None)
         state["batches"].append(dict(resolved=resolved,first=initial,last=len(state["trades"]),cursor=state["cursor"]))
-        conn.execute("INSERT OR REPLACE INTO state VALUES (?,?)",(key,json.dumps(state,allow_nan=False)))
+        checkpoint()
     return dict(strategy=sid,batch=batch,cumulative=state["trades"],active=state["active"],resolved=resolved,exhausted=state["cursor"]>=end-step,target_reached=completed+resolved>=500)
