@@ -28,6 +28,31 @@ def render():
         fig.update_layout(xaxis_rangeslider_visible=False)
         st.plotly_chart(fig,use_container_width=True)
     except Exception as e: st.warning("Market data unavailable: "+str(e))
+    st.markdown("### Custom historical pattern configuration")
+    from datetime import date,timedelta
+    from pattern_custom import historical_range,compare
+    with st.form("custom_pattern_config"):
+        a,b=st.columns(2)
+        start=a.date_input("Historical start date",date.today()-timedelta(days=60))
+        end=b.date_input("Historical end date",date.today()-timedelta(days=30))
+        run=st.form_submit_button("Run historical pattern comparison")
+    if run:
+        try:
+            ref,source=historical_range(symbol,FRAMES[tf],start,end)
+            current=candles(symbol,FRAMES[tf])
+            if ref.timestamp.iloc[-1]>=current.timestamp.iloc[0]: raise ValueError("Historical and current candle windows overlap; select an earlier reference range")
+            result=compare(ref,current)
+            st.metric("Swing similarity",f"{result['score']:.1f}%")
+            st.caption("Shape similarity, not probability or verified win rate · "+source)
+            st.write({k:v for k,v in result.items() if k not in ("reference","current")})
+            import plotly.graph_objects as go
+            overlay=go.Figure()
+            for name,points in [("Historical template",result["reference"]),("Current swings",result["current"])]:
+                prices=[p for _,_,p in points]; first=prices[0]
+                overlay.add_scatter(x=list(range(len(prices))),y=[100*(p/first-1) for p in prices],mode="lines+markers",name=name)
+            overlay.update_layout(xaxis_title="Swing pivot number",yaxis_title="Change from first pivot (%)")
+            st.plotly_chart(overlay,use_container_width=True)
+        except Exception as e: st.warning(str(e))
     rows=[]
     for p in ROOT.glob("*.json"):
         try: rows.extend(json.loads(p.read_text()).get("trades",[]))
