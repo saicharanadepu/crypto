@@ -341,13 +341,30 @@ def load():
     except Exception as e: health.append("Unlock snapshot unavailable: "+type(e).__name__)
     return [classify_event_assets(row) for row in rows],health
 
+def read_snapshot(path=None,now=None):
+    from datetime import timedelta
+    path=Path(path) if path else Path(__file__).parent/"data/event_calendar.json"
+    now=now or datetime.now(timezone.utc)
+    data=json.loads(path.read_text())
+    stamp=datetime.fromisoformat(data["timestamp"].replace("Z","+00:00"))
+    if stamp.tzinfo is None or stamp>now+timedelta(minutes=5): raise ValueError("Invalid snapshot timestamp")
+    if not isinstance(data["events"],list) or not isinstance(data["health"],list): raise ValueError("Invalid snapshot schema")
+    if any(not isinstance(row,dict) or not all(k in row for k in ("date","asset","title","category","source","precision")) for row in data["events"]): raise ValueError("Invalid event row")
+    return data["events"],data["health"],stamp,max(0,(now-stamp).total_seconds()/3600)
+
 def render():
     import streamlit as st
     import pandas as pd
     st.subheader("Upcoming events & catalysts")
-    cached=st.cache_data(ttl=900,show_spinner=False)(load)
-    if st.button("Refresh upcoming events",key="event_refresh"): cached.clear()
-    rows,health=cached()
+    cached=st.cache_data(ttl=60,show_spinner=False)(read_snapshot)
+    if st.button("Reload saved events",key="event_refresh"): cached.clear()
+    try:
+        rows,health,stamp,age=cached()
+        st.caption(f"Background snapshot: {stamp.astimezone(ZoneInfo('America/Chicago')):%b %d %Y %H:%M %Z} · {age:.1f} hours old")
+        if age>5: st.warning("Event snapshot delayed or stale. Coverage may be incomplete.")
+    except (OSError,ValueError,KeyError,TypeError) as exc:
+        st.warning("Saved event snapshot unavailable; using on-demand sources. "+type(exc).__name__)
+        rows,health=st.cache_data(ttl=900,show_spinner=False)(load)()
     days=st.radio("Event horizon",[7,15,30,90],index=2,horizontal=True,key="event_horizon")
     result=upcoming(rows,datetime.now(timezone.utc),days)
     pairs=set((Path(__file__).parent/"pairs.txt").read_text().upper().split())
