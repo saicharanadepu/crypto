@@ -199,3 +199,65 @@ def test_legacy_production_performance_uses_filled_only_and_three_outcomes():
         "exceptions":{"UNFILLED_ENTRY":1,"GAP":1,"EXPIRED":1}}
     with pytest.raises(ValueError,match="Duplicate setup_id"):
         performance(rows+[rows[0]])
+
+
+@pytest.mark.parametrize("filled",[True,False])
+def test_gap_reconciliation_replays_contiguous_closed_minutes(filled,monkeypatch):
+    import pandas as pd
+    import smc_monitor as monitor
+    trade=dict(setup_id="gap-1",pair="BTCUSD",asset="BTC",timeframe="1M",
+        strategy="SMC01 Strict",side="Long",mode="Forward paper",
+        signal_close=60,status="GAP",filled=filled,stop=99,tp2_price=102,
+        tp1=False,tp2=False,tp3=False,sl=False)
+    if filled:
+        trade.update(last_bar=0,filled_at=0,entry=100,risk=1,
+                     tp1_price=101,tp3_price=103)
+    else:
+        trade.update(reference_entry=100)
+    candles=pd.DataFrame([
+        dict(timestamp=60,open=100,high=100.5,low=99.5,close=100),
+        dict(timestamp=120,open=100,high=100.5,low=99.5,close=100),
+    ])
+    monkeypatch.setattr(monitor,"recover_minutes",lambda asset,start,data:candles)
+    result=monitor.reconcile_gap_rows([trade],"BTC",candles)
+    assert result["replayed"]==2
+    assert result["still_gapped"]==0
+    assert trade["status"]=="PENDING"
+    assert trade["last_bar"]==120
+    assert trade["filled"] is True
+    assert "coverage_gap" not in trade
+
+
+def test_gap_reconciliation_never_guesses_across_missing_minute(monkeypatch):
+    import pandas as pd
+    import smc_monitor as monitor
+    trade=dict(setup_id="gap-2",pair="BTCUSD",timeframe="1M",
+        strategy="SMC01 Strict",side="Long",mode="Forward paper",
+        signal_close=60,last_bar=0,status="GAP",filled=True,
+        filled_at=0,entry=100,stop=99,risk=1,tp1_price=101,
+        tp2_price=102,tp3_price=103)
+    candles=pd.DataFrame([dict(timestamp=120,open=100,high=100,low=100,close=100)])
+    monkeypatch.setattr(monitor,"recover_minutes",lambda asset,start,data:candles)
+    result=monitor.reconcile_gap_rows([trade],"BTC",candles)
+    assert result["replayed"]==0
+    assert result["still_gapped"]==1
+    assert trade["status"]=="GAP"
+    assert trade["last_bar"]==0
+    assert trade["coverage_gap"] is True
+
+
+def test_gap_reconciliation_resolves_stop_from_verified_minute(monkeypatch):
+    import pandas as pd
+    import smc_monitor as monitor
+    trade=dict(setup_id="gap-3",pair="ETHUSD",timeframe="1M",
+        strategy="SMC01 Strict",side="Long",mode="Forward paper",
+        signal_close=60,last_bar=0,status="GAP",filled=True,
+        filled_at=0,entry=100,stop=99,risk=1,tp1_price=101,
+        tp2_price=102,tp3_price=103)
+    candles=pd.DataFrame([dict(timestamp=60,open=100,high=100,low=98,close=98)])
+    monkeypatch.setattr(monitor,"recover_minutes",lambda asset,start,data:candles)
+    result=monitor.reconcile_gap_rows([trade],"ETH",candles)
+    assert result["resolved"]==1
+    assert trade["status"]=="SL"
+    assert trade["exit_reason"]=="SL"
+    assert trade["resolved_at"]==120
