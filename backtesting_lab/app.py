@@ -54,22 +54,27 @@ def render():
     st.title("BTC Backtesting Lab")
     st.caption("Local research only | BTC/USD | Multi-timeframe research prototype")
     st.warning("Research prototype: full historical warmup and execution validation pending. Results are not production-equivalent.")
-    a,b,c=st.columns(3)
+    a,b,c,h=st.columns([1,1,0.65,1.5])
     start_date=a.date_input("Start date (UTC)",dt.date.today()-dt.timedelta(days=30))
     end_date=b.date_input("End date (exclusive, UTC)",dt.date.today())
     timeframe=c.selectbox("Timeframe",list(FRAMES))
     step=FRAMES[timeframe]
     higher=sorted((k for k in FRAMES if FRAMES[k]>step),key=lambda k:FRAMES[k])
     defaults={'1M':['5M','15M'],'5M':['15M','1H'],'15M':['1H','4H'],'30M':['1H','4H'],'1H':['4H','1D'],'4H':['12H','1D'],'6H':['1D','1W'],'12H':['1D','1W'],'1D':['1W']}
-    confirmation_frames=tuple(sorted(st.multiselect('Higher-timeframe directional confirmation (experimental)',higher,default=[],key='confirm_'+timeframe),key=lambda k:FRAMES[k]))
-    st.caption('Clear confirmations to test standalone entries. Only closed candles are used; setup-specific rules remain under validation.')
+    confirmation_frames=tuple(sorted(h.multiselect('Higher-timeframe directional confirmation (experimental)',higher,default=[],key='confirm_'+timeframe),key=lambda k:FRAMES[k]))
+    # Confirmation guidance is kept in a compact expandable section.
     scope_suffix='warm-v5:'+','.join(confirmation_frames) if confirmation_frames else 'warm-v4'
-    st.caption('Suggested confirmations: '+(', '.join(k for k in defaults.get(timeframe,[]) if k in higher) or 'None available'))
+    with st.expander('Confirmation guidance',expanded=False):
+        st.caption('Clear confirmations for standalone entries. Suggested: '+(', '.join(k for k in defaults.get(timeframe,[]) if k in higher) or 'None available'))
     from smc_strategy_registry import STRATEGIES, configuration_ids
     configs=sorted(configuration_ids())
-    family=st.selectbox("Strategy family",["All configurations","Base","RSI","Liquidity"])
+    family_col,strategy_col=st.columns([1,4])
+    family=family_col.selectbox("Strategy family",["All configurations","Base","RSI","Liquidity"])
     eligible=[s for s in configs if family=="All configurations" or (family=="Base" and ":" not in s) or (family=="RSI" and ":" in s and not s.endswith(":LIQ")) or (family=="Liquidity" and s.endswith(":LIQ"))]
-    models=st.multiselect("Strategies",eligible,default=eligible,key="strategies_"+family)
+    with strategy_col:
+        with st.expander("Strategies — select or change configurations",expanded=False):
+            models=st.multiselect("Strategies",eligible,default=eligible,key="strategies_"+family)
+        st.caption(f"{len(models)} of {len(eligible)} configurations selected")
     def unpack(sid):
         parts=sid.split(":")
         return STRATEGIES[parts[0]][0], parts[1] if len(parts)>1 else None, len(parts)>2
