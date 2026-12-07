@@ -35,3 +35,17 @@ def read_fresh_rows(conn,asset):
                 FROM public.paper_trade_fresh_v2 WHERE asset=%s ORDER BY signal_close,setup_id""",(asset,))
             return tuple(dict(p,setup_id=i,asset=a,timeframe=t,side=s,mode=m,status=z,filled=f,revision=r)
                          for p,i,a,t,s,m,z,f,r in cur.fetchall())
+
+
+def summarize_matrix(rows):
+    """Return stable asset/timeframe/side summaries for read-only dashboards."""
+    groups={}
+    for row in rows:
+        if row.get("mode")!="Forward paper" or not row.get("filled"):
+            continue
+        key=(row["asset"],row["timeframe"],row["side"])
+        groups.setdefault(key,[]).append(row)
+    return {
+        f"{asset}|{timeframe}|{side}": summarize(group)
+        for (asset,timeframe,side),group in sorted(groups.items())
+    }
