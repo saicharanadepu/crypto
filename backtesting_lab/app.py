@@ -148,13 +148,17 @@ def render():
         st.subheader("Live execution results")
         live_table=st.empty()
         live_rows=[{"Strategy":sid,"HTF":",".join(frames) or "None","Execution":"Not started","Batch resolved":0,"Wins":0,"Losses":0,"Win rate %":None,"Total resolved":0,"Qualification":"Not evaluated","Net R":0.0,"Profit factor":None,"Error":""} for sid,frames in sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))]
-        def hydrate_live():
+        def hydrate_live(only_index=None):
             if not DEFAULT_RESULTS.exists():
                 return
             with sqlite3.connect(DEFAULT_RESULTS,timeout=30) as conn:
                 if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='state'").fetchone():
                     return
-                for item,(sid,frames) in zip(live_rows,sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))):
+                ordered=sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))
+                indices=range(len(ordered)) if only_index is None else (only_index,)
+                for index in indices:
+                    item=live_rows[index]
+                    sid,frames=ordered[index]
                     saved=conn.execute("SELECT payload FROM state WHERE scope=?",(scope_key(sid,frames),)).fetchone()
                     if not saved:
                         item["Execution"]="Not started"
@@ -219,14 +223,14 @@ def render():
                                 p.progress((i+fraction)/len(plans),text=f"{sid}: history scanned {fraction:.1%} | {resolved}/{target} resolved | {elapsed:.0f}s elapsed")
                                 detail.caption(f"Historical cursor: {stamp} | {(cursor+step-start)//step:,}/{(end-start)//step:,} candles covered")
                             def report_progress(resolved,target):
-                                hydrate_live()
+                                hydrate_live(i)
                                 live_rows[i]["Execution"]="Running"
                                 live_rows[i]["Batch resolved"]=resolved
                                 show_live()
                                 detail.caption(f"{sid} | {resolved}/{target} resolved trades in current batch | Historical scan active")
                             detail.caption(f"{sid} | Starting or resuming historical scan")
                             result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith('DOW09') else None,progress=report_progress,signal_cache=signal_cache,timeframe=timeframe,confirmation_frames=frames,scan_progress=report_scan)
-                            hydrate_live()
+                            hydrate_live(i)
                             rows=result["cumulative"]
                             wins=sum(row["status"]=="TP2" for row in rows)
                             losses=sum(row["status"]=="SL" for row in rows)
