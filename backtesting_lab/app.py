@@ -14,7 +14,8 @@ from backtesting_lab.runner import run_batch,DEFAULT_RESULTS,MODELS,strategy_id,
 def render():
     st.markdown("""<style>
     [data-testid="stProgress"] [role="progressbar"] > div {background-color:#16a34a !important;}
-    [data-testid="stProgress"] [role="progressbar"] {accent-color:#16a34a;}
+    [data-testid="stProgress"] [role="progressbar"] {background-color:#dc2626 !important;accent-color:#16a34a;}
+    [data-testid="stProgress"] [role="progressbar"] > div {background-color:#16a34a !important;transition:width 0.2s ease;}
     </style>""",unsafe_allow_html=True)
     def trading_colors(frame):
         def shade(value):
