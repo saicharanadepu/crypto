@@ -74,8 +74,44 @@ def public_unlocks(feed):
         out.append(dict(date=stamp.isoformat(),asset=e["sym"].upper(),title="Token unlock",category="Unlock",source="https://billibo6.github.io/unlockpulse/data.json",precision="Third-party schedule; identity not independently verified"))
     return out
 
+SEC_RULES="https://www.sec.gov/rules-regulations/self-regulatory-organization-rulemaking"
+FR_API="https://www.federalregister.gov/api/v1/documents.json"
+
+def regulatory_events(feed):
+    out=[]
+    for doc in feed.get("results",[]):
+        title=str(doc.get("title") or "")
+        abstract=str(doc.get("abstract") or "")
+        combined=title+" "+abstract
+        if not re.search(r"\b(bitcoin|ether|ethereum|crypto(?:currency|asset|[- ]asset)?|digital assets?|solana|xrp|dogecoin|litecoin)\b",combined,re.I): continue
+        url=doc.get("html_url") or ""
+        if not url.startswith("https://www.federalregister.gov/"): continue
+        etf=bool(re.search(r"exchange.traded|\bETF\b|commodity.based trust",combined,re.I))
+        for field,label in (("comments_close_on","Public comment deadline"),("effective_on","Rule effective date")):
+            try: stamp=datetime.strptime(doc.get(field) or "","%Y-%m-%d").replace(tzinfo=ZoneInfo("America/New_York"))
+            except (ValueError,TypeError): continue
+            out.append(dict(date=stamp.astimezone(timezone.utc).isoformat(),asset="Market-wide",title=label+": "+title,category="ETF regulatory" if etf else "Regulatory",source=url,precision="Date only; not an approval forecast"))
+    return out
+
+def fetch_regulatory():
+    from datetime import timedelta
+    rows=[]
+    for agency in ("securities-and-exchange-commission","commodity-futures-trading-commission"):
+        params={"conditions[agencies][]":agency,"conditions[publication_date][gte]":(datetime.now(timezone.utc)-timedelta(days=180)).date().isoformat(),"per_page":100,"order":"newest","conditions[term]":"crypto OR bitcoin OR ethereum OR digital assets"}
+        for field in ("title","abstract","html_url","comments_close_on","effective_on"):
+            params.setdefault("fields[]",[]).append(field)
+        r=requests.get(FR_API,params=params,timeout=20);r.raise_for_status()
+        data=r.json()
+        if not isinstance(data.get("results"),list): raise ValueError("Unexpected Federal Register schema")
+        rows.extend(regulatory_events(data))
+    return rows
+
 def load():
     rows=[];health=[]
+    try:
+        items=fetch_regulatory();rows.extend(items)
+        health.append(f"Federal Register SEC/CFTC: {len(items)} dated regulatory records; bounded search, not exhaustive")
+    except Exception as e: health.append("Federal Register unavailable: "+type(e).__name__)
     try:
         r=requests.get("https://billibo6.github.io/unlockpulse/data.json",timeout=15);r.raise_for_status()
         items=public_unlocks(r.json());rows.extend(items)
@@ -131,6 +167,6 @@ def render():
     else: st.warning("No verified upcoming events retrieved for this window. Coverage is incomplete.")
     with st.expander("Event source health"):
         for item in health: st.write(item)
-        st.caption("Exchange listings, project catalysts and ETF deadlines are not yet automated.")
-        st.markdown("[Official FOMC calendar]("+FED+")")
+        st.caption("Exchange listings, project catalysts, ETF decision deadlines and launches are not yet automated. Federal Register comment and effective dates are distinct from decision deadlines.")
+        st.markdown("[Official FOMC calendar]("+FED+") · [SEC exchange rule filings]("+SEC_RULES+")")
     st.caption("Scheduled events are not trade signals. Technical confirmation is not evaluated here.")
