@@ -55,7 +55,10 @@ def download(asset, start, end, db=DEFAULT_DB, progress=None, session=None):
     return dict(asset=asset,expected=expected,available=count,missing=expected-count,complete=count==expected)
 
 def load(asset,start,end,db=DEFAULT_DB):
-    with sqlite3.connect(db) as conn:
+    db = Path(db)
+    db.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(db, timeout=30) as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS candles(asset TEXT, timestamp INTEGER, open REAL, high REAL, low REAL, close REAL, volume REAL, PRIMARY KEY(asset,timestamp))")
         data=pd.read_sql_query("SELECT timestamp,open,high,low,close,volume FROM candles WHERE asset=? AND timestamp>=? AND timestamp<? ORDER BY timestamp",conn,params=(asset,start,end))
     if len(data)!=(end-start)//60 or not (data.timestamp.to_numpy()==range(start,end,60)).all():
         raise ValueError("Incomplete minute coverage; backtest blocked")
