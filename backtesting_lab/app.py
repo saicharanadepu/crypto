@@ -62,166 +62,185 @@ def render():
     if start>=end:
         st.error("End date must be after start date.")
         st.stop()
-    if st.button("Download / repair historical data"):
-        p=st.progress(0.0)
-        try:
-            coverage=download("BTC",warm,end,progress=lambda x:p.progress(float(x)))
-            st.write(coverage)
-            if any(s.startswith('DOW09') for s in models):
-                st.write(download('ETH',peer_warm,end))
-        except Exception as e:
-            st.error(str(e))
-    if st.button("Run next 50 orders",type="primary",disabled=not plans):
-        try:
-            # Repair only missing history before executing; never synthesize gaps.
-            for asset,begin in [("BTC",warm)]+([("ETH",peer_warm)] if any(s.startswith("DOW09") for s in models) else []):
-                status=st.empty()
-                status.caption(f"Checking / repairing {asset} historical candles")
-                download_progress=st.progress(0.0)
-                coverage=download(asset,begin,end,progress=lambda x:download_progress.progress(float(x)))
-                status.caption(f"{asset}: {coverage['available']:,}/{coverage['expected']:,} candles available")
-                if not coverage["complete"]:
-                    raise ValueError(f"{asset}: {coverage['missing']:,} historical candles still missing. Retry repair or select a shorter supported date range.")
-                download_progress.empty()
-            data=load("BTC",warm,end)
-            context=build_context(data)
-            peer=load('ETH',peer_warm,end) if any(s.startswith('DOW09') for s in models) else None
+    execution_tab, performance_tab = st.tabs(["Execution", "Performance"])
+    with execution_tab:
+        if st.button("Download / repair historical data"):
             p=st.progress(0.0)
-            from collections import OrderedDict
-            class BoundedSignals(OrderedDict):
-                def __setitem__(self,key,value):
-                    super().__setitem__(key,value)
-                    if len(self)>100000: self.popitem(last=False)
-            signal_cache=BoundedSignals()
-            failures=[]
-            detail=st.empty()
-            # Group related configurations to reuse signals before cache eviction.
-            execution_order=sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))
-            for i,(sid,frames) in enumerate(execution_order):
-                try:
-                    model,variant,liquidity=unpack(sid)
-                    with st.spinner(f"Running {sid} ({i+1}/{len(models)})"):
-                        def report_progress(resolved,target):
-                            detail.caption(f"{sid} | {resolved}/{target} resolved trades in current batch | Historical scan active")
-                        detail.caption(f"{sid} | Starting or resuming historical scan")
-                        result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith('DOW09') else None,progress=report_progress,signal_cache=signal_cache,timeframe=timeframe,confirmation_frames=frames)
-                        st.write(f"{result['strategy']}: {result['resolved']} resolved; target reached: {result.get('target_reached',False)}; history exhausted: {result['exhausted']}")
-                except Exception as exc:
-                    failures.append({"Strategy":sid,"HTF":",".join(frames) or "None","Error":str(exc)})
-                    st.error(f"{sid}: {exc}")
-                finally:
-                    p.progress((i+1)/len(plans))
-            detail.empty()
-            if failures:
-                st.warning(f"{len(failures)} configurations failed; other configurations continued.")
-                st.dataframe(pd.DataFrame(failures),hide_index=True)
-                st.download_button("Download execution errors",pd.DataFrame(failures).to_csv(index=False),file_name="execution_errors.csv")
-            else:
-                st.success("All selected configurations processed.")
-        except Exception as e:
-            st.error(str(e))
-    def metrics(rows):
-        wins=sum(r["status"]=="TP2" for r in rows)
-        losses=sum(r["status"]=="SL" for r in rows)
-        n=wins+losses
-        returns=[float(r["net_r"]) for r in rows if r.get("net_r") is not None]
-        equity=pd.Series([0.0]+returns).cumsum()
-        gross_win=sum(max(0,r) for r in returns)
-        gross_loss=sum(max(0,-r) for r in returns)
-        return {"Resolved":n,"Pass":wins,"Fail":losses,"Win rate %":round(100*wins/n,2) if n else None,"Expired":sum(r["status"]=="EXPIRED" for r in rows),"Net R":round(sum(returns),3),"Profit factor":round(gross_win/gross_loss,3) if gross_loss else None,"Max drawdown R":round(float((equity.cummax()-equity).max()),3)}
-    latest=[]; cumulative=[]; trades=[]
-    if DEFAULT_RESULTS.exists():
-        with sqlite3.connect(DEFAULT_RESULTS) as conn:
-            for sid,frames in plans:
-                key=scope_key(sid,frames)
-                row=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
-                if not row: continue
-                state=json.loads(row[0])
-                rows=state["trades"]
-                batches=state["batches"]
-                m=metrics(rows)
-                cumulative.append({"Strategy":sid,"HTF":",".join(frames) or "None","Status":"Target reached" if m["Resolved"]>=500 else "History exhausted" if state["cursor"]>=end-step else "In progress","Progress":f"{m['Resolved']}/500","Batches":len(batches),"Open":int(state["active"] is not None),**m})
-                if batches:
-                    last=batches[-1]
-                    latest.append({"Strategy":sid,"HTF":",".join(frames) or "None",**metrics(rows[last["first"]:last["last"]])})
-                trades.extend(rows)
-    for title,records in [("Latest batch",latest),("Cumulative leaderboard",cumulative),("Trade history",trades)]:
-        st.subheader(title)
-        if records:
-            frame=pd.DataFrame(records)
-            if title=="Cumulative leaderboard":
-                a,b,c=st.columns(3)
-                minimum=a.number_input("Minimum resolved trades",min_value=0,max_value=500,value=0,step=50)
-                threshold=b.number_input("Minimum win rate %",min_value=0.0,max_value=100.0,value=20.0,step=5.0)
-                profitable=c.checkbox("Positive net R only")
-                st.caption("Qualification filters are research screens, not proof of profitability. Unfiltered execution data remains saved.")
-                frame=frame[(frame["Resolved"]>=minimum)&(pd.to_numeric(frame["Win rate %"],errors="coerce").fillna(-1)>=threshold)]
-                if profitable: frame=frame[frame["Net R"]>0]
-                frame=frame.sort_values(["Net R","Win rate %","Resolved"],ascending=False,na_position="last").reset_index(drop=True)
-                frame.insert(0,"Rank",range(1,len(frame)+1))
-            st.dataframe(frame,use_container_width=True,hide_index=True)
-            st.download_button("Download CSV",frame.to_csv(index=False),file_name=title.lower().replace(" ","_")+".csv",key=title)
-        else: st.info("No results yet.")
-
-    st.subheader("Execution Data Management")
-    st.caption("Manage local backtest results only. Historical candle cache and production data are not affected.")
-    if DEFAULT_RESULTS.exists():
-        import io
-        import zipfile
-        scope_choice=st.radio("Execution data scope",["Selected strategies and dates","All local execution results"],key="cleanup_scope")
-        selected_keys={scope_key(sid,frames) for sid,frames in plans}
-        with sqlite3.connect(DEFAULT_RESULTS,timeout=30) as conn:
-            stored=conn.execute("SELECT scope,payload FROM state ORDER BY scope").fetchall()
-        snapshot={key:payload for key,payload in stored if scope_choice=="All local execution results" or key in selected_keys}
-        states={key:json.loads(payload) for key,payload in snapshot.items()}
-        st.write(f"{len(states)} saved strategy executions | {sum(len(v['trades']) for v in states.values()):,} closed records")
-        st.caption(f"Results database: {DEFAULT_RESULTS.stat().st_size/1048576:.2f} MB")
-        if states:
-            archive=io.BytesIO()
-            summaries=[]; batch_rows=[]; trade_rows=[]
-            for key,state in states.items():
-                summaries.append({"Scope":key,"Cursor":state["cursor"],"Open":int(state["active"] is not None),**metrics(state["trades"])})
-                for i,batch in enumerate(state["batches"],1):
-                    batch_rows.append({"Scope":key,"Batch":i,**batch,**metrics(state["trades"][batch["first"]:batch["last"]])})
-                trade_rows.extend({"Scope":key,**row} for row in state["trades"])
-            with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED) as z:
-                z.writestr("execution_snapshot.json",json.dumps(states,indent=2))
-                for name,rows in [("summary",summaries),("batches",batch_rows),("trades",trade_rows)]:
-                    z.writestr(name+".csv",pd.DataFrame(rows).to_csv(index=False))
-            st.download_button("Export execution data (ZIP)",archive.getvalue(),file_name="btc_backtest_execution.zip",mime="application/zip")
-            st.warning("Deleting results also deletes their checkpoints and open simulated trades. Future runs restart from the selected start date. Export first if you need the records.")
-            import hashlib
-            fingerprint=hashlib.sha256(json.dumps([scope_choice,sorted(snapshot.items())],separators=(",",":")).encode()).hexdigest()
-            previous=st.session_state.get("cleanup_fingerprint")
-            if previous!=fingerprint:
-                st.session_state["cleanup_confirm"]=False
-                st.session_state["cleanup_fingerprint"]=fingerprint
-            confirmed=st.checkbox("I confirm permanent deletion of the displayed execution data",key="cleanup_confirm")
-            if st.button("Delete execution data",disabled=not confirmed):
-                try:
-                    with sqlite3.connect(DEFAULT_RESULTS,timeout=30) as conn:
-                        conn.execute("BEGIN IMMEDIATE")
-                        for key,payload in snapshot.items():
-                            current=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
-                            if current is None or current[0]!=payload:
-                                raise RuntimeError("Execution data changed; refresh and review before deleting.")
-                        conn.executemany("DELETE FROM state WHERE scope=?",[(key,) for key in snapshot])
+            try:
+                coverage=download("BTC",warm,end,progress=lambda x:p.progress(float(x)))
+                st.write(coverage)
+                if any(s.startswith('DOW09') for s in models):
+                    st.write(download('ETH',peer_warm,end))
+            except Exception as e:
+                st.error(str(e))
+        if st.button("Run next 50 orders",type="primary",disabled=not plans):
+            try:
+                # Repair only missing history before executing; never synthesize gaps.
+                for asset,begin in [("BTC",warm)]+([("ETH",peer_warm)] if any(s.startswith("DOW09") for s in models) else []):
+                    status=st.empty()
+                    status.caption(f"Checking / repairing {asset} historical candles")
+                    download_progress=st.progress(0.0)
+                    coverage=download(asset,begin,end,progress=lambda x:download_progress.progress(float(x)))
+                    status.caption(f"{asset}: {coverage['available']:,}/{coverage['expected']:,} candles available")
+                    if not coverage["complete"]:
+                        raise ValueError(f"{asset}: {coverage['missing']:,} historical candles still missing. Retry repair or select a shorter supported date range.")
+                    download_progress.empty()
+                data=load("BTC",warm,end)
+                context=build_context(data)
+                peer=load('ETH',peer_warm,end) if any(s.startswith('DOW09') for s in models) else None
+                p=st.progress(0.0)
+                from collections import OrderedDict
+                class BoundedSignals(OrderedDict):
+                    def __setitem__(self,key,value):
+                        super().__setitem__(key,value)
+                        if len(self)>100000: self.popitem(last=False)
+                signal_cache=BoundedSignals()
+                failures=[]
+                detail=st.empty()
+                # Group related configurations to reuse signals before cache eviction.
+                execution_order=sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))
+                for i,(sid,frames) in enumerate(execution_order):
                     try:
-                        with sqlite3.connect(DEFAULT_RESULTS,timeout=30,isolation_level=None) as conn:
-                            conn.execute("VACUUM")
-                        st.session_state["cleanup_notice"]="Execution data deleted and database compacted."
-                    except sqlite3.Error as e:
-                        st.session_state["cleanup_notice"]="Execution data deleted; compaction failed: "+str(e)
-                    st.session_state.pop("cleanup_fingerprint",None)
-                    st.rerun()
-                except Exception as e:
-                    st.error(str(e))
+                        model,variant,liquidity=unpack(sid)
+                        with st.spinner(f"Running {sid} ({i+1}/{len(models)})"):
+                            def report_progress(resolved,target):
+                                detail.caption(f"{sid} | {resolved}/{target} resolved trades in current batch | Historical scan active")
+                            detail.caption(f"{sid} | Starting or resuming historical scan")
+                            result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith('DOW09') else None,progress=report_progress,signal_cache=signal_cache,timeframe=timeframe,confirmation_frames=frames)
+                            st.write(f"{result['strategy']}: {result['resolved']} resolved; target reached: {result.get('target_reached',False)}; history exhausted: {result['exhausted']}")
+                    except Exception as exc:
+                        failures.append({"Strategy":sid,"HTF":",".join(frames) or "None","Error":str(exc)})
+                        st.error(f"{sid}: {exc}")
+                    finally:
+                        p.progress((i+1)/len(plans))
+                detail.empty()
+                if failures:
+                    st.warning(f"{len(failures)} configurations failed; other configurations continued.")
+                    st.dataframe(pd.DataFrame(failures),hide_index=True)
+                    st.download_button("Download execution errors",pd.DataFrame(failures).to_csv(index=False),file_name="execution_errors.csv")
+                else:
+                    st.success("All selected configurations processed.")
+            except Exception as e:
+                st.error(str(e))
+    with performance_tab:
+        def metrics(rows):
+            wins=sum(r["status"]=="TP2" for r in rows)
+            losses=sum(r["status"]=="SL" for r in rows)
+            n=wins+losses
+            returns=[float(r["net_r"]) for r in rows if r.get("net_r") is not None]
+            equity=pd.Series([0.0]+returns).cumsum()
+            gross_win=sum(max(0,r) for r in returns)
+            gross_loss=sum(max(0,-r) for r in returns)
+            return {"Resolved":n,"Pass":wins,"Fail":losses,"Win rate %":round(100*wins/n,2) if n else None,"Expired":sum(r["status"]=="EXPIRED" for r in rows),"Net R":round(sum(returns),3),"Profit factor":round(gross_win/gross_loss,3) if gross_loss else None,"Max drawdown R":round(float((equity.cummax()-equity).max()),3)}
+        latest=[]; cumulative=[]; trades=[]; curves=[]
+        if DEFAULT_RESULTS.exists():
+            with sqlite3.connect(DEFAULT_RESULTS) as conn:
+                for sid,frames in plans:
+                    key=scope_key(sid,frames)
+                    row=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
+                    if not row: continue
+                    state=json.loads(row[0])
+                    rows=state["trades"]
+                    batches=state["batches"]
+                    m=metrics(rows)
+                    cumulative.append({"Strategy":sid,"HTF":",".join(frames) or "None","Status":"Target reached" if m["Resolved"]>=500 else "History exhausted" if state["cursor"]>=end-step else "In progress","Progress":f"{m['Resolved']}/500","Batches":len(batches),"Open":int(state["active"] is not None),**m})
+                    if batches:
+                        last=batches[-1]
+                        latest.append({"Strategy":sid,"HTF":",".join(frames) or "None",**metrics(rows[last["first"]:last["last"]])})
+                    trades.extend(dict(row, Comparison=sid+" | "+(",".join(frames) or "No HTF")) for row in rows)
+                equity=0.0
+                for index, trade in enumerate(rows,1):
+                    if trade.get("net_r") is not None:
+                        equity+=float(trade["net_r"])
+                        curves.append({"Trade":index,"Equity R":equity,"Comparison":sid+" | "+(",".join(frames) or "No HTF")})
+        if cumulative:
+            import plotly.express as px
+            totals=pd.DataFrame(cumulative)
+            a,b,c=st.columns(3)
+            a.metric("Resolved trades",int(totals["Resolved"].sum()))
+            b.metric("Wins",int(totals["Pass"].sum()))
+            c.metric("Losses",int(totals["Fail"].sum()))
+            if totals["Resolved"].sum():
+                st.plotly_chart(px.pie(names=["Wins","Losses"],values=[totals["Pass"].sum(),totals["Fail"].sum()],title="Resolved outcomes"),use_container_width=True)
+            if curves:
+                st.plotly_chart(px.line(pd.DataFrame(curves),x="Trade",y="Equity R",color="Comparison",title="Cumulative net R by configuration"),use_container_width=True)
+        for title,records in [("Latest batch",latest),("Cumulative leaderboard",cumulative),("Trade history",trades)]:
+            st.subheader(title)
+            if records:
+                frame=pd.DataFrame(records)
+                if title=="Cumulative leaderboard":
+                    a,b,c=st.columns(3)
+                    minimum=a.number_input("Minimum resolved trades",min_value=0,max_value=500,value=0,step=50)
+                    threshold=b.number_input("Minimum win rate %",min_value=0.0,max_value=100.0,value=20.0,step=5.0)
+                    profitable=c.checkbox("Positive net R only")
+                    st.caption("Qualification filters are research screens, not proof of profitability. Unfiltered execution data remains saved.")
+                    frame=frame[(frame["Resolved"]>=minimum)&(pd.to_numeric(frame["Win rate %"],errors="coerce").fillna(-1)>=threshold)]
+                    if profitable: frame=frame[frame["Net R"]>0]
+                    frame=frame.sort_values(["Net R","Win rate %","Resolved"],ascending=False,na_position="last").reset_index(drop=True)
+                    frame.insert(0,"Rank",range(1,len(frame)+1))
+                st.dataframe(frame,use_container_width=True,hide_index=True)
+                st.download_button("Download CSV",frame.to_csv(index=False),file_name=title.lower().replace(" ","_")+".csv",key=title)
+            else: st.info("No results yet.")
+
+        st.subheader("Execution Data Management")
+        st.caption("Manage local backtest results only. Historical candle cache and production data are not affected.")
+        if DEFAULT_RESULTS.exists():
+            import io
+            import zipfile
+            scope_choice=st.radio("Execution data scope",["Selected strategies and dates","All local execution results"],key="cleanup_scope")
+            selected_keys={scope_key(sid,frames) for sid,frames in plans}
+            with sqlite3.connect(DEFAULT_RESULTS,timeout=30) as conn:
+                stored=conn.execute("SELECT scope,payload FROM state ORDER BY scope").fetchall()
+            snapshot={key:payload for key,payload in stored if scope_choice=="All local execution results" or key in selected_keys}
+            states={key:json.loads(payload) for key,payload in snapshot.items()}
+            st.write(f"{len(states)} saved strategy executions | {sum(len(v['trades']) for v in states.values()):,} closed records")
+            st.caption(f"Results database: {DEFAULT_RESULTS.stat().st_size/1048576:.2f} MB")
+            if states:
+                archive=io.BytesIO()
+                summaries=[]; batch_rows=[]; trade_rows=[]
+                for key,state in states.items():
+                    summaries.append({"Scope":key,"Cursor":state["cursor"],"Open":int(state["active"] is not None),**metrics(state["trades"])})
+                    for i,batch in enumerate(state["batches"],1):
+                        batch_rows.append({"Scope":key,"Batch":i,**batch,**metrics(state["trades"][batch["first"]:batch["last"]])})
+                    trade_rows.extend({"Scope":key,**row} for row in state["trades"])
+                with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED) as z:
+                    z.writestr("execution_snapshot.json",json.dumps(states,indent=2))
+                    for name,rows in [("summary",summaries),("batches",batch_rows),("trades",trade_rows)]:
+                        z.writestr(name+".csv",pd.DataFrame(rows).to_csv(index=False))
+                st.download_button("Export execution data (ZIP)",archive.getvalue(),file_name="btc_backtest_execution.zip",mime="application/zip")
+                st.warning("Deleting results also deletes their checkpoints and open simulated trades. Future runs restart from the selected start date. Export first if you need the records.")
+                import hashlib
+                fingerprint=hashlib.sha256(json.dumps([scope_choice,sorted(snapshot.items())],separators=(",",":")).encode()).hexdigest()
+                previous=st.session_state.get("cleanup_fingerprint")
+                if previous!=fingerprint:
+                    st.session_state["cleanup_confirm"]=False
+                    st.session_state["cleanup_fingerprint"]=fingerprint
+                confirmed=st.checkbox("I confirm permanent deletion of the displayed execution data",key="cleanup_confirm")
+                if st.button("Delete execution data",disabled=not confirmed):
+                    try:
+                        with sqlite3.connect(DEFAULT_RESULTS,timeout=30) as conn:
+                            conn.execute("BEGIN IMMEDIATE")
+                            for key,payload in snapshot.items():
+                                current=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
+                                if current is None or current[0]!=payload:
+                                    raise RuntimeError("Execution data changed; refresh and review before deleting.")
+                            conn.executemany("DELETE FROM state WHERE scope=?",[(key,) for key in snapshot])
+                        try:
+                            with sqlite3.connect(DEFAULT_RESULTS,timeout=30,isolation_level=None) as conn:
+                                conn.execute("VACUUM")
+                            st.session_state["cleanup_notice"]="Execution data deleted and database compacted."
+                        except sqlite3.Error as e:
+                            st.session_state["cleanup_notice"]="Execution data deleted; compaction failed: "+str(e)
+                        st.session_state.pop("cleanup_fingerprint",None)
+                        st.rerun()
+                    except Exception as e:
+                        st.error(str(e))
+            else:
+                st.info("No saved executions in this scope.")
         else:
-            st.info("No saved executions in this scope.")
-    else:
-        st.info("No execution database yet.")
-    if "cleanup_notice" in st.session_state:
-        st.info(st.session_state.pop("cleanup_notice"))
+            st.info("No execution database yet.")
+        if "cleanup_notice" in st.session_state:
+            st.info(st.session_state.pop("cleanup_notice"))
 
 if __name__ == '__main__':
     st.set_page_config(page_title='BTC Backtesting Lab',layout='wide')
