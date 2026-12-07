@@ -79,18 +79,25 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
 
         first_index=int(d.timestamp.searchsorted(max(start,state['cursor']+step)))
         for i,bar in enumerate(d.iloc[first_index:].itertuples(index=False),start=first_index):
+            if resolved>=limit: break
             t=int(bar.timestamp)
             if t<=state["cursor"] or t<start: continue
             if t>=end: break
+            closed_trade=False
             row=state["active"]
             if row:
                 advance(row,bar,step)
                 if row["status"]!="PENDING":
                     state["trades"].append(row)
+                    closed_trade=True
                     resolved+=row["status"] in ("SL","TP2")
                     state["active"]=None
             state["cursor"]=t
-            if resolved>=limit: break
+            if resolved>=limit:
+                checkpoint()
+                if progress: progress(resolved,limit)
+                if scan_progress: scan_progress(t,resolved,limit)
+                break
             if state["active"] is None and i>=99:
                 window=d.iloc[max(0,i-499):i+1].reset_index(drop=True)
                 closed=closed_context(context,t+step)
@@ -131,7 +138,7 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
                             candidate[f"tp{k}_price"]=target["price"]
                     state["active"]=candidate
                     break
-            if (i-first_index+1)%100==0:
+            if closed_trade or (i-first_index+1)%100==0:
                 checkpoint()
                 if progress: progress(resolved,limit)
                 if scan_progress: scan_progress(t, resolved, limit)
