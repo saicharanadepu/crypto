@@ -261,3 +261,17 @@ def test_gap_reconciliation_resolves_stop_from_verified_minute(monkeypatch):
     assert trade["status"]=="SL"
     assert trade["exit_reason"]=="SL"
     assert trade["resolved_at"]==120
+
+
+@pytest.mark.parametrize("side,stop,target,price,expected",[
+    ("Long",99,102,99,"STOP_CROSSED"),("Long",99,102,102,"TARGET_CROSSED"),
+    ("Short",101,98,101,"STOP_CROSSED"),("Short",101,98,98,"TARGET_CROSSED"),
+    ("Long",99,102,100,"LIVE"),("Short",101,98,None,"QUOTE_UNAVAILABLE"),
+    ("Long",99,102,float("nan"),"QUOTE_UNAVAILABLE"),
+])
+def test_live_quote_does_not_mutate_ledger(side,stop,target,price,expected):
+    from btc_reversal import paper_quote_state
+    trade=dict(entry=100,stop=stop,tp2_price=target,status="PENDING",filled=True)
+    before=trade.copy()
+    assert paper_quote_state(trade,price,side)==expected
+    assert trade==before
