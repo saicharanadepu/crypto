@@ -35,15 +35,40 @@ def upcoming(rows,now,days):
     for row in rows:
         try:
             stamp=datetime.fromisoformat(row["date"].replace("Z","+00:00"))
-            if stamp.tzinfo is None or not now<=stamp<=now+timedelta(days=days): continue
+            if stamp.tzinfo is None: continue
+            if row.get("precision","").startswith("Date only"):
+                if not now.astimezone(ZoneInfo("America/New_York")).date()<=stamp.astimezone(ZoneInfo("America/New_York")).date()<=(now+timedelta(days=days)).astimezone(ZoneInfo("America/New_York")).date(): continue
+            elif not now<=stamp<=now+timedelta(days=days): continue
             if not row["source"].startswith("https://"): continue
             key=(stamp,row["asset"].upper(),row["title"].casefold())
             unique.setdefault(key,row)
         except (ValueError,KeyError,TypeError): continue
     return [unique[k] for k in sorted(unique)]
 
+def parse_fed(raw):
+    from html import unescape
+    from datetime import timedelta
+    plain=unescape(re.sub(r"<[^>]+>"," ",raw))
+    plain=re.sub(r"\s+"," ",plain)
+    out=[]
+    parts=re.split(r"(\d{4}) FOMC Meetings",plain)
+    months="January February March April May June July August September October November December".split()
+    for year,body in zip(parts[1::2],parts[2::2]):
+        for m in re.finditer(r"\b("+"|".join(months)+r")(?:/("+ "|".join(months)+r"))?\s+(\d{1,2})\s*[-–]\s*(\d{1,2})\b",body):
+            try:
+                date=datetime(int(year),months.index(m[2] or m[1])+1,int(m[4]),tzinfo=ZoneInfo("America/New_York"))
+            except ValueError: continue
+            out.append(dict(date=date.astimezone(timezone.utc).isoformat(),asset="Market-wide",title="FOMC decision day",category="Macro",source=FED,precision="Date only; schedule subject to confirmation"))
+    return out
+
 def load():
     rows=[];health=[]
+    try:
+        r=requests.get(FED,timeout=10);r.raise_for_status()
+        items=parse_fed(r.text)
+        if not items: raise ValueError("Empty FOMC calendar")
+        rows.extend(items);health.append("Federal Reserve: retrieved")
+    except Exception as e: health.append("Federal Reserve unavailable: "+type(e).__name__)
     try:
         r=requests.get(BLS,timeout=10,headers={"User-Agent":"Mozilla/5.0"});r.raise_for_status()
         items=parse_bls(r.text)
@@ -71,10 +96,12 @@ def render():
     if result:
         d=pd.DataFrame(result)
         d["Dallas time"]=pd.to_datetime(d.date,utc=True).dt.tz_convert("America/Chicago").dt.strftime("%b %d %Y %H:%M %Z")
+        date_only=d.precision.str.startswith("Date only")
+        d.loc[date_only,"Dallas time"]=pd.to_datetime(d.loc[date_only,"date"],utc=True).dt.tz_convert("America/New_York").dt.strftime("%b %d %Y")+" · time TBD"
         st.dataframe(d[["Dallas time","asset","title","category","precision","source"]],hide_index=True,column_config={"source":st.column_config.LinkColumn("Official source")})
     else: st.warning("No verified upcoming events retrieved for this window. Coverage is incomplete.")
     with st.expander("Event source health"):
         for item in health: st.write(item)
-        st.caption("FOMC, exchange listings, project catalysts and ETF deadlines are not yet automated.")
+        st.caption("Exchange listings, project catalysts and ETF deadlines are not yet automated.")
         st.markdown("[Official FOMC calendar]("+FED+")")
     st.caption("Scheduled events are not trade signals. Technical confirmation is not evaluated here.")
