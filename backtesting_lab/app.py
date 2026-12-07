@@ -220,82 +220,67 @@ def render():
         def show_live():
             live_table.dataframe(trading_colors(pd.DataFrame(live_rows)),hide_index=True,use_container_width=True,height=min(420, 38+35*max(1,len(live_rows))))
         show_live()
+        import threading
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+        @st.cache_resource
+        def background_backtest_job():
+            return {"lock":threading.Lock(),"thread":None,"states":{},"error":"","scope":None}
+        job=background_backtest_job()
         worker_count=st.selectbox("Parallel strategy workers",[1,2,3,4],index=1,key="bt_workers")
-        if st.button("Run next 50 orders",type="primary",disabled=not plans or not ready):
+        execution_order=sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))
+        job_scope=tuple(scope_key(sid,frames) for sid,frames in execution_order)
+        def background_run():
             try:
-                for item in live_rows:
-                    if item["Execution"] not in ("Target reached","History exhausted"):
-                        item["Execution"]="Queued"
-                show_live()
-                # Execution never initiates network downloads.
-                for asset,begin in required:
-                    n,total=cached_coverage(asset,begin)
-                    if n!=total: raise ValueError(f"{asset}: missing history; approve repair first.")
                 data=load("BTC",warm,end)
                 context=build_context(data)
-                peer=load('ETH',peer_warm,end) if any(s.startswith('DOW09') for s in models) else None
-                p=TradingProgress(0.0)
+                peer=load("ETH",peer_warm,end) if any(s.startswith("DOW09") for s in models) else None
                 from collections import OrderedDict
                 class BoundedSignals(OrderedDict):
                     def __setitem__(self,key,value):
                         super().__setitem__(key,value)
                         if len(self)>100000: self.popitem(last=False)
-                signal_cache=BoundedSignals()
-                failures=[]
-                detail=st.empty()
-                # Group related configurations to reuse signals before cache eviction.
-                execution_order=sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))
-                from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
-                from queue import SimpleQueue, Empty
-                events=SimpleQueue()
                 def execute(i,sid,frames):
-                    events.put((i,"started",None))
+                    with job["lock"]: job["states"][i]=("Running","")
                     model,variant,liquidity=unpack(sid)
-                    return run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith("DOW09") else None,progress=lambda n,target:events.put((i,"checkpoint",n)),signal_cache=BoundedSignals(),timeframe=timeframe,confirmation_frames=frames,scan_progress=lambda cursor,n,target:events.put((i,"scan",cursor)))
-                completed_count=0
-                fractions={}
+                    return run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith("DOW09") else None,signal_cache=BoundedSignals(),timeframe=timeframe,confirmation_frames=frames)
                 with ThreadPoolExecutor(max_workers=int(worker_count)) as pool:
-                    pending={pool.submit(execute,i,sid,frames):i for i,(sid,frames) in enumerate(execution_order)}
-                    while pending:
-                        done,_=wait(pending,timeout=0.5,return_when=FIRST_COMPLETED)
-                        dirty=set()
-                        while True:
-                            try: i,kind,value=events.get_nowait()
-                            except Empty: break
-                            if kind=="started":
-                                live_rows[i]["Execution"]="Running"
-                            elif kind=="checkpoint":
-                                dirty.add(i)
-                            else:
-                                fractions[i]=min(1.0,max(0.0,(value+step-start)/(end-start)))
-                        for i in dirty:
-                            hydrate_live(i)
-                            live_rows[i]["Execution"]="Running"
-                        for future in done:
-                            i=pending.pop(future)
-                            sid,frames=execution_order[i]
-                            try:
-                                result=future.result()
-                                hydrate_live(i)
-                                live_rows[i].update({"Execution":"Target reached" if result.get("target_reached") else "History exhausted" if result["exhausted"] else "Batch complete","Batch resolved":result["resolved"]})
-                            except Exception as exc:
-                                live_rows[i].update({"Execution":"Error","Error":str(exc)})
-                                failures.append({"Strategy":sid,"HTF":",".join(frames) or "None","Error":str(exc)})
-                            fractions.pop(i,None)
-                            completed_count+=1
-                        show_live()
-                        running=sum(item["Execution"]=="Running" for item in live_rows)
-                        p.progress(min(1.0,(completed_count+sum(fractions.values()))/len(plans)),text=f"Configurations processed: {completed_count}/{len(plans)} | Running: {running}")
-                        detail.caption(f"Parallel workers: {worker_count} | Completed: {completed_count} | Remaining: {len(pending)}")
-                detail.empty()
-                if failures:
-                    st.warning(f"{len(failures)} configurations failed; other configurations continued.")
-                    st.dataframe(pd.DataFrame(failures),hide_index=True)
-                    st.download_button("Download execution errors",pd.DataFrame(failures).to_csv(index=False),file_name="execution_errors.csv")
-                else:
-                    st.success("All selected configurations processed.")
-            except Exception as e:
-                st.error(str(e))
+                    futures={pool.submit(execute,i,sid,frames):i for i,(sid,frames) in enumerate(execution_order)}
+                    for future in as_completed(futures):
+                        i=futures[future]
+                        try:
+                            result=future.result()
+                            status="Target reached" if result.get("target_reached") else "History exhausted" if result["exhausted"] else "Batch complete"
+                            outcome=(status,"")
+                        except Exception as exc: outcome=("Error",str(exc))
+                        with job["lock"]: job["states"][i]=outcome
+            except Exception as exc:
+                with job["lock"]: job["error"]=str(exc)
+        @st.fragment(run_every=3)
+        def execution_controls():
+            with job["lock"]:
+                running=job["thread"] is not None and job["thread"].is_alive()
+            if st.button("Run next 50 orders",type="primary",disabled=not plans or not ready or running):
+                with job["lock"]:
+                    if job["thread"] is None or not job["thread"].is_alive():
+                        job.update(scope=job_scope,states={i:("Queued","") for i in range(len(plans))},error="")
+                        job["thread"]=threading.Thread(target=background_run,daemon=True,name="backtesting-job")
+                        job["thread"].start()
+            with job["lock"]:
+                running=job["thread"] is not None and job["thread"].is_alive()
+                states=dict(job["states"]) if job["scope"]==job_scope else {}
+                error=job["error"] if job["scope"]==job_scope else ""
+            hydrate_live()
+            for i,(status,err) in states.items():
+                if status in ("Queued","Running") and not running: continue
+                live_rows[i].update({"Execution":status,"Error":err})
+            st.dataframe(trading_colors(pd.DataFrame(live_rows)),hide_index=True,use_container_width=True,height=min(420,38+35*max(1,len(live_rows))))
+            if running: st.info("Background backtest running. Refreshing or navigating away does not cancel the job while this server process stays alive.")
+            if error: st.error(error)
+            if states:
+                finished=sum(status not in ("Queued","Running") for status,_ in states.values())
+                st.progress(finished/max(1,len(states)),text=f"Configurations completed: {finished}/{len(states)}")
+        live_table.empty()
+        execution_controls()
     with performance_tab:
         def metrics(rows):
             wins=sum(r["status"]=="TP2" for r in rows)
