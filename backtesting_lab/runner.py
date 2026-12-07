@@ -28,8 +28,12 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
             raise ValueError("Incomplete ETH confirmation history")
     db=Path(db); db.parent.mkdir(parents=True,exist_ok=True)
     context=build_context(d) if prepared_context is None else prepared_context
+    if variant or liquidity:
+        initial_context=closed_context(context,start)
+        if any(len(frame)<20 for frame in initial_context.values()):
+            raise ValueError("Insufficient higher-timeframe warmup: require 20 complete candles per timeframe")
     sid=strategy_id(model)+(":"+variant if variant else "")+(":LIQ" if liquidity else "")
-    key=f"BTC:1M:{sid}:{start}:{end}:peer-v3"
+    key=f"BTC:1M:{sid}:{start}:{end}:warm-v4"
     with sqlite3.connect(db,timeout=30) as conn:
         conn.execute("CREATE TABLE IF NOT EXISTS state (scope TEXT PRIMARY KEY, payload TEXT NOT NULL)")
         conn.execute("BEGIN IMMEDIATE")
