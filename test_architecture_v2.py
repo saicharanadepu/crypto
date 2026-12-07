@@ -181,3 +181,21 @@ def test_legacy_scan_guard_rejects_duplicate_ids_and_active_strategy_conflicts()
     validate_active_ledger([base,closed],"BTC","15M","Forward paper")
     other_tf=dict(base,setup_id="d",timeframe="1H")
     validate_active_ledger([base,other_tf],"BTC","15M","Forward paper")
+
+
+def test_legacy_production_performance_uses_filled_only_and_three_outcomes():
+    from dashboard_state_v2 import performance
+    rows=[
+        dict(setup_id="1",mode="Forward paper",filled=True,status="TP2"),
+        dict(setup_id="2",mode="Forward paper",filled=True,status="SL"),
+        dict(setup_id="3",mode="Forward paper",filled=True,status="PENDING"),
+        dict(setup_id="4",mode="Forward paper",filled=False,status="PENDING"),
+        dict(setup_id="5",mode="Forward paper",filled=True,status="GAP"),
+        dict(setup_id="6",mode="Forward paper",filled=True,status="EXPIRED"),
+        dict(setup_id="7",mode="Historical replay",filled=True,status="TP2"),
+    ]
+    assert performance(rows)=={
+        "PASS":1,"FAIL":1,"OPEN":1,"win_rate":50.0,
+        "exceptions":{"UNFILLED_ENTRY":1,"GAP":1,"EXPIRED":1}}
+    with pytest.raises(ValueError,match="Duplicate setup_id"):
+        performance(rows+[rows[0]])
