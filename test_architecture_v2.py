@@ -322,3 +322,15 @@ def test_production_scan_coverage_guard(tf):
         validate_scan_coverage(frame,step,-2*step)
     with pytest.raises(ValueError,match="Developing"):
         validate_scan_coverage(frame,step,stamps[99],now=102*step-1)
+
+
+@pytest.mark.parametrize("tf",list(FRAMES))
+@pytest.mark.parametrize("side",["Long","Short"])
+def test_shared_dashboard_counts(tf,side):
+    from dashboard_state_v2 import outcome_label,performance
+    from btc_reversal import paper_history_counts
+    rows=[dict(row(tf,side),setup_id=str(i),status=status,filled=filled,tp2=False,sl=False)
+          for i,(status,filled) in enumerate([("TP2",True),("SL",True),("PENDING",True),("EXPIRED",True),("PENDING",False)])]
+    assert [outcome_label(x) for x in rows]==["PASS","FAIL","OPEN","EXPIRED",None]
+    assert paper_history_counts(rows,"SMC01",side,tf)==(4,1,1,1,1)
+    assert performance(rows)["win_rate"]==50
