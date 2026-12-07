@@ -1,0 +1,36 @@
+name: Independent Pattern Intelligence
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '9 * * * *'
+  push:
+    paths:
+      - 'pattern_worker.py'
+      - 'historical_pattern.py'
+      - '.github/workflows/pattern-intelligence.yml'
+permissions:
+  contents: write
+concurrency:
+  group: pattern-intelligence
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt numpy
+      - run: python -m py_compile historical_pattern.py pattern_worker.py pattern_workspace.py
+      - run: python pattern_worker.py
+      - run: |
+          git config user.name pattern-research
+          git config user.email pattern-research@users.noreply.github.com
+          git add data/pattern_research
+          if ! git diff --cached --quiet; then
+            git commit -m 'Publish independent pattern research'
+            git pull --rebase
+            git push
+          fi
