@@ -73,6 +73,16 @@ def render():
             st.error(str(e))
     if st.button("Run next 50 orders",type="primary",disabled=not plans):
         try:
+            # Repair only missing history before executing; never synthesize gaps.
+            for asset,begin in [("BTC",warm)]+([("ETH",peer_warm)] if any(s.startswith("DOW09") for s in models) else []):
+                status=st.empty()
+                status.caption(f"Checking / repairing {asset} historical candles")
+                download_progress=st.progress(0.0)
+                coverage=download(asset,begin,end,progress=lambda x:download_progress.progress(float(x)))
+                status.caption(f"{asset}: {coverage['available']:,}/{coverage['expected']:,} candles available")
+                if not coverage["complete"]:
+                    raise ValueError(f"{asset}: {coverage['missing']:,} historical candles still missing. Retry repair or select a shorter supported date range.")
+                download_progress.empty()
             data=load("BTC",warm,end)
             context=build_context(data)
             peer=load('ETH',peer_warm,end) if any(s.startswith('DOW09') for s in models) else None
