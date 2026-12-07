@@ -28,7 +28,9 @@ def historical_range(symbol,step,start,end):
         except (requests.RequestException,ValueError,TypeError,KeyError,IndexError): continue
     raise ValueError("Historical candles unavailable for the exact symbol and date range")
 
-def compare(reference,current):
+def compare(reference,current,similarity=80):
+    current=current[current.timestamp>reference.timestamp.iloc[-1]].reset_index(drop=True)
+    if len(current)<20: raise ValueError('Insufficient non-overlapping current candles')
     p=swing_points(reference); q=swing_points(current.iloc[:-1])
     if len(p)<4: raise ValueError("Reference needs at least four confirmed swing pivots")
     if len(q)<len(p): raise ValueError("Current chart has insufficient comparable swing history")
@@ -40,5 +42,5 @@ def compare(reference,current):
     score=max(0.,100*(1-distance/2))
     side=-q[-1][1]; level=q[-2][2]; entry=float(current.close.iloc[-1]); stop=q[-1][2]
     risk=side*(entry-stop)
-    confirmed=score>=80 and p[-1][1]==q[-1][1] and side*(entry-level)>0 and side*(float(current.close.iloc[-2])-level)<=0 and risk>0 and entry+side*2*risk>0
+    confirmed=score>=similarity and p[-1][1]==q[-1][1] and side*(entry-level)>0 and side*(float(current.close.iloc[-2])-level)<=0 and risk>0 and entry+side*2*risk>0
     return dict(score=score,confirmed=confirmed,direction="Long" if side==1 else "Short",entry=entry if confirmed else None,stop=stop if confirmed else None,target=entry+side*2*risk if confirmed else None,reference=p,current=q)
