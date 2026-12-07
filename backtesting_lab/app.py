@@ -52,6 +52,12 @@ def render():
             context=build_context(data)
             peer=load('ETH',peer_warm,end) if any(s.startswith('DOW09') for s in models) else None
             p=st.progress(0.0)
+            from collections import OrderedDict
+            class BoundedSignals(OrderedDict):
+                def __setitem__(self,key,value):
+                    super().__setitem__(key,value)
+                    if len(self)>100000: self.popitem(last=False)
+            signal_cache=BoundedSignals()
             failures=[]
             detail=st.empty()
             for i,sid in enumerate(models):
@@ -61,7 +67,7 @@ def render():
                         def report_progress(resolved,target):
                             detail.caption(f"{sid} | {resolved}/{target} resolved trades in current batch | Historical scan active")
                         detail.caption(f"{sid} | Starting or resuming historical scan")
-                        result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith('DOW09') else None,progress=report_progress)
+                        result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith('DOW09') else None,progress=report_progress,signal_cache=signal_cache)
                         st.write(f"{result['strategy']}: {result['resolved']} resolved; target reached: {result.get('target_reached',False)}; history exhausted: {result['exhausted']}")
                 except Exception as exc:
                     failures.append({"Strategy":sid,"Error":str(exc)})
