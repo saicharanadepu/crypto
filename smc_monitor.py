@@ -180,7 +180,9 @@ def reconcile_filled(rows, asset, minute_data):
         expected=start
         for bar in bars.itertuples():
             t=int(bar.timestamp)
-            if t!=expected: break
+            if t!=expected:
+                row["coverage_gap"]=True
+                break
             sign=1 if row["side"]=="Long" else -1
             e,s,r=row["entry"],row["stop"],row["risk"]
             adverse=bar.low if sign==1 else bar.high
@@ -188,7 +190,7 @@ def reconcile_filled(rows, asset, minute_data):
             stop=sign*(adverse-s)<=0
             target=sign*(favorable-row["tp2_price"])>=0
             row["minute_checked_until"]=t+60
-            if t+60>=int(row["filled_at"])+step: row.pop("coverage_gap",None)
+            row.pop("coverage_gap",None)
             if stop or target:
                 x=(min(s,bar.open) if sign==1 else max(s,bar.open)) if stop else row["tp2_price"]
                 x*=1-sign*.0005
@@ -196,7 +198,15 @@ def reconcile_filled(rows, asset, minute_data):
                 row.update(status=status,exit_reason=status,exit_price=x,sl=bool(stop),tp2=bool(target and not stop),resolved_at=t+60,net_r=(sign*(x-e)-.001*(e+x))/r,same_bar_conflict=bool(stop and target),execution_source="Bitstamp closed 1m reconciliation")
                 row["sl_at" if stop else "tp2_at"]=t+60
                 break
+            if t+60>=int(row["signal_close"])+80*step:
+                x=float(bar.close)*(1-sign*.0005)
+                row.update(status="EXPIRED",exit_reason="TIME_EXPIRY",exit_price=x,resolved_at=t+60,net_r=(sign*(x-e)-.001*(e+x))/r,execution_source="Bitstamp closed 1m reconciliation")
+                break
             expected=t+60
+        if row.get("status")=="PENDING" and expected>start:
+            # Advance the higher-timeframe cursor only through fully verified bars.
+            complete=int(row["filled_at"])+((expected-int(row["filled_at"]))//step-1)*step
+            row["last_bar"]=max(int(row.get("last_bar",complete)),complete)
 
 def main():
     p=argparse.ArgumentParser(); p.add_argument("--asset",choices=ASSETS); p.add_argument("--tf",choices=FRAMES); p.add_argument("--csv"); args=p.parse_args()
