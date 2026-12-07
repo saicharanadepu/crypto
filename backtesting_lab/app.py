@@ -117,7 +117,13 @@ def render():
                     z.writestr(name+".csv",pd.DataFrame(rows).to_csv(index=False))
             st.download_button("Export execution data (ZIP)",archive.getvalue(),file_name="btc_backtest_execution.zip",mime="application/zip")
             st.warning("Deleting results also deletes their checkpoints and open simulated trades. Future runs restart from the selected start date. Export first if you need the records.")
-            confirmed=st.checkbox("I confirm permanent deletion of the displayed execution data")
+            import hashlib
+            fingerprint=hashlib.sha256(json.dumps([scope_choice,sorted(snapshot.items())],separators=(",",":")).encode()).hexdigest()
+            previous=st.session_state.get("cleanup_fingerprint")
+            if previous!=fingerprint:
+                st.session_state["cleanup_confirm"]=False
+                st.session_state["cleanup_fingerprint"]=fingerprint
+            confirmed=st.checkbox("I confirm permanent deletion of the displayed execution data",key="cleanup_confirm")
             if st.button("Delete execution data",disabled=not confirmed):
                 try:
                     with sqlite3.connect(DEFAULT_RESULTS,timeout=30) as conn:
@@ -133,6 +139,7 @@ def render():
                         st.session_state["cleanup_notice"]="Execution data deleted and database compacted."
                     except sqlite3.Error as e:
                         st.session_state["cleanup_notice"]="Execution data deleted; compaction failed: "+str(e)
+                    st.session_state.pop("cleanup_fingerprint",None)
                     st.rerun()
                 except Exception as e:
                     st.error(str(e))
