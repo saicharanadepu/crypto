@@ -200,8 +200,8 @@ def reconcile_filled(rows, asset, minute_data, *, closed_before=None):
     if starts:
         try: minute_data=recover_minutes(asset,min(starts),minute_data)
         except Exception as e: print(f"{asset} minute recovery failed: {e}",flush=True)
-    if closed_before is not None:
-        minute_data=minute_data[minute_data.timestamp+60<=closed_before]
+    cutoff=int(time.time()) if closed_before is None else min(int(time.time()),int(closed_before))
+    minute_data=minute_data[minute_data.timestamp+60<=cutoff].sort_values("timestamp")
     for row in rows:
         if row.get("mode")!="Forward paper" or row.get("status")!="PENDING" or not row.get("filled"):
             continue
@@ -234,6 +234,8 @@ def reconcile_filled(rows, asset, minute_data, *, closed_before=None):
                 row.update(status="EXPIRED",exit_reason="TIME_EXPIRY",exit_price=x,resolved_at=t+60,net_r=(sign*(x-e)-.001*(e+x))/r,execution_source="Bitstamp closed 1m reconciliation")
                 break
             expected=t+60
+        if row.get("status")=="PENDING" and expected+60<=cutoff:
+            row["coverage_gap"]=True
         if row.get("status")=="PENDING" and expected>start:
             # Advance the higher-timeframe cursor only through fully verified bars.
             complete=int(row["filled_at"])+((expected-int(row["filled_at"]))//step-1)*step
