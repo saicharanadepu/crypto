@@ -65,9 +65,13 @@ for col, (destination, glyph, label) in zip(st.columns(6), [('Overview','▦','M
 asset_pages={"BTC Intelligence":"BTC","ETH Intelligence":"ETH","SOL Intelligence":"SOL","ZEC Intelligence":"ZEC","XAU Intelligence":"XAU"}
 active_page=st.session_state.get("main_navigation")
 if active_page == 'Altcoin Rotation':
-    view = st.segmented_control('Altcoin workspace', ['Rotation','Altcoin Asset Intelligence','Altcoin Performance','Pattern Intelligence'], default='Rotation', key='altcoin_workspace')
+    view = st.segmented_control('Altcoin workspace', ['Rotation','Altcoin Asset Intelligence','Altcoin Performance','Strategy Configuration','Pattern Intelligence'], default='Rotation', key='altcoin_workspace')
     if view == 'Pattern Intelligence':
         from pattern_workspace import render
+        render()
+        st.stop()
+    if view == 'Strategy Configuration':
+        from strategy_configuration import render
         render()
         st.stop()
     if view == 'Altcoin Performance':
@@ -103,7 +107,7 @@ if st.session_state.get('main_navigation','Overview')=='BTC Intelligence':
     with st.container(key="btc_compact_toolbar"):
         title_col, refresh_col, alerts_col, settings_col=st.columns([5,1.5,2,1.5],vertical_alignment="center")
         with title_col:
-            st.segmented_control("Bitcoin workspace",["Overview","Market & sentiment","Cycle outlook","Strategy lab","Performance"],default="Overview",key="btc_workspace_view",label_visibility="collapsed")
+            st.segmented_control("Bitcoin workspace",["Overview","Market & sentiment","Cycle outlook","Strategy lab","Performance","Strategy Configuration"],default="Overview",key="btc_workspace_view",label_visibility="collapsed")
         if refresh_col.button("↻ Refresh BTC",key="btc_top_refresh"):
             st.session_state["btc_toolbar_refresh"]=True
         with alerts_col:
@@ -233,6 +237,10 @@ sections={
     'Research Desk':['Technical glossary','Research queries','Data health','Decision calendar','Market News','Coin News & Alerts','Technical alerts']
 }
 section=st.session_state.get('main_navigation','Overview')
+if section=="BTC Intelligence" and st.session_state.get("btc_workspace_view")=="Strategy Configuration":
+    from strategy_configuration import render
+    render()
+    st.stop()
 options=sections[section]
 if section=='Altcoin Rotation':
     page=st.radio('Altcoin Rotation',options,horizontal=True,key='altcoin_frame_nav',label_visibility='collapsed')
