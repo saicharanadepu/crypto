@@ -12,37 +12,46 @@ from smc_monitor import FRAMES
 
 DEFAULT_RESULTS = Path.home() / "CryptoBacktesting" / "btc_results.sqlite3"
 
-def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=False, db=DEFAULT_RESULTS, progress=None, prepared_context=None, peer=None, signal_cache=None):
+def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=False, db=DEFAULT_RESULTS, progress=None, prepared_context=None, peer=None, signal_cache=None, timeframe='1M'):
     """Run one base model, preserving state between nonoverlapping batches."""
     if (liquidity and variant is None) or variant not in (None,*VARIANTS) or model not in MODELS or not 1<=limit<=500 or start>=end:
         raise ValueError("Invalid batch settings")
+    if timeframe not in FRAMES: raise ValueError("Unsupported timeframe")
+    step=FRAMES[timeframe]
+    offset=345600 if timeframe=="1W" else 0
+    start=((start-offset+step-1)//step)*step+offset
+    end=((end-offset)//step)*step+offset
+    if start>=end: raise ValueError("No complete execution candles in date range")
     d=data.sort_values("timestamp").reset_index(drop=True)
     if d.empty or not (d.timestamp.diff().dropna()==60).all():
         raise ValueError("Incomplete minute coverage")
-    if int(d.timestamp.iloc[0])>start-99*60 or int(d.timestamp.iloc[-1])<end-60:
+    if int(d.timestamp.iloc[0])>start-99*step or int(d.timestamp.iloc[-1])<end-60:
         raise ValueError("Missing warmup or requested history")
     if strategy_id(model)=="DOW09":
         if peer is None: raise ValueError("DOW09 requires ETH minute confirmation history")
         peer=peer.sort_values("timestamp").reset_index(drop=True)
-        if peer.empty or not (peer.timestamp.diff().dropna()==60).all() or int(peer.timestamp.iloc[0])>start-499*60 or int(peer.timestamp.iloc[-1])<end-60:
+        if peer.empty or not (peer.timestamp.diff().dropna()==60).all() or int(peer.timestamp.iloc[0])>start-499*step or int(peer.timestamp.iloc[-1])<end-60:
             raise ValueError("Incomplete ETH confirmation history")
     db=Path(db); db.parent.mkdir(parents=True,exist_ok=True)
     context=build_context(d) if prepared_context is None else prepared_context
+    if step>60:
+        d=context[timeframe].reset_index(drop=True)
+        if peer is not None: peer=build_context(peer)[timeframe]
     if variant or liquidity:
         initial_context=closed_context(context,start)
         if any(len(frame)<20 for frame in initial_context.values()):
             raise ValueError("Insufficient higher-timeframe warmup: require 20 complete candles per timeframe")
     sid=strategy_id(model)+(":"+variant if variant else "")+(":LIQ" if liquidity else "")
-    key=f"BTC:1M:{sid}:{start}:{end}:warm-v4"
+    key=f"BTC:{timeframe}:{sid}:{start}:{end}:warm-v4"
     with sqlite3.connect(db,timeout=30) as conn:
         conn.execute("CREATE TABLE IF NOT EXISTS state (scope TEXT PRIMARY KEY, payload TEXT NOT NULL)")
         conn.execute("BEGIN IMMEDIATE")
         saved=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
-        state=json.loads(saved[0]) if saved else dict(cursor=start-60,active=None,trades=[],batches=[])
+        state=json.loads(saved[0]) if saved else dict(cursor=start-step,active=None,trades=[],batches=[])
         completed=sum(row["status"] in ("SL","TP2") for row in state["trades"])
         remaining=max(0,500-completed)
-        if remaining==0 or state["cursor"]>=end-60:
-            return dict(strategy=sid,batch=[],cumulative=state["trades"],active=state["active"],resolved=0,exhausted=state["cursor"]>=end-60,target_reached=remaining==0)
+        if not state.get("pending_batch") and (remaining==0 or state["cursor"]>=end-step):
+            return dict(strategy=sid,batch=[],cumulative=state["trades"],active=state["active"],resolved=0,exhausted=state["cursor"]>=end-step,target_reached=remaining==0)
         limit=min(limit,remaining)
         pending=state.get("pending_batch")
         if pending:
@@ -62,14 +71,14 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
             if current is None or current[0]!=payload:
                 raise RuntimeError("Checkpoint changed concurrently; retry execution.")
 
-        first_index=int(d.timestamp.searchsorted(max(start,state['cursor']+60)))
+        first_index=int(d.timestamp.searchsorted(max(start,state['cursor']+step)))
         for i,bar in enumerate(d.iloc[first_index:].itertuples(index=False),start=first_index):
             t=int(bar.timestamp)
             if t<=state["cursor"] or t<start: continue
             if t>=end: break
             row=state["active"]
             if row:
-                advance(row,bar,60)
+                advance(row,bar,step)
                 if row["status"]!="PENDING":
                     state["trades"].append(row)
                     resolved+=row["status"] in ("SL","TP2")
@@ -78,12 +87,13 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
             if resolved>=limit: break
             if state["active"] is None and i>=99:
                 window=d.iloc[max(0,i-499):i+1].reset_index(drop=True)
-                closed=closed_context(context,t+60)
-                htf=closed.get('5M')
+                closed=closed_context(context,t+step)
+                higher=[k for k in FRAMES if FRAMES[k]>step]
+                htf=closed.get(higher[0]) if higher else None
                 peer_closed=None if peer is None else peer.iloc[:peer.timestamp.searchsorted(t,side='right')].tail(500)
                 biases=None
                 for side in (1,-1):
-                    cache_key=(model,t,side)
+                    cache_key=(timeframe,model,t,side)
                     if signal_cache is not None and cache_key in signal_cache:
                         out=signal_cache[cache_key]
                     else:
@@ -95,8 +105,8 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
                     if pd.isna(stamp) or int(stamp.timestamp())!=t: continue
                     if variant:
                         if biases is None: biases={k:structure_bias(v) for k,v in closed.items()}
-                        if variant not in confirmations(window,side,alignment("1M",out["Direction"],biases)=="HTF aligned"): continue
-                    candidate=dict(pair="BTCUSD",timeframe="1M",strategy=sid,version="2.2",mode="Local backtest",side=out["Direction"],signal_close=t+60,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
+                        if variant not in confirmations(window,side,alignment(timeframe,out["Direction"],biases)=="HTF aligned"): continue
+                    candidate=dict(pair="BTCUSD",timeframe=timeframe,strategy=sid,version="2.2",mode="Local backtest",side=out["Direction"],signal_close=t+step,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
                     if liquidity:
                         def close_frame(frame,step):
                             return None if frame is None else frame.assign(close_time=frame.timestamp+step)
@@ -105,7 +115,7 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
                             val=out.get(name)
                             if isinstance(val,(list,tuple)) and len(val)==2:
                                 zones.append(tuple(sorted(map(float,val))))
-                        plan=plan_exits(close_frame(window,60),candidate["reference_entry"],side,candidate["stop"],signal_close=t+60,daily=close_frame(closed.get("1D"),FRAMES["1D"]),weekly=close_frame(closed.get("1W"),FRAMES["1W"]),zones=zones)
+                        plan=plan_exits(close_frame(window,step),candidate["reference_entry"],side,candidate["stop"],signal_close=t+step,daily=close_frame(closed.get("1D"),FRAMES["1D"]),weekly=close_frame(closed.get("1W"),FRAMES["1W"]),zones=zones)
                         if not plan["accepted"]: continue
                         candidate.update(version="liquidity-v1",reference_entry=plan["entry"],stop=plan["stop"],atr=plan["atr"],target_pools=plan["targets"])
                         for k,target in enumerate(plan["targets"],1):
@@ -119,4 +129,4 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
         state.pop("pending_batch",None)
         state["batches"].append(dict(resolved=resolved,first=initial,last=len(state["trades"]),cursor=state["cursor"]))
         conn.execute("INSERT OR REPLACE INTO state VALUES (?,?)",(key,json.dumps(state,allow_nan=False)))
-    return dict(strategy=sid,batch=batch,cumulative=state["trades"],active=state["active"],resolved=resolved,exhausted=state["cursor"]>=end-60,target_reached=completed+resolved>=500)
+    return dict(strategy=sid,batch=batch,cumulative=state["trades"],active=state["active"],resolved=resolved,exhausted=state["cursor"]>=end-step,target_reached=completed+resolved>=500)
