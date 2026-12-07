@@ -1,0 +1,44 @@
+import time
+import numpy as np
+import pandas as pd
+import requests
+from historical_pattern import swing_points
+from altcoin_market_data import HOSTS, INTERVALS
+
+def historical_range(symbol,step,start,end):
+    a=int(pd.Timestamp(start,tz="UTC").timestamp()); b=int((pd.Timestamp(end,tz="UTC")+pd.Timedelta(days=1)).timestamp())
+    if b>time.time() or b<=a: raise ValueError("Choose a completed historical date range")
+    if (b-a)//step>20000: raise ValueError("Range exceeds 20,000 candles; select a higher timeframe")
+    for host in HOSTS:
+        try:
+            rows=[]; cursor=a
+            while cursor<b:
+                r=requests.get(host+"/api/v3/klines",params={"symbol":symbol,"interval":INTERVALS[step],"startTime":cursor*1000,"endTime":b*1000-1,"limit":1000},timeout=10)
+                r.raise_for_status(); batch=r.json()
+                if not batch: break
+                rows.extend(x[:6] for x in batch)
+                nxt=int(batch[-1][0])//1000+step
+                if nxt<=cursor: raise ValueError("Pagination stalled")
+                cursor=nxt
+            d=pd.DataFrame(rows,columns=["timestamp","open","high","low","close","volume"]).astype(float)
+            d.timestamp/=1000
+            d=d[(d.timestamp>=a)&(d.timestamp+step<=b)].drop_duplicates("timestamp").sort_values("timestamp").reset_index(drop=True)
+            if len(d)<20 or not d.timestamp.diff().dropna().eq(step).all() or d.timestamp.iloc[0]>=a+step or d.timestamp.iloc[-1]+2*step<=b: raise ValueError("Incomplete historical coverage")
+            return d,host
+        except (requests.RequestException,ValueError,TypeError,KeyError,IndexError): continue
+    raise ValueError("Historical candles unavailable for the exact symbol and date range")
+
+def compare(reference,current):
+    p=swing_points(reference); q=swing_points(current.iloc[:-1])
+    if len(p)<4: raise ValueError("Reference needs at least four confirmed swing pivots")
+    if len(q)<len(p): raise ValueError("Current chart has insufficient comparable swing history")
+    q=q[-len(p):]
+    def signature(points):
+        prices=np.log([x[2] for x in points]); legs=np.diff(prices); durations=np.diff([x[0] for x in points])
+        return np.r_[legs/max(np.linalg.norm(legs),1e-9),durations/max(sum(durations),1)]
+    distance=float(np.linalg.norm(signature(p)-signature(q)))
+    score=max(0.,100*(1-distance/2))
+    side=-q[-1][1]; level=q[-2][2]; entry=float(current.close.iloc[-1]); stop=q[-1][2]
+    risk=side*(entry-stop)
+    confirmed=score>=80 and p[-1][1]==q[-1][1] and side*(entry-level)>0 and side*(float(current.close.iloc[-2])-level)<=0 and risk>0 and entry+side*2*risk>0
+    return dict(score=score,confirmed=confirmed,direction="Long" if side==1 else "Short",entry=entry if confirmed else None,stop=stop if confirmed else None,target=entry+side*2*risk if confirmed else None,reference=p,current=q)
