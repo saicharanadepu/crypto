@@ -1,7 +1,10 @@
 """Explicitly invoked fresh worker cycle; no scheduling or activation."""
 import time
 from btc_reversal import candles
-from smc_monitor import FRAMES
+from smc_monitor import FRAMES, reconcile_filled
+from copy import deepcopy
+from fresh_worker_adapter_v2 import load_scope, normalize_trade
+from fresh_persistence_v2 import persist_scan
 from fresh_worker_adapter_v2 import ACTIVE_SCOPES
 from fresh_scan_loop_v2 import run_scope
 
@@ -9,10 +12,33 @@ def run_cycle(conn, fetch=candles, clock=time.time):
     now=int(clock())
     cache={}
     failures={}
+    # Exit-only pass before fetching higher timeframe or peer context.
+    for asset in sorted({a for a,_ in ACTIVE_SCOPES}):
+        try:
+            minute=fetch(60,asset)
+            minute=minute[minute.timestamp+60<=now].sort_values("timestamp").drop_duplicates("timestamp")
+            cache[asset,"1M"]=minute
+        except Exception as exc:
+            failures[asset,"1M"]=type(exc).__name__
+            continue
+        for a,tf in ACTIVE_SCOPES:
+            if a!=asset:
+                continue
+            try:
+                checkpoint,rows=load_scope(conn,asset,tf)
+                before={r["setup_id"]:deepcopy(r) for r in rows}
+                reconcile_filled(rows,asset,minute,closed_before=now)
+                changed=[normalize_trade(r,asset,tf) for r in rows if before.get(r["setup_id"])!=r]
+                if changed:
+                    persist_scan(conn,asset,tf,checkpoint[2],checkpoint[1],changed,reconcile_only=True)
+            except Exception as exc:
+                failures[asset,tf]="Exit reconciliation: "+type(exc).__name__
     for asset,tf in ACTIVE_SCOPES:
         try:
             step=FRAMES[tf]
-            data=fetch(step,asset)
+            data=cache.get((asset,tf))
+            if data is None:
+                data=fetch(step,asset)
             data=data[data.timestamp+step<=now].reset_index(drop=True)
             if len(data)<100 or not data.timestamp.diff().dropna().eq(step).all():
                 raise ValueError("Insufficient contiguous closed candles")
