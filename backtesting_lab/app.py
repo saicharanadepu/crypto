@@ -14,7 +14,7 @@ from backtesting_lab.runner import run_batch,DEFAULT_RESULTS,MODELS,strategy_id
 st.set_page_config(page_title="BTC Backtesting Lab",layout="wide")
 st.title("BTC Backtesting Lab")
 st.caption("Local research only | BTC/USD | 1M | Baseline prototype")
-st.warning("Research prototype: peer confirmation and full historical warmup validation pending. Results are not production-equivalent.")
+st.warning("Research prototype: full historical warmup and execution validation pending. Results are not production-equivalent.")
 a,b,c=st.columns(3)
 start_date=a.date_input("Start date (UTC)",dt.date.today()-dt.timedelta(days=30))
 end_date=b.date_input("End date (exclusive, UTC)",dt.date.today())
@@ -39,17 +39,20 @@ if st.button("Download / repair historical data"):
     try:
         coverage=download("BTC",warm,end,progress=lambda x:p.progress(float(x)))
         st.write(coverage)
+        if any(s.startswith('DOW09') for s in models):
+            st.write(download('ETH',warm,end))
     except Exception as e:
         st.error(str(e))
 if st.button("Run next 50 orders",type="primary",disabled=not models):
     try:
         data=load("BTC",warm,end)
         context=build_context(data)
+        peer=load('ETH',warm,end) if any(s.startswith('DOW09') for s in models) else None
         p=st.progress(0.0)
         for i,sid in enumerate(models):
             model,variant,liquidity=unpack(sid)
             with st.spinner(f"Running {sid}"):
-                result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context)
+                result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith('DOW09') else None)
                 st.write(f"{result['strategy']}: {result['resolved']} resolved; history exhausted: {result['exhausted']}")
             p.progress((i+1)/len(models))
     except Exception as e:
@@ -67,7 +70,7 @@ latest=[]; cumulative=[]; trades=[]
 if DEFAULT_RESULTS.exists():
     with sqlite3.connect(DEFAULT_RESULTS) as conn:
         for sid in models:
-            key=f"BTC:1M:{sid}:{start}:{end}:baseline-htf-v2"
+            key=f"BTC:1M:{sid}:{start}:{end}:peer-v3"
             row=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
             if not row: continue
             state=json.loads(row[0])
