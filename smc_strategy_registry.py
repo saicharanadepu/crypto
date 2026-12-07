@@ -27,7 +27,6 @@ STRATEGIES = {
     "DOW07": ("Dow accumulation breakout", "implemented"),
     "DOW08": ("Dow distribution breakdown", "implemented"),
     "DOW09": ("Dow intermarket confirmation", "implemented"),
-    "PAT01": ("Historical analog breakout", "implemented"),
     "DOW10": ("Dow liquidity sweep hybrid", "implemented"),
 }
 def strategy_id(name):
