@@ -81,7 +81,12 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
             expected_payload=payload
 
         first_index=int(d.timestamp.searchsorted(max(start,state['cursor']+step)))
+        cancelled=False
         for i,bar in enumerate(d.iloc[first_index:].itertuples(index=False),start=first_index):
+            if cancel_event is not None and cancel_event.is_set():
+                checkpoint()
+                cancelled=True
+                break
             if resolved>=limit: break
             t=int(bar.timestamp)
             if t<=state["cursor"] or t<start: continue
@@ -146,7 +151,8 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
                 if progress: progress(resolved,limit)
                 if scan_progress: scan_progress(t, resolved, limit)
         batch=state["trades"][initial:]
-        state.pop("pending_batch",None)
-        state["batches"].append(dict(resolved=resolved,first=initial,last=len(state["trades"]),cursor=state["cursor"]))
+        if not cancelled:
+            state.pop("pending_batch",None)
+            state["batches"].append(dict(resolved=resolved,first=initial,last=len(state["trades"]),cursor=state["cursor"]))
         checkpoint()
-    return dict(strategy=sid,batch=batch,cumulative=state["trades"],active=state["active"],resolved=resolved,exhausted=state["cursor"]>=end-step,target_reached=completed+resolved>=500)
+    return dict(strategy=sid,batch=batch,cumulative=state["trades"],active=state["active"],resolved=resolved,exhausted=state["cursor"]>=end-step,target_reached=completed+resolved>=500,cancelled=cancelled)
