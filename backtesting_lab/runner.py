@@ -12,7 +12,7 @@ from smc_monitor import FRAMES
 
 DEFAULT_RESULTS = Path.home() / "CryptoBacktesting" / "btc_results.sqlite3"
 
-def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=False, db=DEFAULT_RESULTS, progress=None, prepared_context=None, peer=None, signal_cache=None, timeframe='1M', confirmation_frames=()):
+def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=False, db=DEFAULT_RESULTS, progress=None, prepared_context=None, peer=None, signal_cache=None, timeframe='1M', confirmation_frames=(), scan_progress=None):
     """Run one base model, preserving state between nonoverlapping batches."""
     if (liquidity and variant is None) or variant not in (None,*VARIANTS) or model not in MODELS or not 1<=limit<=500 or start>=end:
         raise ValueError("Invalid batch settings")
@@ -134,6 +134,7 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
             if (i-first_index+1)%100==0:
                 checkpoint()
                 if progress: progress(resolved,limit)
+                if scan_progress: scan_progress(t, resolved, limit)
         batch=state["trades"][initial:]
         state.pop("pending_batch",None)
         state["batches"].append(dict(resolved=resolved,first=initial,last=len(state["trades"]),cursor=state["cursor"]))
