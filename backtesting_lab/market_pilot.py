@@ -21,7 +21,10 @@ def main():
         context=build_context(data)
         for sid in ("SMC01","SMC02","SMC03"):
             clock=time.monotonic()
-            result=run_batch(data,STRATEGIES[sid][0],start=start,end=end,limit=50,db=db,prepared_context=context)
+            print(f"Starting {sid}",flush=True)
+            def progress(resolved,target):
+                print(f"{sid}: {resolved}/{target} resolved; elapsed {time.monotonic()-clock:.1f}s",flush=True)
+            result=run_batch(data,STRATEGIES[sid][0],start=start,end=end,limit=50,db=db,prepared_context=context,progress=progress)
             rows=result["cumulative"]
             wins=sum(r["status"]=="TP2" for r in rows)
             losses=sum(r["status"]=="SL" for r in rows)
