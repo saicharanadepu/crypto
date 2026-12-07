@@ -350,12 +350,11 @@ def render(daily, current_price=None, asset="BTC"):
         st.html("<style>"+"".join(styles)+"</style>")
         selected=st.session_state[selection_key]
         st.caption("Closed candles · ↑ Bullish · ↓ Bearish · ↔ Mixed · – Unavailable")
-        from pathlib import Path
+        from dashboard_ledger_router_v2 import read_records
         active=[]
         records=[]
         try:
-            store=Path(__file__).resolve().parent/"data"/f"{asset.lower()}_setup_outcomes.json"
-            records=json.loads(store.read_text())
+            records=read_records(asset)
             active=[x for x in records if x.get("timeframe")==selected and x.get("mode")=="Forward paper" and x.get("filled") is True and x.get("status")=="PENDING"]
         except Exception as exc:
             st.warning("Paper position snapshot unavailable: "+type(exc).__name__)
@@ -388,9 +387,10 @@ def render(daily, current_price=None, asset="BTC"):
         def directional_panels():
             quote=spot_quote(asset)
             try:
-                records=json.loads(store.read_text())
+                records=read_records(asset)
             except Exception:
-                records=[]
+                st.warning("Paper ledger unavailable; counts withheld")
+                return
             active=[x for x in records if x.get("timeframe")==selected and x.get("mode")=="Forward paper" and x.get("filled") is True and x.get("status")=="PENDING"]
             def within_levels(stop,target,direction):
                 try:
@@ -533,8 +533,9 @@ def render(daily, current_price=None, asset="BTC"):
             except (TypeError,ValueError):
                 chart_quote=float("nan")
             try:
-                chart_records=json.loads(store.read_text())
+                chart_records=read_records(asset)
             except Exception:
+                st.warning("Paper chart ledger unavailable")
                 chart_records=[]
             for trade in chart_records:
                 if trade.get("timeframe")!=selected or trade.get("mode")!="Forward paper" or not trade.get("filled") or trade.get("status")!="PENDING": continue
