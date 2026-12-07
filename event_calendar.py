@@ -108,6 +108,20 @@ def etf_decision_dates(raw,title,url):
         out.append(dict(date=stamp.astimezone(timezone.utc).isoformat(),asset="Market-wide",title=label+": "+title,category="ETF regulatory",source=url,precision="Date only; SEC designation, not predicted outcome"))
     return out
 
+def regulatory_hearings(feed):
+    out=[]
+    for doc in feed.get("results",[]):
+        title=doc.get("title") or ""
+        abstract=doc.get("abstract") or ""
+        url=doc.get("html_url") or ""
+        if not url.startswith("https://www.federalregister.gov/"): continue
+        if not re.search(r"\b(crypto(?:currency|assets?)?|bitcoin|ethereum|digital assets?)\b",title+" "+abstract,re.I): continue
+        for m in re.finditer(r"(?:hearing|public meeting|roundtable)\s+(?:will be held|is scheduled|will take place)\s+on\s+([A-Z][a-z]+\s+\d{1,2},\s+\d{4})",abstract,re.I):
+            try: stamp=datetime.strptime(m[1],"%B %d, %Y").replace(tzinfo=ZoneInfo("America/New_York"))
+            except ValueError: continue
+            out.append(dict(date=stamp.astimezone(timezone.utc).isoformat(),asset="Market-wide",title="Regulatory hearing or meeting: "+title,category="Regulatory hearing",source=url,precision="Date only; official notice, subject to change"))
+    return out
+
 def fetch_regulatory():
     from datetime import timedelta
     rows=[]
@@ -119,6 +133,7 @@ def fetch_regulatory():
         data=r.json()
         if not isinstance(data.get("results"),list): raise ValueError("Unexpected Federal Register schema")
         rows.extend(regulatory_events(data))
+        rows.extend(regulatory_hearings(data))
         if agency=="securities-and-exchange-commission":
             for doc in data["results"]:
                 title=doc.get("title") or ""
