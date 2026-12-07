@@ -2,7 +2,7 @@ import json,time
 from pattern_workspace import ROOT,FRAMES
 from altcoin_asset_intelligence import universe
 from altcoin_market_data import candles
-from historical_pattern import detect_pattern
+from historical_pattern import detect_pattern, detect_swing, swing_points
 
 def run():
     ROOT.mkdir(parents=True,exist_ok=True)
@@ -28,12 +28,13 @@ def run():
                         x=r["stop"] if stop else r["target"]
                         r.update(status="SL" if stop else "TP",exit=x,closed_at=t,net=side*(x-r["entry"])*r["qty"]-.001*(x+r["entry"])*r["qty"])
                 if t!=stamp: continue
-                for side in (1,-1):
-                    if any(r["tf"]==tf and r["side"]==side and r["status"]=="OPEN" for r in state["trades"]): continue
-                    sig=detect_pattern(d,side,"Historical analog breakout")
-                    if sig["Stage"]!="RETEST": continue
-                    e=sig["Reference entry"]
-                    state["trades"].append(dict(symbol=symbol,tf=tf,side=side,status="OPEN",entry=e,stop=sig["Stop"],target=sig["TP2"],qty=10/e,filled_at=t,net=None))
+                for model,fn,name in [("PAT01",detect_pattern,"Historical analog breakout"),("PAT02",detect_swing,"Historical swing breakout")]:
+                    for side in (1,-1):
+                        if any(r["tf"]==tf and r["side"]==side and r.get("model","PAT01")==model and r["status"]=="OPEN" for r in state["trades"]): continue
+                        sig=fn(d,side,name)
+                        if sig["Stage"]!="RETEST": continue
+                        e=sig["Reference entry"]
+                        state["trades"].append(dict(model=model,symbol=symbol,tf=tf,side=side,status="OPEN",entry=e,stop=sig["Stop"],target=sig["TP2"],qty=10/e,filled_at=t,net=None))
             state["cursors"][tf]=stamp
         tmp=path.with_suffix(".tmp"); tmp.write_text(json.dumps(state,allow_nan=False)); tmp.replace(path)
         print(symbol,len(state["trades"]),flush=True)
