@@ -232,7 +232,15 @@ def render():
         def background_run():
             try:
                 data=load("BTC",warm,end)
+                if job["cancel"].is_set():
+                    with job["lock"]:
+                        job["states"]={i:("Stopped (no work started)","") for i in range(len(execution_order))}
+                    return
                 context=build_context(data)
+                if job["cancel"].is_set():
+                    with job["lock"]:
+                        job["states"]={i:("Stopped (checkpoint preserved)","") for i in range(len(execution_order))}
+                    return
                 peer=load("ETH",peer_warm,end) if any(s.startswith("DOW09") for s in models) else None
                 from collections import OrderedDict
                 class BoundedSignals(OrderedDict):
