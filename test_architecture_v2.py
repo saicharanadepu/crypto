@@ -165,3 +165,19 @@ def test_fresh_dashboard_matrix_groups_only_filled_forward_trades():
     assert matrix["BTC|1M|Long"]["win_rate"]==50
     assert matrix["ETH|5M|Short"]["OPEN"]==1
     assert "SOL|1M|Long" not in matrix
+
+
+def test_legacy_scan_guard_rejects_duplicate_ids_and_active_strategy_conflicts():
+    from smc_monitor import validate_active_ledger
+    base=dict(setup_id="a",timeframe="15M",mode="Forward paper",
+              status="PENDING",strategy="SMC12 Breaker block retest",side="Long")
+    validate_active_ledger([base],"BTC","15M","Forward paper")
+    with pytest.raises(ValueError,match="duplicate setup_id"):
+        validate_active_ledger([base,dict(base)],"BTC","15M","Forward paper")
+    second=dict(base,setup_id="b",side="Short")
+    with pytest.raises(ValueError,match="multiple pending setups"):
+        validate_active_ledger([base,second],"BTC","15M","Forward paper")
+    closed=dict(base,setup_id="c",status="SL")
+    validate_active_ledger([base,closed],"BTC","15M","Forward paper")
+    other_tf=dict(base,setup_id="d",timeframe="1H")
+    validate_active_ledger([base,other_tf],"BTC","15M","Forward paper")
