@@ -34,7 +34,21 @@ def render():
     def unpack(sid):
         parts=sid.split(":")
         return STRATEGIES[parts[0]][0], parts[1] if len(parts)>1 else None, len(parts)>2
-    st.caption(f"{len(models)} configurations selected | target {50*len(models):,} resolved trades per run")
+    comparison = st.checkbox("Progressive strategy comparison")
+    if comparison:
+        stages = st.multiselect("Comparison stages", ["Base", "RSI", "RSI + Liquidity", "RSI + Liquidity + HTF"], default=["Base", "RSI", "RSI + Liquidity", "RSI + Liquidity + HTF"])
+        roots = {s.split(":")[0] for s in models}
+        models = [s for s in configs if s.split(":")[0] in roots and ((s.count(":")==0 and "Base" in stages) or (s.count(":")==1 and "RSI" in stages) or (s.endswith(":LIQ") and ("RSI + Liquidity" in stages or "RSI + Liquidity + HTF" in stages)))]
+        htf = confirmation_frames or tuple(k for k in defaults.get(timeframe,[]) if k in higher)
+        if "RSI + Liquidity + HTF" in stages and not htf:
+            st.warning("No higher confirmation timeframe available; HTF stage omitted.")
+        plans = [(s, f) for s in models for f in ([()] if not s.endswith(":LIQ") else ([()] if "RSI + Liquidity" in stages else []) + ([htf] if "RSI + Liquidity + HTF" in stages and htf else []))]
+    else:
+        plans = [(s, confirmation_frames) for s in models]
+    def scope_key(sid, frames):
+        suffix = "warm-v5:"+",".join(frames) if frames else "warm-v4"
+        return f"BTC:{timeframe}:{sid}:{start}:{end}:{suffix}"
+    st.caption(f"{len(plans)} independent configurations | target {50*len(plans):,} resolved trades per run")
     start=int(pd.Timestamp(start_date,tz="UTC").timestamp())
     end=int(pd.Timestamp(end_date,tz="UTC").timestamp())
     offset=345600 if timeframe=="1W" else 0
@@ -57,7 +71,7 @@ def render():
                 st.write(download('ETH',peer_warm,end))
         except Exception as e:
             st.error(str(e))
-    if st.button("Run next 50 orders",type="primary",disabled=not models):
+    if st.button("Run next 50 orders",type="primary",disabled=not plans):
         try:
             data=load("BTC",warm,end)
             context=build_context(data)
@@ -72,21 +86,21 @@ def render():
             failures=[]
             detail=st.empty()
             # Group related configurations to reuse signals before cache eviction.
-            execution_order=sorted(models,key=lambda sid:(sid.split(':')[0],sid.count(':'),sid))
-            for i,sid in enumerate(execution_order):
+            execution_order=sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))
+            for i,(sid,frames) in enumerate(execution_order):
                 try:
                     model,variant,liquidity=unpack(sid)
                     with st.spinner(f"Running {sid} ({i+1}/{len(models)})"):
                         def report_progress(resolved,target):
                             detail.caption(f"{sid} | {resolved}/{target} resolved trades in current batch | Historical scan active")
                         detail.caption(f"{sid} | Starting or resuming historical scan")
-                        result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith('DOW09') else None,progress=report_progress,signal_cache=signal_cache,timeframe=timeframe,confirmation_frames=confirmation_frames)
+                        result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith('DOW09') else None,progress=report_progress,signal_cache=signal_cache,timeframe=timeframe,confirmation_frames=frames)
                         st.write(f"{result['strategy']}: {result['resolved']} resolved; target reached: {result.get('target_reached',False)}; history exhausted: {result['exhausted']}")
                 except Exception as exc:
-                    failures.append({"Strategy":sid,"Error":str(exc)})
+                    failures.append({"Strategy":sid,"HTF":",".join(frames) or "None","Error":str(exc)})
                     st.error(f"{sid}: {exc}")
                 finally:
-                    p.progress((i+1)/len(models))
+                    p.progress((i+1)/len(plans))
             detail.empty()
             if failures:
                 st.warning(f"{len(failures)} configurations failed; other configurations continued.")
@@ -108,18 +122,18 @@ def render():
     latest=[]; cumulative=[]; trades=[]
     if DEFAULT_RESULTS.exists():
         with sqlite3.connect(DEFAULT_RESULTS) as conn:
-            for sid in models:
-                key=f"BTC:{timeframe}:{sid}:{start}:{end}:{scope_suffix}"
+            for sid,frames in plans:
+                key=scope_key(sid,frames)
                 row=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
                 if not row: continue
                 state=json.loads(row[0])
                 rows=state["trades"]
                 batches=state["batches"]
                 m=metrics(rows)
-                cumulative.append({"Strategy":sid,"Status":"Target reached" if m["Resolved"]>=500 else "History exhausted" if state["cursor"]>=end-step else "In progress","Progress":f"{m['Resolved']}/500","Batches":len(batches),"Open":int(state["active"] is not None),**m})
+                cumulative.append({"Strategy":sid,"HTF":",".join(frames) or "None","Status":"Target reached" if m["Resolved"]>=500 else "History exhausted" if state["cursor"]>=end-step else "In progress","Progress":f"{m['Resolved']}/500","Batches":len(batches),"Open":int(state["active"] is not None),**m})
                 if batches:
                     last=batches[-1]
-                    latest.append({"Strategy":sid,**metrics(rows[last["first"]:last["last"]])})
+                    latest.append({"Strategy":sid,"HTF":",".join(frames) or "None",**metrics(rows[last["first"]:last["last"]])})
                 trades.extend(rows)
     for title,records in [("Latest batch",latest),("Cumulative leaderboard",cumulative),("Trade history",trades)]:
         st.subheader(title)
@@ -145,7 +159,7 @@ def render():
         import io
         import zipfile
         scope_choice=st.radio("Execution data scope",["Selected strategies and dates","All local execution results"],key="cleanup_scope")
-        selected_keys={f"BTC:{timeframe}:{sid}:{start}:{end}:{scope_suffix}" for sid in models}
+        selected_keys={scope_key(sid,frames) for sid,frames in plans}
         with sqlite3.connect(DEFAULT_RESULTS,timeout=30) as conn:
             stored=conn.execute("SELECT scope,payload FROM state ORDER BY scope").fetchall()
         snapshot={key:payload for key,payload in stored if scope_choice=="All local execution results" or key in selected_keys}
