@@ -145,6 +145,35 @@ def render():
             st.caption(f"{asset} cache: {n:,}/{total:,} candles | {max(0,total-n):,} missing")
         ready=all(n==total for asset,n,total in coverage_rows)
         if not ready: st.info("Use Download / repair historical data to approve missing history before execution.")
+        with st.expander("Manage downloaded candle snapshots"):
+            st.caption("Delete cached historical candles only. Saved backtest results and production trading data are unaffected.")
+            delete_asset=st.selectbox("Cached asset",["BTC","ETH","SOL","ZEC"],key="bt_cache_delete_asset")
+            delete_scope=st.radio("Candle deletion scope",["Selected date range (including warmup)","All downloaded candles for this asset"],key="bt_cache_delete_scope")
+            delete_begin=peer_warm if delete_asset=="ETH" else warm
+            clause="asset=?" if delete_scope.startswith("All") else "asset=? AND timestamp>=? AND timestamp<?"
+            params=(delete_asset,) if delete_scope.startswith("All") else (delete_asset,delete_begin,end)
+            count=0
+            if DEFAULT_DB.exists():
+                with sqlite3.connect(DEFAULT_DB,timeout=30) as conn:
+                    if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='candles'").fetchone():
+                        count=conn.execute("SELECT count(*) FROM candles WHERE "+clause,params).fetchone()[0]
+            st.write(f"{count:,} cached candles selected for deletion")
+            if not delete_scope.startswith("All"):
+                st.caption(f"UTC: {pd.Timestamp(delete_begin,unit='s',tz='UTC')} to {pd.Timestamp(end,unit='s',tz='UTC')} (exclusive)")
+            confirmed=st.checkbox("Confirm deletion; missing candles must be downloaded again before execution.",key=f"bt_cache_confirm_{delete_asset}_{delete_scope}_{delete_begin}_{end}_{count}")
+            if st.button("Delete downloaded candles",disabled=not confirmed or count==0,key="bt_delete_candles"):
+                with sqlite3.connect(DEFAULT_DB,timeout=30) as conn:
+                    conn.execute("BEGIN IMMEDIATE")
+                    current=conn.execute("SELECT count(*) FROM candles WHERE "+clause,params).fetchone()[0]
+                    if current!=count:
+                        st.error("Cache changed. Review the selection again before deleting.")
+                    else:
+                        conn.execute("DELETE FROM candles WHERE "+clause,params)
+                        conn.commit()
+                        st.session_state["bt_cache_deleted_notice"]=f"Deleted {current:,} {delete_asset} candles."
+                        st.rerun()
+        if "bt_cache_deleted_notice" in st.session_state:
+            st.success(st.session_state.pop("bt_cache_deleted_notice"))
         st.subheader("Live execution results")
         live_table=st.empty()
         live_rows=[{"Strategy":sid,"HTF":",".join(frames) or "None","Execution":"Not started","Batch resolved":0,"Wins":0,"Losses":0,"Win rate %":None,"Total resolved":0,"Qualification":"Not evaluated","Net R":0.0,"Profit factor":None,"Error":""} for sid,frames in sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))]
