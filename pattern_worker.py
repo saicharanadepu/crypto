@@ -5,6 +5,8 @@ from altcoin_market_data import candles
 from historical_pattern import detect_pattern, detect_swing, swing_points
 
 def run():
+    from strategy_configuration import load as load_config, allowed
+    config=load_config()
     ROOT.mkdir(parents=True,exist_ok=True)
     for symbol in universe():
         path=ROOT/(symbol+".json")
@@ -31,6 +33,7 @@ def run():
                 for model,fn,name in [("PAT01",detect_pattern,"Historical analog breakout"),("PAT02",detect_swing,"Historical swing breakout")]:
                     for side in (1,-1):
                         if any(r["tf"]==tf and r["side"]==side and r.get("model","PAT01")==model and r["status"]=="OPEN" for r in state["trades"]): continue
+                        if not allowed(symbol,model,tf,side,config): continue
                         sig=fn(d,side,name)
                         if sig["Stage"]!="RETEST": continue
                         e=sig["Reference entry"]
