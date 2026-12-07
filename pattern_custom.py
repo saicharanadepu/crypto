@@ -39,7 +39,18 @@ def comparable_current(symbol,step,reference):
     end=int(time.time())//step*step
     count=min(20000,max(500,int(len(reference)*1.25)))
     start=max(end-count*step,int(reference.timestamp.iloc[-1])+step)
+    required=len(swing_points(reference))
     current,_=fetch_range(symbol,step,start,end,reference.attrs['market'])
+    while len(swing_points(current.iloc[:-1]))<required and len(current)<20000:
+        previous=int(current.timestamp.iloc[0])
+        earlier=max(end-20000*step,int(reference.timestamp.iloc[-1])+step,previous-max(500,len(current))*step)
+        if earlier>=previous or previous-earlier<20*step: break
+        try:
+            extra,_=fetch_range(symbol,step,earlier,previous,reference.attrs['market'])
+        except ValueError: break
+        if int(extra.timestamp.iloc[-1])+step!=previous: break
+        current=pd.concat([extra,current],ignore_index=True)
+        current.attrs.update(reference.attrs)
     return current
 
 def compare(reference,current,similarity=80):
@@ -47,7 +58,7 @@ def compare(reference,current,similarity=80):
     if len(current)<20: raise ValueError('Insufficient non-overlapping current candles')
     p=swing_points(reference); q=swing_points(current.iloc[:-1])
     if len(p)<4: raise ValueError("Reference needs at least four confirmed swing pivots")
-    if len(q)<len(p): raise ValueError("Current chart has insufficient comparable swing history")
+    if len(q)<len(p): raise ValueError(f"Waiting for comparable history: {len(q)} confirmed current swings / {len(p)} required; {len(current):,} candles available. Select an earlier or shorter reference range if needed.")
     q=q[-len(p):]
     def signature(points):
         prices=np.log([x[2] for x in points]); legs=np.diff(prices); durations=np.diff([x[0] for x in points])
