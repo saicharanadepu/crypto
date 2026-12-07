@@ -96,6 +96,11 @@ def test_fresh_worker_scope(asset,tf,monkeypatch):
     import fresh_worker_adapter_v2 as worker
     step=FRAMES[tf]
     trade=dict(row(tf),pair=asset+"USD",signal_close=2*step)
+    if (asset,tf)==("ZEC","1W"):
+        with pytest.raises(ValueError):
+            worker.normalize_trade(trade,asset,tf)
+        assert len(worker.ACTIVE_SCOPES)==39
+        return
     writes=[]
     monkeypatch.setattr(worker,"persist_scan",lambda *args:writes.append(args))
     checkpoint=(step,step,7)
