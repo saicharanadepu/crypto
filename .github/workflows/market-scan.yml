@@ -2,6 +2,12 @@ name: Background market scan
 on:
   schedule:
     - cron: '7,22,37,52 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/market-scan.yml'
+      - 'background_scan.py'
+      - 'scan_worker.py'
   workflow_dispatch:
 permissions:
   contents: write
@@ -25,5 +31,9 @@ jobs:
           git add data/latest.json
           git diff --cached --quiet && exit 0
           git commit -m "Refresh market snapshot"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin main || exit 1
+            if git push origin HEAD:main; then exit 0; fi
+            sleep $((attempt * 5))
+          done
+          exit 1
