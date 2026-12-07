@@ -36,9 +36,9 @@ def render(asset="BTC"):
         end=pd.Timestamp(dates[1],tz=zone)+pd.DateOffset(days=1)
     elif period=="Today": start=now.normalize()
     elif period!="All time": start=now-pd.Timedelta(days=int(period.split()[1]))
-    path=Path(__file__).with_name("data")/f"{asset.lower()}_setup_outcomes.json"
+    from dashboard_ledger_router_v2 import read_records
     try:
-        raw=json.loads(path.read_text())
+        raw=list(read_records(asset))
         if not isinstance(raw,list): raise ValueError("Expected list")
         required={"setup_id","pair","timeframe","strategy","side","mode","filled","tp1","tp2","tp3","sl","status"}
         if any(not isinstance(x,dict) or not required.issubset(x) for x in raw): raise ValueError("Invalid outcome schema")
@@ -47,7 +47,7 @@ def render(asset="BTC"):
     except FileNotFoundError:
         rows=[]
         st.caption("● Outcome recording not connected · awaiting data")
-    except (ValueError,OSError,TypeError):
+    except Exception:
         st.error("Outcome store invalid or unavailable; statistics withheld.")
         return
     def timestamp(x):
