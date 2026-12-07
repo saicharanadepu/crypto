@@ -7,13 +7,20 @@ from altcoin_market_data import endpoints, INTERVALS, candles
 
 def historical_range(symbol,step,start,end):
     a=int(pd.Timestamp(start,tz="UTC").timestamp()); b=int((pd.Timestamp(end,tz="UTC")+pd.Timedelta(days=1)).timestamp())
-    market=candles(symbol,step).attrs.get('market')
-    if not market: raise ValueError('Current market identity unavailable')
-    return fetch_range(symbol,step,a,b,market)
+    errors=[]
+    for market in ("futures","bybit-linear","spot"):
+        try:
+            ref,source=fetch_range(symbol,step,a,b,market)
+            end_now=int(time.time())//step*step
+            fetch_range(symbol,step,end_now-30*step,end_now,market)
+            return ref,source
+        except ValueError as e: errors.append(str(e))
+    raise ValueError("No consistent historical and current source: "+"; ".join(errors))
 
 def fetch_range(symbol,step,a,b,market):
     if b>time.time() or b<=a: raise ValueError("Choose a completed historical date range")
     if (b-a)//step>20000: raise ValueError("Range exceeds 20,000 candles; select a higher timeframe")
+    if market=="bybit-linear": return bybit_range(symbol,step,a,b)
     for host,prefix,kind in endpoints():
         if kind!=market: continue
         try:
@@ -69,3 +76,32 @@ def compare(reference,current,similarity=80):
     risk=side*(entry-stop)
     confirmed=score>=similarity and p[-1][1]==q[-1][1] and side*(entry-level)>0 and side*(float(current.close.iloc[-2])-level)<=0 and risk>0 and entry+side*2*risk>0
     return dict(score=score,confirmed=confirmed,direction="Long" if side==1 else "Short",entry=entry if confirmed else None,stop=stop if confirmed else None,target=entry+side*2*risk if confirmed else None,reference=p,current=q)
+
+def bybit_range(symbol,step,a,b):
+    interval={900:"15",1800:"30",3600:"60",14400:"240",86400:"D"}.get(step)
+    if not interval: raise ValueError("Bybit timeframe unsupported")
+    host="https://api.bybit.com"
+    try:
+        info=requests.get(host+"/v5/market/instruments-info",params={"category":"linear","symbol":symbol},timeout=8)
+        info.raise_for_status()
+        instruments=info.json()["result"]["list"]
+        if not any(x["symbol"]==symbol and x["contractType"]=="LinearPerpetual" and x["settleCoin"]=="USDT" and int(x["launchTime"])<=a*1000 for x in instruments):
+            raise ValueError("Exact Bybit USDT perpetual unavailable for selected dates")
+        rows=[]
+        cursor=a
+        while cursor<b:
+            stop=min(b,cursor+1000*step)
+            r=requests.get(host+"/v5/market/kline",params={"category":"linear","symbol":symbol,"interval":interval,"start":cursor*1000,"end":stop*1000-1,"limit":1000},timeout=10)
+            r.raise_for_status()
+            payload=r.json()
+            if payload["retCode"]!=0: raise ValueError("Bybit rejected candle request")
+            rows.extend(x[:6] for x in payload["result"]["list"])
+            cursor=stop
+        d=pd.DataFrame(rows,columns=["timestamp","open","high","low","close","volume"]).astype(float)
+        d.timestamp/=1000
+        d=d[(d.timestamp>=a)&(d.timestamp+step<=b)].drop_duplicates("timestamp").sort_values("timestamp").reset_index(drop=True)
+        if len(d)<20 or not d.timestamp.diff().dropna().eq(step).all() or d.timestamp.iloc[0]>=a+step or d.timestamp.iloc[-1]+2*step<=b: raise ValueError("Incomplete Bybit coverage")
+        d.attrs.update(market="bybit-linear",host=host)
+        return d,"Bybit USDT perpetual"
+    except (requests.RequestException,KeyError,TypeError,IndexError) as e:
+        raise ValueError("Bybit historical data unavailable: "+type(e).__name__) from e
