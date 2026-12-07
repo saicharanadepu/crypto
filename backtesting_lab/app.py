@@ -65,9 +65,9 @@ def render():
     execution_tab, performance_tab = st.tabs(["Execution", "Performance"])
     with execution_tab:
         if st.button("Download / repair historical data"):
-            p=st.progress(0.0)
+            p=st.progress(0.0,text="Historical data: 0%")
             try:
-                coverage=download("BTC",warm,end,progress=lambda x:p.progress(float(x)))
+                coverage=download("BTC",warm,end,progress=lambda x:p.progress(float(x),text=f"Historical data: {float(x):.1%}"))
                 st.write(coverage)
                 if any(s.startswith('DOW09') for s in models):
                     st.write(download('ETH',peer_warm,end))
@@ -114,8 +114,8 @@ def render():
                 for asset,begin in [("BTC",warm)]+([("ETH",peer_warm)] if any(s.startswith("DOW09") for s in models) else []):
                     status=st.empty()
                     status.caption(f"Checking / repairing {asset} historical candles")
-                    download_progress=st.progress(0.0)
-                    coverage=download(asset,begin,end,progress=lambda x:download_progress.progress(float(x)))
+                    download_progress=st.progress(0.0,text=f"{asset} historical data: 0%")
+                    coverage=download(asset,begin,end,progress=lambda x:download_progress.progress(float(x),text=f"{asset} historical data: {float(x):.1%}"))
                     status.caption(f"{asset}: {coverage['available']:,}/{coverage['expected']:,} candles available")
                     if not coverage["complete"]:
                         raise ValueError(f"{asset}: {coverage['missing']:,} historical candles still missing. Retry repair or select a shorter supported date range.")
@@ -160,7 +160,7 @@ def render():
                         failures.append({"Strategy":sid,"HTF":",".join(frames) or "None","Error":str(exc)})
                         st.error(f"{sid}: {exc}")
                     finally:
-                        p.progress((i+1)/len(plans))
+                        p.progress((i+1)/len(plans),text=f"Configurations processed: {i+1}/{len(plans)} ({(i+1)/len(plans):.1%})")
                 detail.empty()
                 if failures:
                     st.warning(f"{len(failures)} configurations failed; other configurations continued.")
