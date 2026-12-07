@@ -33,6 +33,18 @@ class LocalRegression(unittest.TestCase):
             self.assertEqual(len(b["cumulative"]),4)
             self.assertGreater(b["batch"][0]["signal_close"],a["batch"][-1]["signal_close"])
             self.assertTrue(all(x["status"]=="SL" for x in b["cumulative"]))
+    def test_completed_target(self):
+        import sqlite3,json
+        with tempfile.TemporaryDirectory() as tmp:
+            db=Path(tmp)/"test.sqlite"
+            with sqlite3.connect(db) as conn:
+                conn.execute("CREATE TABLE state(scope TEXT PRIMARY KEY,payload TEXT NOT NULL)")
+                conn.execute("INSERT INTO state VALUES (?,?)",("BTC:1M:SMC01:30000:72000:warm-v4",json.dumps(dict(cursor=30000,active=None,trades=[dict(status="SL")]*500,batches=[]))))
+            with patch("backtesting_lab.runner.detect") as detector:
+                result=run_batch(history(),"Strict",start=30000,end=72000,db=db)
+                self.assertTrue(result["target_reached"])
+                self.assertEqual(result["resolved"],0)
+                detector.assert_not_called()
     def test_missing_peer(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaisesRegex(ValueError,"ETH"):
