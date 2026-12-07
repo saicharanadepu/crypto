@@ -407,14 +407,19 @@ if page in ("Market News","Coin News & Alerts"):
                     st.caption('Technical confirmation: not verified for this event.')
                     st.link_button('Read source',item.URL)
         st.caption('Publisher RSS feeds; refresh every five minutes while connected. Impact is a rule-based estimate, not a trading signal.')
+    if page=="Market News":
+        from event_calendar import render as render_events
+        render_events()
     render_news()
 if page=="Decision calendar":
+    from event_calendar import render as render_events
+    render_events()
     st.caption('Manual verified event intake. No event is an automatic trade instruction.')
     events=st.data_editor(pd.DataFrame(columns=['Date UTC','Pair','Event','Source URL','Unlock % circulating supply','Review']),num_rows='dynamic',key='events_editor',column_config={'Review':st.column_config.SelectboxColumn(options=['Potential Buy Opportunity','Potential Sell / Risk Review','Wait for Confirmation'])})
     st.download_button('Export event calendar',events.to_csv(index=False),'events.csv')
     st.write('Technical opportunity queue (not scheduled future events)')
     st.dataframe(df[df.Signal.isin(['RALLY WATCH','REVERSAL WATCH','EXIT REVIEW'])].drop(columns=['Signal']),hide_index=True)
-    st.info('Automatic unlock schedules and verified catalyst event feeds are not integrated. Verify event sources and dates. Calendar edits are session-only.')
+    st.info('Manual calendar edits are session-only. Automated source coverage is shown above.')
 
 if page=="Buy & sell zones":
     st.subheader('Buy & sell zone intelligence')
