@@ -41,6 +41,6 @@ def commit_scope(conn, asset, timeframe, checkpoint, closed_epochs, changed_rows
     if not epochs or any(t != last+step*(i+1) for i,t in enumerate(epochs)):
         raise ValueError("Missing or non-contiguous closed candles")
     rows=[normalize_trade(row,asset,timeframe) for row in changed_rows]
-    if any(not activation <= int(row["signal_close"]) <= epochs[-1] for row in rows):
+    if any(not activation <= int(row["signal_close"]) <= epochs[-1]+step for row in rows):
         raise ValueError("Signal outside activation or closed-candle boundary")
     persist_scan(conn,asset,timeframe,revision,epochs[-1],rows)
