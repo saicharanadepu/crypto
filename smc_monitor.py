@@ -34,16 +34,16 @@ def advance(row,bar,step):
         adjusted=cost_target(e,s,sign) if row.get("version") in ("2.1","2.2") else None
         if row.get("version") in ("2.1","2.2") and adjusted is None:
             row.update(status="EXPIRED",exit_reason="INVALID_COST_TARGET"); return
-        row.update(filled=True,entry=e,filled_at=t,risk=abs(e-s))
-        if str(row.get('pair','')).endswith('USDTUSD') or str(row.get('pair','')).endswith('USDT'):
-            row.update(position_notional=10.0,qty=10.0/e)
         if row.get("version")=="liquidity-v1":
             target=row["tp2_price"]*(1-sign*.0005)
             stop_fill=s*(1-sign*.0005)
             risk=sign*(e-stop_fill)+.001*(e+stop_fill)
             if risk<=0 or sign*(target-e)-.001*(e+target)<2*risk or sign*(row["tp1_price"]-e)<=0:
                 row.update(status="EXPIRED",exit_reason="STRUCTURAL_RR_AT_FILL"); return
-        else:
+        row.update(filled=True,entry=e,filled_at=t,risk=abs(e-s))
+        if str(row.get('pair','')).endswith('USDTUSD') or str(row.get('pair','')).endswith('USDT'):
+            row.update(position_notional=10.0,qty=10.0/e)
+        if row.get("version")!="liquidity-v1":
             for k in (1,2,3): row[f"tp{k}_price"]=e+sign*k*row["risk"]
         if adjusted is not None: row["tp2_price"]=adjusted
     e,s,r=row["entry"],row["stop"],row["risk"]
