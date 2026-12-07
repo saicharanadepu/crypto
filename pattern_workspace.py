@@ -30,7 +30,7 @@ def render():
     except Exception as e: st.warning("Market data unavailable: "+str(e))
     st.markdown("### Custom historical pattern configuration")
     from datetime import date,timedelta
-    from pattern_custom import historical_range,compare
+    from pattern_custom import historical_range,compare,comparable_current
     with st.form("custom_pattern_config"):
         a,b=st.columns(2)
         start=a.date_input("Historical start date",date.today()-timedelta(days=60))
@@ -39,7 +39,7 @@ def render():
     if run:
         try:
             ref,source=historical_range(symbol,FRAMES[tf],start,end)
-            current=candles(symbol,FRAMES[tf])
+            current=comparable_current(symbol,FRAMES[tf],ref)
             if ref.timestamp.iloc[-1]>=current.timestamp.iloc[0]: raise ValueError("Historical and current candle windows overlap; select an earlier reference range")
             result=compare(ref,current)
             st.metric("Swing similarity",f"{result['score']:.1f}%")
