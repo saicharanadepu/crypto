@@ -12,6 +12,27 @@ from backtesting_lab.context import build_context
 from backtesting_lab.runner import run_batch,DEFAULT_RESULTS,MODELS,strategy_id,FRAMES
 
 def render():
+    st.markdown("""<style>
+    [data-testid="stProgress"] [role="progressbar"] > div {background-color:#16a34a !important;}
+    [data-testid="stProgress"] [role="progressbar"] {accent-color:#16a34a;}
+    </style>""",unsafe_allow_html=True)
+    def trading_colors(frame):
+        def shade(value):
+            if value in ("Pass","TP2","Target reached","Batch complete"): return "background-color:#166534;color:#ffffff"
+            if value in ("Fail","SL","Error"): return "background-color:#991b1b;color:#ffffff"
+            return ""
+        def pnl(value):
+            if pd.isna(value): return ""
+            return "background-color:#166534;color:#ffffff" if value>0 else "background-color:#991b1b;color:#ffffff" if value<0 else ""
+        styled=frame.style
+        for name in ("Qualification","Execution","Status","status"):
+            if name in frame.columns: styled=styled.map(shade,subset=[name])
+        for name in ("Net R","net_r"):
+            if name in frame.columns: styled=styled.map(pnl,subset=[name])
+        for name,color in (("Wins","#166534"),("Pass","#166534"),("Losses","#991b1b"),("Fail","#991b1b")):
+            if name in frame.columns:
+                styled=styled.map(lambda v,c=color: f"background-color:{c};color:#ffffff" if pd.notna(v) and v>0 else "",subset=[name])
+        return styled
     st.title("BTC Backtesting Lab")
     st.caption("Local research only | BTC/USD | Multi-timeframe research prototype")
     st.warning("Research prototype: full historical warmup and execution validation pending. Results are not production-equivalent.")
@@ -102,7 +123,7 @@ def render():
         except (sqlite3.Error,ValueError,KeyError) as exc:
             st.warning(f"Could not load saved execution results: {exc}")
         def show_live():
-            live_table.dataframe(pd.DataFrame(live_rows),hide_index=True,use_container_width=True)
+            live_table.dataframe(trading_colors(pd.DataFrame(live_rows)),hide_index=True,use_container_width=True)
         show_live()
         if st.button("Run next 50 orders",type="primary",disabled=not plans):
             try:
@@ -209,7 +230,7 @@ def render():
             b.metric("Wins",int(totals["Pass"].sum()))
             c.metric("Losses",int(totals["Fail"].sum()))
             if totals["Resolved"].sum():
-                st.plotly_chart(px.pie(names=["Wins","Losses"],values=[totals["Pass"].sum(),totals["Fail"].sum()],title="Resolved outcomes"),use_container_width=True)
+                st.plotly_chart(px.pie(names=["Wins","Losses"],values=[totals["Pass"].sum(),totals["Fail"].sum()],title="Resolved outcomes",color=["Wins","Losses"],color_discrete_map={"Wins":"#16a34a","Losses":"#dc2626"}),use_container_width=True)
             if curves:
                 st.plotly_chart(px.line(pd.DataFrame(curves),x="Trade",y="Equity R",color="Comparison",title="Cumulative net R by configuration"),use_container_width=True)
         for title,records in [("Latest batch",latest),("Cumulative leaderboard",cumulative),("Trade history",trades)]:
@@ -226,7 +247,7 @@ def render():
                     if profitable: frame=frame[frame["Net R"]>0]
                     frame=frame.sort_values(["Net R","Win rate %","Resolved"],ascending=False,na_position="last").reset_index(drop=True)
                     frame.insert(0,"Rank",range(1,len(frame)+1))
-                st.dataframe(frame,use_container_width=True,hide_index=True)
+                st.dataframe(trading_colors(frame),use_container_width=True,hide_index=True)
                 st.download_button("Download CSV",frame.to_csv(index=False),file_name=title.lower().replace(" ","_")+".csv",key=title)
             else: st.info("No results yet.")
 
