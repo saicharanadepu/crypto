@@ -12,12 +12,15 @@ from smc_monitor import FRAMES
 
 DEFAULT_RESULTS = Path.home() / "CryptoBacktesting" / "btc_results.sqlite3"
 
-def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=False, db=DEFAULT_RESULTS, progress=None, prepared_context=None, peer=None, signal_cache=None, timeframe='1M'):
+def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=False, db=DEFAULT_RESULTS, progress=None, prepared_context=None, peer=None, signal_cache=None, timeframe='1M', confirmation_frames=()):
     """Run one base model, preserving state between nonoverlapping batches."""
     if (liquidity and variant is None) or variant not in (None,*VARIANTS) or model not in MODELS or not 1<=limit<=500 or start>=end:
         raise ValueError("Invalid batch settings")
     if timeframe not in FRAMES: raise ValueError("Unsupported timeframe")
     step=FRAMES[timeframe]
+    confirmation_frames=tuple(sorted(set(confirmation_frames),key=lambda k: FRAMES.get(k,0)))
+    if any(k not in FRAMES or FRAMES[k]<=step for k in confirmation_frames):
+        raise ValueError('Confirmation frames must be higher than entry timeframe')
     offset=345600 if timeframe=="1W" else 0
     start=((start-offset+step-1)//step)*step+offset
     end=((end-offset)//step)*step+offset
@@ -41,8 +44,10 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
         initial_context=closed_context(context,start)
         if any(len(frame)<20 for frame in initial_context.values()):
             raise ValueError("Insufficient higher-timeframe warmup: require 20 complete candles per timeframe")
+    if confirmation_frames and any(len(closed_context(context,start)[k])<20 for k in confirmation_frames):
+        raise ValueError('Insufficient closed confirmation history')
     sid=strategy_id(model)+(":"+variant if variant else "")+(":LIQ" if liquidity else "")
-    key=f"BTC:{timeframe}:{sid}:{start}:{end}:warm-v4"
+    key=f"BTC:{timeframe}:{sid}:{start}:{end}:warm-v5:{','.join(confirmation_frames)}"
     with sqlite3.connect(db,timeout=30) as conn:
         conn.execute("CREATE TABLE IF NOT EXISTS state (scope TEXT PRIMARY KEY, payload TEXT NOT NULL)")
         conn.execute("BEGIN IMMEDIATE")
@@ -90,7 +95,7 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
                 closed=closed_context(context,t+step)
                 higher=[k for k in FRAMES if FRAMES[k]>step]
                 htf=closed.get(higher[0]) if higher else None
-                peer_closed=None if peer is None else peer.iloc[:peer.timestamp.searchsorted(t,side='right')].tail(500)
+                peer_closed=None if peer is None else peer.iloc[:peer.timestamp.searchsorted(t+step-step,side='right')].tail(500)
                 biases=None
                 for side in (1,-1):
                     cache_key=(timeframe,model,t,side)
@@ -101,6 +106,9 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
                         if signal_cache is not None:
                             signal_cache[cache_key]=out
                     if "Reference entry" not in out: continue
+                    if confirmation_frames:
+                        if biases is None: biases={k:structure_bias(v) for k,v in closed.items()}
+                        if alignment(timeframe,out["Direction"],{k:biases[k] for k in confirmation_frames})!="HTF aligned": continue
                     stamp=pd.to_datetime(out.get("Signal UTC"),utc=True,errors="coerce")
                     if pd.isna(stamp) or int(stamp.timestamp())!=t: continue
                     if variant:
