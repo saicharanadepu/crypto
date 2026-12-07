@@ -96,6 +96,14 @@ def render():
         plans = [(s, f) for s in models for f in ([()] if not s.endswith(":LIQ") else ([()] if "RSI + Liquidity" in stages else []) + ([htf] if "RSI + Liquidity + HTF" in stages and htf else []))]
     else:
         plans = [(s, confirmation_frames) for s in models]
+    # BTC-only by default: never fetch peer candles without explicit opt-in.
+    allow_peer=st.checkbox("Allow ETH data for DOW09 intermarket confirmation",value=False,key="bt_allow_eth_peer")
+    if not allow_peer:
+        skipped=sum(s.split(":")[0]=="DOW09" for s,f in plans)
+        plans=[(s,f) for s,f in plans if s.split(":")[0]!="DOW09"]
+        models=[s for s in models if s.split(":")[0]!="DOW09"]
+        if skipped:
+            st.caption(f"{skipped} DOW09 configurations skipped (BTC-only mode).")
     def scope_key(sid, frames):
         suffix = "warm-v5:"+",".join(frames) if frames else "warm-v4"
         return f"BTC:{timeframe}:{sid}:{start}:{end}:{suffix}"
