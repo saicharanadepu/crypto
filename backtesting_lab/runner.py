@@ -39,6 +39,11 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
         conn.execute("BEGIN IMMEDIATE")
         saved=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
         state=json.loads(saved[0]) if saved else dict(cursor=start-60,active=None,trades=[],batches=[])
+        completed=sum(row["status"] in ("SL","TP2") for row in state["trades"])
+        remaining=max(0,500-completed)
+        if remaining==0 or state["cursor"]>=end-60:
+            return dict(strategy=sid,batch=[],cumulative=state["trades"],active=state["active"],resolved=0,exhausted=state["cursor"]>=end-60,target_reached=remaining==0)
+        limit=min(limit,remaining)
         initial=len(state["trades"])
         resolved=0
         first_index=int(d.timestamp.searchsorted(max(start,state['cursor']+60)))
@@ -88,4 +93,4 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
         batch=state["trades"][initial:]
         state["batches"].append(dict(resolved=resolved,first=initial,last=len(state["trades"]),cursor=state["cursor"]))
         conn.execute("INSERT OR REPLACE INTO state VALUES (?,?)",(key,json.dumps(state,allow_nan=False)))
-    return dict(strategy=sid,batch=batch,cumulative=state["trades"],active=state["active"],resolved=resolved,exhausted=state["cursor"]>=end-60)
+    return dict(strategy=sid,batch=batch,cumulative=state["trades"],active=state["active"],resolved=resolved,exhausted=state["cursor"]>=end-60,target_reached=completed+resolved>=500)
