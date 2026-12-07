@@ -49,3 +49,20 @@ def test_concurrent_checkpoint(db):
     with psycopg.connect(db) as c:
         assert c.execute("SELECT count(*) FROM paper_trade_fresh_v2").fetchone()==(1,)
         assert c.execute("SELECT revision FROM paper_scan_checkpoint_fresh_v2").fetchone()==(1,)
+
+
+def test_initializer_atomic_and_no_reset(db):
+    from fresh_initialize_v2 import initialize
+    with psycopg.connect(db,autocommit=True) as c:
+        with pytest.raises(RuntimeError):
+            initialize(c,[("ETH","1M",60,60)])
+        assert c.execute("SELECT asset FROM paper_scan_checkpoint_fresh_v2").fetchall()==[("BTC",)]
+        c.execute("DELETE FROM paper_scan_checkpoint_fresh_v2")
+        with pytest.raises(psycopg.errors.CheckViolation):
+            initialize(c,[("BTC","1M",60,60),("INVALID","1M",60,60)])
+        assert c.execute("SELECT count(*) FROM paper_scan_checkpoint_fresh_v2").fetchone()==(0,)
+        initialize(c,[("BTC","1M",60,60),("ETH","1M",60,60)])
+        assert c.execute("SELECT count(*) FROM paper_scan_checkpoint_fresh_v2").fetchone()==(2,)
+        with pytest.raises(RuntimeError):
+            initialize(c,[("BTC","1M",120,120)])
+        assert c.execute("SELECT DISTINCT last_closed_epoch FROM paper_scan_checkpoint_fresh_v2").fetchall()==[(60,)]
