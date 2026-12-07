@@ -1,7 +1,8 @@
 """Opt-in fresh scan loop. No activation or production scheduling."""
 from copy import deepcopy
 from smc_monitor import FRAMES, scan, reconcile_filled
-from fresh_worker_adapter_v2 import load_scope, commit_scope
+from fresh_worker_adapter_v2 import load_scope, commit_scope, normalize_trade
+from fresh_persistence_v2 import persist_scan
 
 def run_scope(conn,asset,tf,frame,contexts,peer,now_epoch):
     checkpoint,rows=load_scope(conn,asset,tf)
@@ -13,6 +14,16 @@ def run_scope(conn,asset,tf,frame,contexts,peer,now_epoch):
         raise ValueError("Candle coverage gap or duplicate")
     epochs=[t for t in stamps if t>last]
     if not epochs:
+        minute=contexts.get("1M")
+        if minute is None:
+            raise ValueError("Missing minute reconciliation data")
+        before={r["setup_id"]:deepcopy(r) for r in rows}
+        reconcile_filled(rows,asset,minute[minute.timestamp+60<=now_epoch])
+        if any(r.get("coverage_gap") and r.get("status")=="PENDING" and r.get("filled") for r in rows):
+            raise ValueError("Unresolved minute coverage gap")
+        changed=[normalize_trade(r,asset,tf) for r in rows if before.get(r["setup_id"])!=r]
+        if changed:
+            persist_scan(conn,asset,tf,checkpoint[2],last,changed,reconcile_only=True)
         return 0
     if epochs[0]!=last+step or stamps.index(epochs[0])<99:
         raise ValueError("Missing checkpoint continuity or strategy warmup")
