@@ -311,7 +311,14 @@ def render():
                     if profitable: frame=frame[frame["Net R"]>0]
                     frame=frame.sort_values(["Net R","Win rate %","Resolved"],ascending=False,na_position="last").reset_index(drop=True)
                     frame.insert(0,"Rank",range(1,len(frame)+1))
-                st.dataframe(trading_colors(frame),use_container_width=True,hide_index=True,height=min(480,38+35*max(1,len(frame))))
+                display_frame=frame
+                if title=="Trade history":
+                    page_size=250
+                    page_count=max(1,(len(frame)+page_size-1)//page_size)
+                    page=st.number_input("Trade history page",min_value=1,max_value=page_count,value=1,step=1,key="bt_trade_page")
+                    display_frame=frame.iloc[(page-1)*page_size:page*page_size]
+                    st.caption(f"Page {page}/{page_count} | {len(frame):,} total records | CSV contains all records")
+                st.dataframe(trading_colors(display_frame),use_container_width=True,hide_index=True,height=min(480,38+35*max(1,len(display_frame))))
                 st.download_button("Download CSV",frame.to_csv(index=False),file_name=title.lower().replace(" ","_")+".csv",key=title)
             else: st.info("No results yet.")
 
