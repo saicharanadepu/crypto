@@ -73,6 +73,12 @@ def render():
                     st.write(download('ETH',peer_warm,end))
             except Exception as e:
                 st.error(str(e))
+        st.subheader("Live execution results")
+        live_table=st.empty()
+        live_rows=[{"Strategy":sid,"HTF":",".join(frames) or "None","Execution":"Queued","Batch resolved":0,"Wins":0,"Losses":0,"Win rate %":None,"Total resolved":0,"Qualification":"Not evaluated","Error":""} for sid,frames in sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))]
+        def show_live():
+            live_table.dataframe(pd.DataFrame(live_rows),hide_index=True,use_container_width=True)
+        show_live()
         if st.button("Run next 50 orders",type="primary",disabled=not plans):
             try:
                 # Repair only missing history before executing; never synthesize gaps.
@@ -101,14 +107,27 @@ def render():
                 execution_order=sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))
                 for i,(sid,frames) in enumerate(execution_order):
                     try:
+                        live_rows[i]["Execution"]="Running"
+                        show_live()
                         model,variant,liquidity=unpack(sid)
-                        with st.spinner(f"Running {sid} ({i+1}/{len(models)})"):
+                        with st.spinner(f"Running {sid} ({i+1}/{len(plans)})"):
                             def report_progress(resolved,target):
+                                live_rows[i]["Batch resolved"]=resolved
+                                show_live()
                                 detail.caption(f"{sid} | {resolved}/{target} resolved trades in current batch | Historical scan active")
                             detail.caption(f"{sid} | Starting or resuming historical scan")
                             result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith('DOW09') else None,progress=report_progress,signal_cache=signal_cache,timeframe=timeframe,confirmation_frames=frames)
+                            rows=result["cumulative"]
+                            wins=sum(row["status"]=="TP2" for row in rows)
+                            losses=sum(row["status"]=="SL" for row in rows)
+                            n=wins+losses
+                            rate=100*wins/n if n else None
+                            live_rows[i].update({"Execution":"Target reached" if result.get("target_reached") else "History exhausted" if result["exhausted"] else "Batch complete","Batch resolved":result["resolved"],"Wins":wins,"Losses":losses,"Win rate %":round(rate,2) if rate is not None else None,"Total resolved":n,"Qualification":("Pass" if rate>=20 else "Fail") if n>=500 else "Insufficient sample"})
+                            show_live()
                             st.write(f"{result['strategy']}: {result['resolved']} resolved; target reached: {result.get('target_reached',False)}; history exhausted: {result['exhausted']}")
                     except Exception as exc:
+                        live_rows[i].update({"Execution":"Error","Error":str(exc)})
+                        show_live()
                         failures.append({"Strategy":sid,"HTF":",".join(frames) or "None","Error":str(exc)})
                         st.error(f"{sid}: {exc}")
                     finally:
@@ -148,11 +167,11 @@ def render():
                         last=batches[-1]
                         latest.append({"Strategy":sid,"HTF":",".join(frames) or "None",**metrics(rows[last["first"]:last["last"]])})
                     trades.extend(dict(row, Comparison=sid+" | "+(",".join(frames) or "No HTF")) for row in rows)
-                equity=0.0
-                for index, trade in enumerate(rows,1):
-                    if trade.get("net_r") is not None:
-                        equity+=float(trade["net_r"])
-                        curves.append({"Trade":index,"Equity R":equity,"Comparison":sid+" | "+(",".join(frames) or "No HTF")})
+                    equity=0.0
+                    for index, trade in enumerate(rows,1):
+                        if trade.get("net_r") is not None:
+                            equity+=float(trade["net_r"])
+                            curves.append({"Trade":index,"Equity R":equity,"Comparison":sid+" | "+(",".join(frames) or "No HTF")})
         if cumulative:
             import plotly.express as px
             totals=pd.DataFrame(cumulative)
