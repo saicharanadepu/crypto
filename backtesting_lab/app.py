@@ -30,7 +30,10 @@ def render():
     st.caption(f"{len(models)} configurations selected | target {50*len(models):,} resolved trades per run")
     start=int(pd.Timestamp(start_date,tz="UTC").timestamp())
     end=int(pd.Timestamp(end_date,tz="UTC").timestamp())
-    warm=start-499*60
+    # Align to Monday UTC and include 20 complete weekly candles before the test.
+    warm=((start-345600)//604800)*604800+345600-20*604800
+    peer_warm=start-499*60
+    st.caption(f'BTC warmup: {pd.Timestamp(warm,unit="s",tz="UTC").date()} onward; 20 closed weekly candles before the test. First download may be large.')
     if start>=end:
         st.error("End date must be after start date.")
         st.stop()
@@ -40,14 +43,14 @@ def render():
             coverage=download("BTC",warm,end,progress=lambda x:p.progress(float(x)))
             st.write(coverage)
             if any(s.startswith('DOW09') for s in models):
-                st.write(download('ETH',warm,end))
+                st.write(download('ETH',peer_warm,end))
         except Exception as e:
             st.error(str(e))
     if st.button("Run next 50 orders",type="primary",disabled=not models):
         try:
             data=load("BTC",warm,end)
             context=build_context(data)
-            peer=load('ETH',warm,end) if any(s.startswith('DOW09') for s in models) else None
+            peer=load('ETH',peer_warm,end) if any(s.startswith('DOW09') for s in models) else None
             p=st.progress(0.0)
             for i,sid in enumerate(models):
                 model,variant,liquidity=unpack(sid)
@@ -70,7 +73,7 @@ def render():
     if DEFAULT_RESULTS.exists():
         with sqlite3.connect(DEFAULT_RESULTS) as conn:
             for sid in models:
-                key=f"BTC:1M:{sid}:{start}:{end}:peer-v3"
+                key=f"BTC:1M:{sid}:{start}:{end}:warm-v4"
                 row=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
                 if not row: continue
                 state=json.loads(row[0])
@@ -96,7 +99,7 @@ def render():
         import io
         import zipfile
         scope_choice=st.radio("Execution data scope",["Selected strategies and dates","All local execution results"],key="cleanup_scope")
-        selected_keys={f"BTC:1M:{sid}:{start}:{end}:peer-v3" for sid in models}
+        selected_keys={f"BTC:1M:{sid}:{start}:{end}:warm-v4" for sid in models}
         with sqlite3.connect(DEFAULT_RESULTS,timeout=30) as conn:
             stored=conn.execute("SELECT scope,payload FROM state ORDER BY scope").fetchall()
         snapshot={key:payload for key,payload in stored if scope_choice=="All local execution results" or key in selected_keys}
