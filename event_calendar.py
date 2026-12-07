@@ -198,8 +198,73 @@ def nasdaq_listing_events(raw):
         rows.append(dict(date=stamp.astimezone(timezone.utc).isoformat(),asset="Market-wide",title=title,category="ETF launch",source=url,precision="Date only; Nasdaq scheduled listing, subject to change"))
     return rows
 
+def cboe_links(raw,base,now):
+    from html.parser import HTMLParser
+    from urllib.parse import urljoin,urlparse,parse_qs
+    from datetime import timedelta
+    links=set()
+    class Parser(HTMLParser):
+        def handle_starttag(self,tag,attrs):
+            if tag!="a": return
+            url=urljoin(base,dict(attrs).get("href",""))
+            p=urlparse(url);q=parse_qs(p.query)
+            if p.scheme!="https" or p.hostname!="www.cboe.com" or p.path.rstrip("/")!="/us/equities/notices/new_listings/details": return
+            if q.get("etf")!=["true"] or q.get("ipo")!=["true"]: return
+            try: day=datetime.fromisoformat(q["first_trade_dt"][0]).date()
+            except (KeyError,ValueError,IndexError): return
+            if now.date()-timedelta(days=2)<=day<=now.date()+timedelta(days=90): links.add(url)
+    Parser().feed(raw)
+    return sorted(links)
+
+def cboe_listing_events(raw,url):
+    from html.parser import HTMLParser
+    from urllib.parse import urlparse,parse_qs
+    p=urlparse(url)
+    if p.scheme!="https" or p.hostname!="www.cboe.com" or p.path.rstrip("/")!="/us/equities/notices/new_listings/details": return []
+    q=parse_qs(p.query)
+    if q.get("ipo")!=["true"] or q.get("etf")!=["true"]: return []
+    try: day=datetime.fromisoformat(q["first_trade_dt"][0]).date()
+    except (KeyError,ValueError,IndexError): return []
+    class Parser(HTMLParser):
+        def __init__(self): super().__init__();self.rows=[];self.row=None;self.cell=None
+        def handle_starttag(self,tag,attrs):
+            if tag=="tr": self.row=[]
+            elif tag=="td" and self.row is not None: self.cell=[]
+        def handle_data(self,data):
+            if self.cell is not None: self.cell.append(data)
+        def handle_endtag(self,tag):
+            if tag=="td" and self.cell is not None: self.row.append(" ".join(self.cell).strip());self.cell=None
+            elif tag=="tr" and self.row is not None: self.rows.append(self.row);self.row=None
+    parser=Parser();parser.feed(raw);out=[]
+    for row in parser.rows:
+        if len(row)<3: continue
+        ticker,name,date=row[:3]
+        if ticker not in q.get("symbols",[""])[0].split(","): continue
+        if not re.search(r"\b(bitcoin|ethereum|ether|solana|xrp|crypto|digital assets?|dogecoin|litecoin|tron)\b",name,re.I): continue
+        try: actual=datetime.strptime(date.split(", ",1)[-1],"%B %d, %Y").date()
+        except ValueError: continue
+        if actual!=day: continue
+        stamp=datetime.combine(day,datetime.min.time(),tzinfo=ZoneInfo("America/New_York"))
+        out.append(dict(date=stamp.astimezone(timezone.utc).isoformat(),asset="Market-wide",title=f"Cboe scheduled ETF launch: {ticker} — {name}",category="ETF launch",source=url,precision="Date only; exchange first trading date, subject to change"))
+    return out
+
+def discover_cboe():
+    now=datetime.now(timezone.utc);rows=[];links=set()
+    for year in {now.year,(now.year+1)} if now.month>=10 else {now.year}:
+        base=f"https://www.cboe.com/us/equities/notices/new_listings/{year}/"
+        r=requests.get(base,timeout=10);r.raise_for_status()
+        links.update(cboe_links(r.text,base,now))
+    for url in sorted(links)[:20]:
+        r=requests.get(url,timeout=8);r.raise_for_status()
+        rows.extend(cboe_listing_events(r.text,url))
+    return rows,len(links)
+
 def load():
     rows=confirmed_launches();health=["ETF launches: curated primary-source historical records; historical records; bounded SEC discovery below"]
+    try:
+        items,count=discover_cboe();rows.extend(items)
+        health.append(f"Cboe: {len(items)} crypto launches from {min(count,20)}/{count} eligible detail links; zero links may indicate dynamic page or no notices")
+    except Exception as e: health.append("Cboe unavailable: "+type(e).__name__)
     try:
         r=requests.get(NASDAQ_RSS,timeout=10);r.raise_for_status()
         items=nasdaq_listing_events(r.text);rows.extend(items)
