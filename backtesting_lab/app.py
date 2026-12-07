@@ -13,12 +13,20 @@ from backtesting_lab.runner import run_batch,DEFAULT_RESULTS,MODELS,strategy_id
 st.set_page_config(page_title="BTC Backtesting Lab",layout="wide")
 st.title("BTC Backtesting Lab")
 st.caption("Local research only | BTC/USD | 1M | Baseline prototype")
-st.warning("Base strategies only. Closed 5M context is integrated; peer and adaptive confirmations are not yet integrated. Results are not production-equivalent.")
+st.warning("Research prototype: peer confirmation and full historical warmup validation pending. Results are not production-equivalent.")
 a,b,c=st.columns(3)
 start_date=a.date_input("Start date (UTC)",dt.date.today()-dt.timedelta(days=30))
 end_date=b.date_input("End date (exclusive, UTC)",dt.date.today())
 c.selectbox("Timeframe",["1M"])
-models=st.multiselect("Strategies",list(MODELS),default=list(MODELS),format_func=lambda m: str(m))
+from smc_strategy_registry import STRATEGIES, configuration_ids
+configs=sorted(configuration_ids())
+family=st.selectbox("Strategy family",["All configurations","Base","RSI","Liquidity"])
+eligible=[s for s in configs if family=="All configurations" or (family=="Base" and ":" not in s) or (family=="RSI" and ":" in s and not s.endswith(":LIQ")) or (family=="Liquidity" and s.endswith(":LIQ"))]
+models=st.multiselect("Strategies",eligible,default=eligible,key="strategies_"+family)
+def unpack(sid):
+    parts=sid.split(":")
+    return STRATEGIES[parts[0]][0], parts[1] if len(parts)>1 else None, len(parts)>2
+st.caption(f"{len(models)} configurations selected | target {50*len(models):,} resolved trades per run")
 start=int(pd.Timestamp(start_date,tz="UTC").timestamp())
 end=int(pd.Timestamp(end_date,tz="UTC").timestamp())
 warm=start-499*60
@@ -36,9 +44,10 @@ if st.button("Run next 50 orders",type="primary",disabled=not models):
     try:
         data=load("BTC",warm,end)
         p=st.progress(0.0)
-        for i,model in enumerate(models):
-            with st.spinner(f"Running {model}"):
-                result=run_batch(data,model,start=start,end=end,limit=50)
+        for i,sid in enumerate(models):
+            model,variant,liquidity=unpack(sid)
+            with st.spinner(f"Running {sid}"):
+                result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity)
                 st.write(f"{result['strategy']}: {result['resolved']} resolved; history exhausted: {result['exhausted']}")
             p.progress((i+1)/len(models))
     except Exception as e:
@@ -55,8 +64,7 @@ def metrics(rows):
 latest=[]; cumulative=[]; trades=[]
 if DEFAULT_RESULTS.exists():
     with sqlite3.connect(DEFAULT_RESULTS) as conn:
-        for model in models:
-            sid=strategy_id(model)
+        for sid in models:
             key=f"BTC:1M:{sid}:{start}:{end}:baseline-htf-v2"
             row=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
             if not row: continue
