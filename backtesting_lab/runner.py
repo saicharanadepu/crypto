@@ -12,7 +12,7 @@ from smc_monitor import FRAMES
 
 DEFAULT_RESULTS = Path.home() / "CryptoBacktesting" / "btc_results.sqlite3"
 
-def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=False, db=DEFAULT_RESULTS, progress=None, prepared_context=None, peer=None):
+def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=False, db=DEFAULT_RESULTS, progress=None, prepared_context=None, peer=None, signal_cache=None):
     """Run one base model, preserving state between nonoverlapping batches."""
     if (liquidity and variant is None) or variant not in (None,*VARIANTS) or model not in MODELS or not 1<=limit<=500 or start>=end:
         raise ValueError("Invalid batch settings")
@@ -83,7 +83,13 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
                 peer_closed=None if peer is None else peer.iloc[:peer.timestamp.searchsorted(t,side='right')].tail(500)
                 biases=None
                 for side in (1,-1):
-                    out=detect(window,side,model,htf,peer_closed)
+                    cache_key=(model,t,side)
+                    if signal_cache is not None and cache_key in signal_cache:
+                        out=signal_cache[cache_key]
+                    else:
+                        out=detect(window,side,model,htf,peer_closed)
+                        if signal_cache is not None:
+                            signal_cache[cache_key]=out
                     if "Reference entry" not in out: continue
                     stamp=pd.to_datetime(out.get("Signal UTC"),utc=True,errors="coerce")
                     if pd.isna(stamp) or int(stamp.timestamp())!=t: continue
