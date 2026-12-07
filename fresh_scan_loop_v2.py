@@ -18,7 +18,7 @@ def run_scope(conn,asset,tf,frame,contexts,peer,now_epoch):
         if minute is None:
             raise ValueError("Missing minute reconciliation data")
         before={r["setup_id"]:deepcopy(r) for r in rows}
-        reconcile_filled(rows,asset,minute[minute.timestamp+60<=now_epoch])
+        reconcile_filled(rows,asset,minute[minute.timestamp+60<=now_epoch],closed_before=now_epoch)
         if any(r.get("coverage_gap") and r.get("status")=="PENDING" and r.get("filled") for r in rows):
             raise ValueError("Unresolved minute coverage gap")
         changed=[normalize_trade(r,asset,tf) for r in rows if before.get(r["setup_id"])!=r]
@@ -35,7 +35,7 @@ def run_scope(conn,asset,tf,frame,contexts,peer,now_epoch):
         # Reconcile only through this candle's close, never future candles.
         boundary=epoch+step
         verified=minute[minute.timestamp+60<=boundary]
-        reconcile_filled(rows,asset,verified)
+        reconcile_filled(rows,asset,verified,closed_before=boundary)
         if any(r.get("coverage_gap") and r.get("status")=="PENDING" and r.get("filled") for r in rows):
             raise ValueError("Unresolved minute coverage gap")
         scan(data[data.timestamp<=epoch],asset,tf,rows,"Forward paper",
