@@ -98,7 +98,7 @@ def validate_scan_coverage(d, step, last=None, *, now=None):
 
 def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None,checkpoint=None):
     validate_active_ledger(rows,asset,tf,mode)
-    from strategy_configuration import load as load_config, allowed
+    from strategy_configuration import load as load_config, allowed, resolve
     config=load_config()
     step=FRAMES[tf]; seen={r["setup_id"] for r in rows}
     active=[r for r in rows if r["timeframe"]==tf and r["mode"]==mode and r["status"]=="PENDING"]
@@ -147,12 +147,16 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None,checkpoint=No
         for model in MODELS:
             for side in (1,-1):
                 if not allowed(asset,strategy_id(model),tf,side,config): continue
-                out=detect(window,side,model,htf,peer_closed)
+                confirmation_mode=resolve(asset,strategy_id(model),config).get('confirmation_mode','baseline')
+                out=detect(window,side,model,htf,peer_closed,confirmation_mode=confirmation_mode)
                 if "Reference entry" not in out: continue
                 signal=pd.to_datetime(out.get("Signal UTC"),utc=True,errors="coerce")
                 if pd.isna(signal) or int(signal.timestamp())!=int(bar.timestamp): continue
                 stamp=int(bar.timestamp)+step
                 sid=strategy_id(model); direction=out["Direction"]
+                evidence=list(out.get('Secondary evidence',()))
+                metadata=dict(confirmation_mode=confirmation_mode,secondary_evidence=evidence)
+                suffix='-balanced-v1' if confirmation_mode=='balanced' else ''
                 if filters and filters.get(side):
                     def closed_frame(frame,seconds):
                         return None if frame is None else frame.assign(close_time=frame.timestamp+seconds)
@@ -169,7 +173,7 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None,checkpoint=No
                             name=lid+" "+model
                             key_l=hashlib.sha256(f"{asset}:{tf}:{lid}:{direction}:{stamp}:{mode}".encode()).hexdigest()
                             if key_l in seen or (name,direction,stamp) in existing: continue
-                            lr=dict(setup_id=key_l,pair=asset+"USD",timeframe=tf,strategy=name,version="liquidity-v1",experiment="adaptive-liquidity",htf_alignment=alignment(tf,direction,biases),htf_biases=biases,side=direction,mode=mode,signal_close=stamp,reference_entry=plan["entry"],stop=plan["stop"],atr=plan["atr"],target_pools=plan["targets"],filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
+                            lr=dict(setup_id=key_l,pair=asset+"USD",timeframe=tf,strategy=name,version="liquidity-v1"+suffix,**metadata,experiment="adaptive-liquidity",htf_alignment=alignment(tf,direction,biases),htf_biases=biases,side=direction,mode=mode,signal_close=stamp,reference_entry=plan["entry"],stop=plan["stop"],atr=plan["atr"],target_pools=plan["targets"],filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
                             for k,t in enumerate(plan["targets"],1): lr[f"tp{k}_price"]=t["price"]
                             rows.append(lr); active.append(lr); seen.add(key_l); existing.add((name,direction,stamp))
                 for variant in filters.get(side,()):
@@ -179,16 +183,16 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None,checkpoint=No
                     akey=hashlib.sha256(f"{asset}:{tf}:{aid}:2.2:{direction}:{stamp}:{mode}".encode()).hexdigest()
                     identity_a=(name,direction,stamp)
                     if akey in seen or identity_a in existing: continue
-                    row_a=dict(setup_id=akey,pair=asset+"USD",timeframe=tf,strategy=name,version="2.2",experiment="adaptive-15d",htf_alignment=alignment(tf,direction,biases),htf_biases=biases,side=direction,mode=mode,signal_close=stamp,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
+                    row_a=dict(setup_id=akey,pair=asset+"USD",timeframe=tf,strategy=name,version="2.2"+suffix,**metadata,experiment="adaptive-15d",htf_alignment=alignment(tf,direction,biases),htf_biases=biases,side=direction,mode=mode,signal_close=stamp,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
                     rows.append(row_a); active.append(row_a); seen.add(akey); existing.add(identity_a)
                 if not replay and any(str(x.get("strategy","")).split(" ",1)[0]==sid for x in active): continue
-                version="2.0" if replay else "2.2"
+                version=("2.0" if replay else "2.2")+suffix
                 biases={k:structure_bias(v[v.timestamp+FRAMES[k]<=stamp]) for k,v in (contexts or {}).items() if FRAMES[k]>step}
                 classification=alignment(tf,direction,biases)
                 key=hashlib.sha256(f"{asset}:{tf}:{sid}:{version}:{direction}:{stamp}:{mode}".encode()).hexdigest()
                 identity=(sid+" "+model,direction,stamp)
                 if key in seen or identity in existing or (not replay and stamp<experiment_start): continue
-                row=dict(setup_id=key,pair=asset+"USD",timeframe=tf,strategy=sid+" "+model,version=version,recovered=bool(recovering),htf_alignment=classification,htf_biases=biases,side=direction,mode=mode,signal_close=stamp,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
+                row=dict(setup_id=key,pair=asset+"USD",timeframe=tf,strategy=sid+" "+model,version=version,**metadata,recovered=bool(recovering),htf_alignment=classification,htf_biases=biases,side=direction,mode=mode,signal_close=stamp,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
                 rows.append(row); active.append(row); seen.add(key); existing.add(identity)
     if checkpoint is None and not replay and len(indices):
         if recovering: cursors[recovery_key]=True
