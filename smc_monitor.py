@@ -19,6 +19,9 @@ def save(p,rows):
 def advance(row,bar,step):
     t=int(bar.timestamp)
     if row["status"]!="PENDING" or t<row["signal_close"] or t<=row.get("last_bar",-1): return
+    # Filled forward trades are owned by minute reconciliation, not coarse bars.
+    if row.get("mode")=="Forward paper" and row.get("filled"):
+        return
     if t!=row.get("last_bar",row["signal_close"]-step)+step:
         if row.get("filled"):
             row["coverage_gap"]=True
@@ -41,11 +44,13 @@ def advance(row,bar,step):
             if risk<=0 or sign*(target-e)-.001*(e+target)<2*risk or sign*(row["tp1_price"]-e)<=0:
                 row.update(status="EXPIRED",exit_reason="STRUCTURAL_RR_AT_FILL"); return
         row.update(filled=True,entry=e,filled_at=t,risk=abs(e-s))
+        if row.get("mode")=="Forward paper": row["minute_checked_until"]=t
         if str(row.get('pair','')).endswith('USDTUSD') or str(row.get('pair','')).endswith('USDT'):
             row.update(position_notional=10.0,qty=10.0/e)
         if row.get("version")!="liquidity-v1":
             for k in (1,2,3): row[f"tp{k}_price"]=e+sign*k*row["risk"]
         if adjusted is not None: row["tp2_price"]=adjusted
+    if row.get("mode")=="Forward paper": return
     e,s,r=row["entry"],row["stop"],row["risk"]
     adverse=float(bar.low if sign==1 else bar.high); favorable=float(bar.high if sign==1 else bar.low)
     stop=sign*(adverse-s)<=0; target=sign*(favorable-row["tp2_price"])>=0
@@ -229,10 +234,14 @@ def recover_minutes(asset,start,minute_data):
     return pd.concat([data,*chunks],ignore_index=True).drop_duplicates("timestamp").sort_values("timestamp") if chunks else data
 
 
+def minute_exit_start(row):
+    # Existing rows without a minute cursor must replay from their actual fill.
+    return max(int(row["filled_at"]),int(row.get("minute_checked_until",0)))
+
 def reconcile_filled(rows, asset, minute_data, *, closed_before=None):
     # Reconcile only already-filled forward trades using the same exchange.
     # Do not invent fills or infer ordering inside a candle.
-    starts=[max(int(r["filled_at"]),int(r.get("last_bar",r["filled_at"]-FRAMES[r["timeframe"]]))+FRAMES[r["timeframe"]],int(r.get("minute_checked_until",0))) for r in rows if r.get("mode")=="Forward paper" and r.get("status")=="PENDING" and r.get("filled")]
+    starts=[minute_exit_start(r) for r in rows if r.get("mode")=="Forward paper" and r.get("status")=="PENDING" and r.get("filled")]
     if starts:
         try: minute_data=recover_minutes(asset,min(starts),minute_data)
         except Exception as e: print(f"{asset} minute recovery failed: {e}",flush=True)
@@ -242,7 +251,7 @@ def reconcile_filled(rows, asset, minute_data, *, closed_before=None):
         if row.get("mode")!="Forward paper" or row.get("status")!="PENDING" or not row.get("filled"):
             continue
         step=FRAMES[row["timeframe"]]
-        start=max(int(row["filled_at"]), int(row.get("last_bar",row["filled_at"]-step))+step, int(row.get("minute_checked_until",0)))
+        start=minute_exit_start(row)
         bars=minute_data[minute_data.timestamp>=start]
         expected=start
         for bar in bars.itertuples():
