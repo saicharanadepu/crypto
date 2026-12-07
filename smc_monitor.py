@@ -198,20 +198,36 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None,checkpoint=No
         cursor_path.write_text(json.dumps(cursors,indent=2))
 def recover_minutes(asset,start,minute_data):
     import requests,time
-    if minute_data.empty or start>=int(minute_data.timestamp.iloc[0]): return minute_data
-    end=int(minute_data.timestamp.iloc[0])
-    # Bound each run; never skip an unverified gap.
+    # Recover internal gaps as well as missing history, with bounded work.
+    data=minute_data.sort_values("timestamp").drop_duplicates("timestamp")
+    end=int(data.timestamp.iloc[-1])+60 if not data.empty else int(time.time())//60*60
     stop=min(end,start+10000*60)
+    known=set(int(t) for t in data.timestamp)
     chunks=[]
-    for cursor in range(start,stop,1000*60):
+    cursor=start
+    requests_used=0
+    while cursor<stop and requests_used<10:
+        if cursor in known:
+            cursor+=60
+            continue
         boundary=min(stop,cursor+1000*60)
-        r=requests.get(f"https://www.bitstamp.net/api/v2/ohlc/{asset.lower()}usd/",params={"step":60,"limit":1000,"start":cursor,"end":boundary-1,"exclude_current_candle":"true"},timeout=12)
-        r.raise_for_status()
-        d=pd.DataFrame(r.json()["data"]["ohlc"])
-        if d.empty: break
-        for col in ("timestamp","open","high","low","close"): d[col]=pd.to_numeric(d[col])
-        chunks.append(d[(d.timestamp>=cursor)&(d.timestamp<boundary)])
-    return pd.concat([*chunks,minute_data],ignore_index=True).drop_duplicates("timestamp").sort_values("timestamp") if chunks else minute_data
+        try:
+            r=requests.get(f"https://www.bitstamp.net/api/v2/ohlc/{asset.lower()}usd/",params={"step":60,"limit":1000,"start":cursor,"end":boundary-1,"exclude_current_candle":"true"},timeout=12)
+            requests_used+=1
+            r.raise_for_status()
+            d=pd.DataFrame(r.json()["data"]["ohlc"])
+            if d.empty: break
+            for col in ("timestamp","open","high","low","close"): d[col]=pd.to_numeric(d[col])
+            d=d[(d.timestamp>=cursor)&(d.timestamp<boundary)]
+            if d.empty: break
+            chunks.append(d)
+            known.update(int(t) for t in d.timestamp)
+            if cursor not in known: break
+        except Exception as exc:
+            print(f"{asset} minute recovery paused at {cursor}: {type(exc).__name__}",flush=True)
+            break
+    return pd.concat([data,*chunks],ignore_index=True).drop_duplicates("timestamp").sort_values("timestamp") if chunks else data
+
 
 def reconcile_filled(rows, asset, minute_data, *, closed_before=None):
     # Reconcile only already-filled forward trades using the same exchange.
@@ -221,7 +237,7 @@ def reconcile_filled(rows, asset, minute_data, *, closed_before=None):
         try: minute_data=recover_minutes(asset,min(starts),minute_data)
         except Exception as e: print(f"{asset} minute recovery failed: {e}",flush=True)
     cutoff=int(time.time()) if closed_before is None else min(int(time.time()),int(closed_before))
-    minute_data=minute_data[minute_data.timestamp+60<=cutoff].sort_values("timestamp")
+    minute_data=minute_data[minute_data.timestamp+60<=cutoff].sort_values("timestamp").drop_duplicates("timestamp")
     for row in rows:
         if row.get("mode")!="Forward paper" or row.get("status")!="PENDING" or not row.get("filled"):
             continue
