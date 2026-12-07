@@ -52,12 +52,24 @@ def render():
             context=build_context(data)
             peer=load('ETH',peer_warm,end) if any(s.startswith('DOW09') for s in models) else None
             p=st.progress(0.0)
+            failures=[]
             for i,sid in enumerate(models):
-                model,variant,liquidity=unpack(sid)
-                with st.spinner(f"Running {sid}"):
-                    result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith('DOW09') else None)
-                    st.write(f"{result['strategy']}: {result['resolved']} resolved; history exhausted: {result['exhausted']}")
-                p.progress((i+1)/len(models))
+                try:
+                    model,variant,liquidity=unpack(sid)
+                    with st.spinner(f"Running {sid} ({i+1}/{len(models)})"):
+                        result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith('DOW09') else None)
+                        st.write(f"{result['strategy']}: {result['resolved']} resolved; target reached: {result.get('target_reached',False)}; history exhausted: {result['exhausted']}")
+                except Exception as exc:
+                    failures.append({"Strategy":sid,"Error":str(exc)})
+                    st.error(f"{sid}: {exc}")
+                finally:
+                    p.progress((i+1)/len(models))
+            if failures:
+                st.warning(f"{len(failures)} configurations failed; other configurations continued.")
+                st.dataframe(pd.DataFrame(failures),hide_index=True)
+                st.download_button("Download execution errors",pd.DataFrame(failures).to_csv(index=False),file_name="execution_errors.csv")
+            else:
+                st.success("All selected configurations processed.")
         except Exception as e:
             st.error(str(e))
     def metrics(rows):
