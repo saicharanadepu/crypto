@@ -12,6 +12,7 @@ def test_root_backtesting_navigation():
         assert not app.exception
         assert any(x.label=="Asset Intelligence" for x in app.selectbox)
         assert any(x.label=="Run next 50" or "Run next 50" in x.label for x in app.button)
+        assert len(next(x for x in app.selectbox if x.label=="Timeframe").options)==10
         app.selectbox(key="asset_workspace_selection").set_value("ETH").run(timeout=60)
         assert not app.exception
-        assert any("BTC/USD 1M only" in x.value for x in app.info)
+        assert any("BTC/USD only" in x.value for x in app.info)
