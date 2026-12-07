@@ -304,3 +304,21 @@ def test_minute_reconciliation_flags_trailing_gap(monkeypatch):
     assert trade["status"]=="PENDING"
     assert trade["minute_checked_until"]==60
     assert trade["coverage_gap"] is True
+
+
+@pytest.mark.parametrize("tf",list(FRAMES))
+def test_production_scan_coverage_guard(tf):
+    import pandas as pd
+    from smc_monitor import validate_scan_coverage
+    step=FRAMES[tf]
+    stamps=[i*step for i in range(102)]
+    frame=pd.DataFrame({"timestamp":stamps})
+    assert validate_scan_coverage(frame,step,stamps[99],now=102*step)==stamps
+    with pytest.raises(ValueError,match="Missing or duplicate"):
+        validate_scan_coverage(frame.drop(index=100),step,stamps[99])
+    with pytest.raises(ValueError,match="Missing or duplicate"):
+        validate_scan_coverage(pd.concat([frame,frame.tail(1)]),step,stamps[99])
+    with pytest.raises(ValueError,match="checkpoint continuity"):
+        validate_scan_coverage(frame,step,-2*step)
+    with pytest.raises(ValueError,match="Developing"):
+        validate_scan_coverage(frame,step,stamps[99],now=102*step-1)
