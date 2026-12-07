@@ -322,15 +322,16 @@ def render():
             with st.expander(f"{timeframe} — strategy summary",expanded=True):
                 ranked=totals.sort_values(["Net R","Max drawdown R","Resolved"],ascending=[False,True,False])
                 st.dataframe(trading_colors(ranked),hide_index=True,use_container_width=True)
-            # Streamlit expanders cannot be nested reliably across supported versions.
-            for item in ranked.to_dict("records"):
-                label=item["Strategy"]+" | "+item["HTF"]
-                with st.expander(f"{timeframe} / {label} — {item['Resolved']} trades | {item['Pass']}W / {item['Fail']}L | {item['Net R']:+.3f} R"):
-                    st.dataframe(trading_colors(pd.DataFrame([item])),hide_index=True,use_container_width=True)
-                    comparison_key=item["Strategy"]+" | "+("No HTF" if item["HTF"]=="None" else item["HTF"])
-                    records=[row for row in trades if row["Comparison"]==comparison_key]
-                    if records: st.dataframe(trading_colors(pd.DataFrame(records)),hide_index=True,use_container_width=True)
-                    else: st.caption("No closed trade records.")
+            # Render trade details only for the selected configuration, not every collapsed panel.
+            options={(item["Strategy"],item["HTF"]):item for item in ranked.to_dict("records")}
+            selected=st.selectbox("Inspect strategy trades",list(options),format_func=lambda key:f"{key[0]} | {key[1]}",key="bt_inspect_strategy")
+            item=options[selected]
+            with st.expander(f"{timeframe} / {selected[0]} — {item['Resolved']} trades | {item['Pass']}W / {item['Fail']}L | {item['Net R']:+.3f} R",expanded=True):
+                st.dataframe(trading_colors(pd.DataFrame([item])),hide_index=True,use_container_width=True)
+                comparison_key=selected[0]+" | "+("No HTF" if selected[1]=="None" else selected[1])
+                records=[row for row in trades if row["Comparison"]==comparison_key]
+                if records: st.dataframe(trading_colors(pd.DataFrame(records)),hide_index=True,use_container_width=True)
+                else: st.caption("No closed trade records.")
         else: st.info("Run a strategy to populate the report.")
         st.subheader("Execution Data Management")
         st.caption("Manage local backtest results only. Historical candle cache and production data are not affected.")
