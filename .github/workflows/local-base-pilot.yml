@@ -1,0 +1,39 @@
+name: Local Base Strategy Pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [local-backtesting-1m]
+    paths:
+      - .github/workflows/local-base-pilot.yml
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - group: smc-a
+            ids: SMC01,SMC02,SMC03,SMC04,SMC05,SMC06,SMC07
+          - group: smc-b
+            ids: SMC08,SMC09,SMC10,SMC11,SMC12,SMC13,SMC14
+          - group: smc-dow
+            ids: SMC15,SMC16,SMC17,SMC18,DOW01,DOW02,DOW03
+          - group: dow
+            ids: DOW04,DOW05,DOW06,DOW07,DOW08,DOW09,DOW10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m backtesting_lab.market_pilot
+        env:
+          PILOT_STRATEGIES: ${{ matrix.ids }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: base-pilot-${{ matrix.group }}
+          path: market_pilot_report.csv
+          if-no-files-found: warn
