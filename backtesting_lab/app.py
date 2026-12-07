@@ -216,6 +216,7 @@ def render():
         def show_live():
             live_table.dataframe(trading_colors(pd.DataFrame(live_rows)),hide_index=True,use_container_width=True,height=min(420, 38+35*max(1,len(live_rows))))
         show_live()
+        worker_count=st.selectbox("Parallel strategy workers",[1,2,3,4],index=1,key="bt_workers")
         if st.button("Run next 50 orders",type="primary",disabled=not plans or not ready):
             try:
                 for item in live_rows:
@@ -240,44 +241,48 @@ def render():
                 detail=st.empty()
                 # Group related configurations to reuse signals before cache eviction.
                 execution_order=sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))
-                for i,(sid,frames) in enumerate(execution_order):
-                    try:
-                        live_rows[i]["Execution"]="Running"
-                        show_live()
-                        model,variant,liquidity=unpack(sid)
-                        with st.spinner(f"Running {sid} ({i+1}/{len(plans)})"):
-                            import time
-                            scan_started=time.monotonic()
-                            def report_scan(cursor,resolved,target):
-                                fraction=min(1.0,max(0.0,(cursor+step-start)/(end-start)))
-                                elapsed=time.monotonic()-scan_started
-                                stamp=pd.Timestamp(cursor,unit="s",tz="UTC")
-                                p.progress((i+fraction)/len(plans),text=f"{sid}: history scanned {fraction:.1%} | {resolved}/{target} resolved | {elapsed:.0f}s elapsed")
-                                detail.caption(f"Historical cursor: {stamp} | {(cursor+step-start)//step:,}/{(end-start)//step:,} candles covered")
-                            def report_progress(resolved,target):
-                                hydrate_live(i)
+                from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
+                from queue import SimpleQueue, Empty
+                events=SimpleQueue()
+                def execute(i,sid,frames):
+                    events.put((i,"started",None))
+                    model,variant,liquidity=unpack(sid)
+                    return run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith("DOW09") else None,progress=lambda n,target:events.put((i,"checkpoint",n)),signal_cache=BoundedSignals(),timeframe=timeframe,confirmation_frames=frames,scan_progress=lambda cursor,n,target:events.put((i,"scan",cursor)))
+                completed_count=0
+                fractions={}
+                with ThreadPoolExecutor(max_workers=int(worker_count)) as pool:
+                    pending={pool.submit(execute,i,sid,frames):i for i,(sid,frames) in enumerate(execution_order)}
+                    while pending:
+                        done,_=wait(pending,timeout=0.5,return_when=FIRST_COMPLETED)
+                        dirty=set()
+                        while True:
+                            try: i,kind,value=events.get_nowait()
+                            except Empty: break
+                            if kind=="started":
                                 live_rows[i]["Execution"]="Running"
-                                live_rows[i]["Batch resolved"]=resolved
-                                show_live()
-                                detail.caption(f"{sid} | {resolved}/{target} resolved trades in current batch | Historical scan active")
-                            detail.caption(f"{sid} | Starting or resuming historical scan")
-                            result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith('DOW09') else None,progress=report_progress,signal_cache=signal_cache,timeframe=timeframe,confirmation_frames=frames,scan_progress=report_scan)
+                            elif kind=="checkpoint":
+                                dirty.add(i)
+                            else:
+                                fractions[i]=min(1.0,max(0.0,(value+step-start)/(end-start)))
+                        for i in dirty:
                             hydrate_live(i)
-                            rows=result["cumulative"]
-                            wins=sum(row["status"]=="TP2" for row in rows)
-                            losses=sum(row["status"]=="SL" for row in rows)
-                            n=wins+losses
-                            rate=100*wins/n if n else None
-                            live_rows[i].update({"Execution":"Target reached" if result.get("target_reached") else "History exhausted" if result["exhausted"] else "Batch complete","Batch resolved":result["resolved"],"Wins":wins,"Losses":losses,"Win rate %":round(rate,2) if rate is not None else None,"Total resolved":n,"Qualification":("Pass" if rate>=20 else "Fail") if n>=500 else "Insufficient sample"})
-                            show_live()
-                            st.write(f"{result['strategy']}: {result['resolved']} resolved; target reached: {result.get('target_reached',False)}; history exhausted: {result['exhausted']}")
-                    except Exception as exc:
-                        live_rows[i].update({"Execution":"Error","Error":str(exc)})
+                            live_rows[i]["Execution"]="Running"
+                        for future in done:
+                            i=pending.pop(future)
+                            sid,frames=execution_order[i]
+                            try:
+                                result=future.result()
+                                hydrate_live(i)
+                                live_rows[i].update({"Execution":"Target reached" if result.get("target_reached") else "History exhausted" if result["exhausted"] else "Batch complete","Batch resolved":result["resolved"]})
+                            except Exception as exc:
+                                live_rows[i].update({"Execution":"Error","Error":str(exc)})
+                                failures.append({"Strategy":sid,"HTF":",".join(frames) or "None","Error":str(exc)})
+                            fractions.pop(i,None)
+                            completed_count+=1
                         show_live()
-                        failures.append({"Strategy":sid,"HTF":",".join(frames) or "None","Error":str(exc)})
-                        st.error(f"{sid}: {exc}")
-                    finally:
-                        p.progress((i+1)/len(plans),text=f"Configurations processed: {i+1}/{len(plans)} ({(i+1)/len(plans):.1%})")
+                        running=sum(item["Execution"]=="Running" for item in live_rows)
+                        p.progress(min(1.0,(completed_count+sum(fractions.values()))/len(plans)),text=f"Configurations processed: {completed_count}/{len(plans)} | Running: {running}")
+                        detail.caption(f"Parallel workers: {worker_count} | Completed: {completed_count} | Remaining: {len(pending)}")
                 detail.empty()
                 if failures:
                     st.warning(f"{len(failures)} configurations failed; other configurations continued.")
