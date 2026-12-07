@@ -4,6 +4,7 @@ on:
     - cron: '*/5 * * * *'
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - 'smc_monitor.py'
       - '.github/workflows/smc-monitor.yml'
@@ -18,10 +19,14 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - run: pip install numpy pandas streamlit requests plotly
+      - name: Synchronize latest ledger before scanning
+        run: git pull --ff-only origin main
       - name: Scan all assets and models
         id: scan
         continue-on-error: true
