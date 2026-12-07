@@ -25,8 +25,11 @@ def main():
     rows=frame.to_dict(orient='records')
     count=sum(r['Signal']!='NO DATA' for r in rows)
     if not count: raise RuntimeError('No valid market data; preserve previous successful snapshot')
+    # Reject catastrophic partial refreshes rather than replacing healthy data.
+    if count/len(pairs)<0.75:
+        raise RuntimeError(f'Market coverage degraded: {count}/{len(pairs)}; preserving previous snapshot')
     stamp=datetime.now(timezone.utc).isoformat()
-    payload={'timestamp':stamp,'tracked':len(pairs),'analyzed':count,'rows':json.loads(pd.DataFrame(rows).to_json(orient='records'))}
+    payload={'timestamp':stamp,'tracked':len(pairs),'analyzed':count,'coverage_ratio':count/len(pairs),'missing_pairs':len(pairs)-count,'rows':json.loads(pd.DataFrame(rows).to_json(orient='records'))}
     dest=root/'data';dest.mkdir(exist_ok=True)
     tmp=dest/'latest.tmp';tmp.write_text(json.dumps(payload,allow_nan=False));os.replace(tmp,dest/'latest.json')
 if __name__=='__main__': main()
