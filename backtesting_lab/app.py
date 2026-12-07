@@ -199,12 +199,20 @@ def render():
                         show_live()
                         model,variant,liquidity=unpack(sid)
                         with st.spinner(f"Running {sid} ({i+1}/{len(plans)})"):
+                            import time
+                            scan_started=time.monotonic()
+                            def report_scan(cursor,resolved,target):
+                                fraction=min(1.0,max(0.0,(cursor+step-start)/(end-start)))
+                                elapsed=time.monotonic()-scan_started
+                                stamp=pd.Timestamp(cursor,unit="s",tz="UTC")
+                                p.progress((i+fraction)/len(plans),text=f"{sid}: history scanned {fraction:.1%} | {resolved}/{target} resolved | {elapsed:.0f}s elapsed")
+                                detail.caption(f"Historical cursor: {stamp} | {(cursor+step-start)//step:,}/{(end-start)//step:,} candles covered")
                             def report_progress(resolved,target):
                                 live_rows[i]["Batch resolved"]=resolved
                                 show_live()
                                 detail.caption(f"{sid} | {resolved}/{target} resolved trades in current batch | Historical scan active")
                             detail.caption(f"{sid} | Starting or resuming historical scan")
-                            result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith('DOW09') else None,progress=report_progress,signal_cache=signal_cache,timeframe=timeframe,confirmation_frames=frames)
+                            result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith('DOW09') else None,progress=report_progress,signal_cache=signal_cache,timeframe=timeframe,confirmation_frames=frames,scan_progress=report_scan)
                             rows=result["cumulative"]
                             wins=sum(row["status"]=="TP2" for row in rows)
                             losses=sum(row["status"]=="SL" for row in rows)
