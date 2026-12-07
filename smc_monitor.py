@@ -183,11 +183,15 @@ def main():
             path,rows=load(asset)
             contexts={}
             for tf,step in FRAMES.items():
+                if asset == 'ZEC' and tf == '1W':
+                    continue
                 try: contexts[tf]=candles(step,asset)
                 except Exception as e: errors.append(f"{asset} {tf}: {e}")
             if "1M" in contexts:
                 reconcile_filled(rows,asset,contexts["1M"])
             for tf in ([args.tf] if args.tf else FRAMES):
+                if asset == 'ZEC' and tf == '1W':
+                    continue
                 if tf not in contexts:
                     print(f"Skipping {asset} {tf}: validated candles unavailable; cursor and trades retained")
                     continue
