@@ -17,7 +17,7 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install -r requirements.txt pytest
       - run: python -m compileall -q backtesting_lab
-      - run: python -m pytest -v test_local_minute_history.py test_local_backtesting_runner.py test_local_execution_ui.py test_local_all_configs.py test_local_leaderboard.py
+      - run: python -m pytest -v test_local_minute_history.py test_local_backtesting_runner.py test_local_execution_ui.py test_local_all_configs.py test_local_leaderboard.py test_local_root_navigation.py
       - name: Render backtesting frontend
         run: |
           python - <<'PY'
