@@ -89,3 +89,56 @@ for title,records in [("Latest batch",latest),("Cumulative leaderboard",cumulati
         st.dataframe(frame,use_container_width=True,hide_index=True)
         st.download_button("Download CSV",frame.to_csv(index=False),file_name=title.lower().replace(" ","_")+".csv",key=title)
     else: st.info("No results yet.")
+
+st.subheader("Execution Data Management")
+st.caption("Manage local backtest results only. Historical candle cache and production data are not affected.")
+if DEFAULT_RESULTS.exists():
+    import io
+    import zipfile
+    scope_choice=st.radio("Execution data scope",["Selected strategies and dates","All local execution results"],key="cleanup_scope")
+    selected_keys={f"BTC:1M:{sid}:{start}:{end}:peer-v3" for sid in models}
+    with sqlite3.connect(DEFAULT_RESULTS,timeout=30) as conn:
+        stored=conn.execute("SELECT scope,payload FROM state ORDER BY scope").fetchall()
+    snapshot={key:payload for key,payload in stored if scope_choice=="All local execution results" or key in selected_keys}
+    states={key:json.loads(payload) for key,payload in snapshot.items()}
+    st.write(f"{len(states)} saved strategy executions | {sum(len(v['trades']) for v in states.values()):,} closed records")
+    st.caption(f"Results database: {DEFAULT_RESULTS.stat().st_size/1048576:.2f} MB")
+    if states:
+        archive=io.BytesIO()
+        summaries=[]; batch_rows=[]; trade_rows=[]
+        for key,state in states.items():
+            summaries.append({"Scope":key,"Cursor":state["cursor"],"Open":int(state["active"] is not None),**metrics(state["trades"])})
+            for i,batch in enumerate(state["batches"],1):
+                batch_rows.append({"Scope":key,"Batch":i,**batch,**metrics(state["trades"][batch["first"]:batch["last"]])})
+            trade_rows.extend({"Scope":key,**row} for row in state["trades"])
+        with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED) as z:
+            z.writestr("execution_snapshot.json",json.dumps(states,indent=2))
+            for name,rows in [("summary",summaries),("batches",batch_rows),("trades",trade_rows)]:
+                z.writestr(name+".csv",pd.DataFrame(rows).to_csv(index=False))
+        st.download_button("Export execution data (ZIP)",archive.getvalue(),file_name="btc_backtest_execution.zip",mime="application/zip")
+        st.warning("Deleting results also deletes their checkpoints and open simulated trades. Future runs restart from the selected start date. Export first if you need the records.")
+        confirmed=st.checkbox("I confirm permanent deletion of the displayed execution data")
+        if st.button("Delete execution data",disabled=not confirmed):
+            try:
+                with sqlite3.connect(DEFAULT_RESULTS,timeout=30) as conn:
+                    conn.execute("BEGIN IMMEDIATE")
+                    for key,payload in snapshot.items():
+                        current=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
+                        if current is None or current[0]!=payload:
+                            raise RuntimeError("Execution data changed; refresh and review before deleting.")
+                    conn.executemany("DELETE FROM state WHERE scope=?",[(key,) for key in snapshot])
+                try:
+                    with sqlite3.connect(DEFAULT_RESULTS,timeout=30,isolation_level=None) as conn:
+                        conn.execute("VACUUM")
+                    st.session_state["cleanup_notice"]="Execution data deleted and database compacted."
+                except sqlite3.Error as e:
+                    st.session_state["cleanup_notice"]="Execution data deleted; compaction failed: "+str(e)
+                st.rerun()
+            except Exception as e:
+                st.error(str(e))
+    else:
+        st.info("No saved executions in this scope.")
+else:
+    st.info("No execution database yet.")
+if "cleanup_notice" in st.session_state:
+    st.info(st.session_state.pop("cleanup_notice"))
