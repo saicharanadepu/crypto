@@ -16,11 +16,11 @@ def load(asset):
 def save(p,rows):
     p.parent.mkdir(exist_ok=True)
     tmp=p.with_suffix(".tmp"); tmp.write_text(json.dumps(rows,indent=2,allow_nan=False)); os.replace(tmp,p)
-def advance(row,bar,step):
+def advance(row,bar,step,*,minute_owned=False):
     t=int(bar.timestamp)
     if row["status"]!="PENDING" or t<row["signal_close"] or t<=row.get("last_bar",-1): return
     # Filled forward trades are owned by minute reconciliation, not coarse bars.
-    if row.get("mode")=="Forward paper" and row.get("filled"):
+    if minute_owned and row.get("mode")=="Forward paper" and row.get("filled"):
         return
     if t!=row.get("last_bar",row["signal_close"]-step)+step:
         if row.get("filled"):
@@ -44,13 +44,13 @@ def advance(row,bar,step):
             if risk<=0 or sign*(target-e)-.001*(e+target)<2*risk or sign*(row["tp1_price"]-e)<=0:
                 row.update(status="EXPIRED",exit_reason="STRUCTURAL_RR_AT_FILL"); return
         row.update(filled=True,entry=e,filled_at=t,risk=abs(e-s))
-        if row.get("mode")=="Forward paper": row["minute_checked_until"]=t
+        if minute_owned and row.get("mode")=="Forward paper": row["minute_checked_until"]=t
         if str(row.get('pair','')).endswith('USDTUSD') or str(row.get('pair','')).endswith('USDT'):
             row.update(position_notional=10.0,qty=10.0/e)
         if row.get("version")!="liquidity-v1":
             for k in (1,2,3): row[f"tp{k}_price"]=e+sign*k*row["risk"]
         if adjusted is not None: row["tp2_price"]=adjusted
-    if row.get("mode")=="Forward paper": return
+    if minute_owned and row.get("mode")=="Forward paper": return
     e,s,r=row["entry"],row["stop"],row["risk"]
     adverse=float(bar.low if sign==1 else bar.high); favorable=float(bar.high if sign==1 else bar.low)
     stop=sign*(adverse-s)<=0; target=sign*(favorable-row["tp2_price"])>=0
@@ -135,7 +135,7 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None,checkpoint=No
     for i in indices:
         bar=d.iloc[i]
         for row in active:
-            advance(row,bar,step)
+            advance(row,bar,step,minute_owned=not replay and checkpoint is None and mode=="Forward paper")
         if not replay and mode=="Forward paper" and checkpoint is None:
             minute=(contexts or {}).get("1M")
             if minute is None:
