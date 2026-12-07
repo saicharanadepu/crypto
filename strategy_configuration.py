@@ -9,9 +9,11 @@ def resolve(asset,sid,config=None):
     config=load() if config is None else config
     asset=asset.upper()
     if asset in ("BTCUSDT","ETHUSDT","SOLUSDT","ZECUSDT"): asset=asset[:-4]
-    out={"enabled":True,"frames":FRAMES,"directions":["Long","Short"],"version":"default"}
+    out={"enabled":True,"frames":FRAMES,"directions":["Long","Short"],"version":"default","confirmation_mode":"baseline"}
     for scope in ("ALL",asset):
         out.update(config["rules"].get(scope+":"+sid,{}))
+    if out["confirmation_mode"] not in ("baseline","balanced"):
+        raise ValueError("Invalid confirmation mode for "+sid)
     return out
 def allowed(asset,sid,tf,side,config=None):
     r=resolve(asset,sid,config)
@@ -33,6 +35,7 @@ def render():
         available=["15M","30M","1H","4H","1D"] if sid.startswith("PAT") else FRAMES
         frames=st.multiselect("Timeframes",available,default=[x for x in r["frames"] if x in available])
         directions=st.multiselect("Directions",["Long","Short"],default=r["directions"])
+        confirmation_mode=st.selectbox("Confirmation mode",["baseline","balanced"],index=["baseline","balanced"].index(r["confirmation_mode"]),disabled=sid.startswith("PAT"))
         if sid=="PAT02":
             start=st.date_input("Historical start date",date.fromisoformat(r["start"]) if r.get("start") else date.today()-timedelta(days=60))
             end=st.date_input("Historical end date",date.fromisoformat(r["end"]) if r.get("end") else date.today()-timedelta(days=30))
@@ -60,7 +63,7 @@ def render():
                         render_result(st,tf,ref,current,result,similarity,symbol)
                 except Exception as e: st.warning(tf+": "+str(e))
     if save:
-        rule=dict(enabled=enabled,frames=frames,directions=directions)
+        rule=dict(enabled=enabled,frames=frames,directions=directions,confirmation_mode=confirmation_mode)
         if sid=="PAT02":
             if start>end or end>=date.today():
                 st.error("Select a completed historical date range.")
@@ -76,7 +79,7 @@ def render():
         st.info("Commit this file to data/strategy_configuration.json on main to activate it for scheduled scanners. Download alone does not activate settings.")
     st.write("Active repository configuration")
     if config["rules"]:
-        st.dataframe([dict(scope=k.split(":")[0],strategy=k.split(":")[1],enabled=v.get("enabled"),timeframes=", ".join(v.get("frames",[])),version=v.get("version")) for k,v in config["rules"].items()],hide_index=True)
+        st.dataframe([dict(scope=k.split(":")[0],strategy=k.split(":")[1],enabled=v.get("enabled"),timeframes=", ".join(v.get("frames",[])),confirmation_mode=v.get("confirmation_mode","baseline"),version=v.get("version")) for k,v in config["rules"].items()],hide_index=True)
     else: st.caption("No saved overrides. Default settings are active.")
     st.write("Version history")
     if config["history"]:
