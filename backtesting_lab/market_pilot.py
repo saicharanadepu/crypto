@@ -1,5 +1,7 @@
 """Bounded real-market pilot; no production writes."""
 import tempfile
+import csv
+import os
 import time
 from pathlib import Path
 from backtesting_lab.historical_data import download,load
@@ -11,6 +13,7 @@ def main():
     start=1735689600
     end=start+3*86400
     warm=start-499*60
+    summaries=[]
     with tempfile.TemporaryDirectory() as folder:
         cache=Path(folder)/"history.sqlite3"
         db=Path(folder)/"results.sqlite3"
@@ -30,7 +33,13 @@ def main():
             losses=sum(r["status"]=="SL" for r in rows)
             assert wins+losses==result["resolved"]
             assert result["exhausted"] or result["resolved"]==50
-            print(dict(strategy=sid,resolved=wins+losses,wins=wins,losses=losses,expired=sum(r["status"]=="EXPIRED" for r in rows),net_r=sum(float(r.get("net_r") or 0) for r in rows),seconds=round(time.monotonic()-clock,2)),flush=True)
+            summary=dict(strategy=sid,resolved=wins+losses,wins=wins,losses=losses,win_rate=100*wins/(wins+losses) if wins+losses else None,expired=sum(r["status"]=="EXPIRED" for r in rows),net_r=sum(float(r.get("net_r") or 0) for r in rows),seconds=round(time.monotonic()-clock,2))
+            summaries.append(summary)
+            print(summary,flush=True)
+            with open(os.environ.get("PILOT_REPORT","market_pilot_report.csv"),"w",newline="") as output:
+                writer=csv.DictWriter(output,fieldnames=list(summary))
+                writer.writeheader()
+                writer.writerows(summaries)
 
 if __name__=="__main__":
     main()
