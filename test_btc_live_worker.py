@@ -23,9 +23,24 @@ class DominanceTests(unittest.TestCase):
         self.backup={"bitcoin_dominance_percentage":54,"market_cap_usd":1000000,"last_updated":99900}
     @patch("btc_live_worker.get")
     def test_primary(self,get):
-        get.return_value=self.primary
-        self.assertEqual(dominance()["provider"],"CoinGecko")
-        self.assertEqual(get.call_count,1)
+        self.primary["data"]["market_cap_change_percentage_24h_usd"]=2
+        coin={"price_change_percentage_24h":4,"market_cap_change_percentage_24h":4,"last_updated":"1970-01-02T03:45:00Z"}
+        get.side_effect=[self.primary,[coin]]
+        result=dominance()
+        self.assertEqual(result["provider"],"CoinGecko")
+        self.assertEqual(result["price_change_24h"],4)
+        self.assertAlmostEqual(result["dominance_change_24h_pp"],55-55*1.02/1.04)
+        self.assertEqual(get.call_count,2)
+        self.assertEqual(get.call_args_list[0].args[0],"https://api.coingecko.com/api/v3/global")
+        self.assertEqual(get.call_args_list[1].args[0],"https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin")
+    @patch("btc_live_worker.get")
+    def test_optional_enrichment_failure(self,get):
+        get.side_effect=[self.primary,OSError("rate limit")]
+        result=dominance()
+        self.assertEqual(result["provider"],"CoinGecko")
+        self.assertEqual(result["btc_d"],55)
+        self.assertNotIn("dominance_change_24h_pp",result)
+        self.assertEqual(get.call_count,2)
     @patch("btc_live_worker.get")
     def test_fallback(self,get):
         get.side_effect=[OSError("rate limit"),self.backup]
