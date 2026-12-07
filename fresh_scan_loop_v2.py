@@ -7,6 +7,16 @@ from fresh_persistence_v2 import persist_scan
 def run_scope(conn,asset,tf,frame,contexts,peer,now_epoch):
     checkpoint,rows=load_scope(conn,asset,tf)
     _,last,_=checkpoint
+    # Persist verified exit progress before validating entry candle coverage.
+    minute=contexts.get("1M")
+    if minute is not None:
+        before={r["setup_id"]:deepcopy(r) for r in rows}
+        reconcile_filled(rows,asset,minute[minute.timestamp+60<=now_epoch],closed_before=now_epoch)
+        changed=[normalize_trade(r,asset,tf) for r in rows if before.get(r["setup_id"])!=r]
+        if changed:
+            persist_scan(conn,asset,tf,checkpoint[2],last,changed,reconcile_only=True)
+            checkpoint,rows=load_scope(conn,asset,tf)
+            _,last,_=checkpoint
     step=FRAMES[tf]
     data=frame[frame.timestamp+step<=now_epoch].sort_values("timestamp").reset_index(drop=True)
     stamps=[int(t) for t in data.timestamp]
