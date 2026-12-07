@@ -21,8 +21,14 @@ def candles(step, asset='BTC'):
         parts=[]
         end=now
         for _ in range(3):
-            response=requests.get(f"https://www.bitstamp.net/api/v2/ohlc/{asset.lower()}usd/",params={"step":base,"limit":1000,"end":end,"exclude_current_candle":"true"},timeout=12)
-            response.raise_for_status()
+            for attempt in range(3):
+                try:
+                    response=requests.get(f"https://www.bitstamp.net/api/v2/ohlc/{asset.lower()}usd/",params={"step":base,"limit":1000,"end":end,"exclude_current_candle":"true"},timeout=12)
+                    response.raise_for_status()
+                    break
+                except requests.RequestException:
+                    if attempt == 2: raise
+                    time.sleep(2**attempt)
             part=pd.DataFrame(response.json()["data"]["ohlc"]).astype(float)
             if part.empty: break
             parts.append(part)
@@ -54,7 +60,8 @@ def aggregate_closed(d,base,step,now):
     out=out[(count==step//base)&(out.index+step<=now)].reset_index().rename(columns={"bucket":"timestamp"})
     gaps=out.index[out.timestamp.diff().ne(step)]
     if len(gaps): out=out.loc[gaps[-1]:].reset_index(drop=True)
-    if len(out)<100 or now-out.timestamp.iloc[-1]>2*step: raise ValueError("Insufficient contiguous fresh aggregate candles")
+    if len(out)<100: raise ValueError(f"Insufficient contiguous fresh aggregate candles: {len(out)}/100 required")
+    if now-out.timestamp.iloc[-1]>2*step: raise ValueError("Latest aggregate candle is stale")
     return out.tail(500).reset_index(drop=True)
 
 MODELS=tuple(name for name,status in STRATEGIES.values() if status=='implemented')
