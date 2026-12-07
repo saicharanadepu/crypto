@@ -55,14 +55,9 @@ def render():
                     ref,source=historical_range(symbol,step,start,end)
                     current=comparable_current(symbol,step,ref)
                     result=compare(ref,current,similarity)
-                    st.metric(tf+" similarity",f"{result['score']:.1f}%")
-                    st.write({k:v for k,v in result.items() if k not in ("reference","current")})
-                    import plotly.graph_objects as go
-                    fig=go.Figure()
-                    for name,points in [("Historical template",result["reference"]),("Current swings",result["current"])]:
-                        prices=[p for _,_,p in points]
-                        fig.add_scatter(x=list(range(len(prices))),y=[100*(p/prices[0]-1) for p in prices],mode="lines+markers",name=name)
-                    st.plotly_chart(fig,use_container_width=True)
+                    from pattern_chart import render_result
+                    with st.expander(tf+" · "+f"{result['score']:.1f}%"+" · "+("Confirmed" if result["confirmed"] else "WAIT"),expanded=tf=="1D" or result["confirmed"]):
+                        render_result(st,tf,ref,current,result,similarity,symbol)
                 except Exception as e: st.warning(tf+": "+str(e))
     if save:
         rule=dict(enabled=enabled,frames=frames,directions=directions)
@@ -80,6 +75,10 @@ def render():
         st.download_button("Download configuration JSON",st.session_state["strategy_config_export"],"strategy_configuration.json",mime="application/json")
         st.info("Commit this file to data/strategy_configuration.json on main to activate it for scheduled scanners. Download alone does not activate settings.")
     st.write("Active repository configuration")
-    st.json(config["rules"])
+    if config["rules"]:
+        st.dataframe([dict(scope=k.split(":")[0],strategy=k.split(":")[1],enabled=v.get("enabled"),timeframes=", ".join(v.get("frames",[])),version=v.get("version")) for k,v in config["rules"].items()],hide_index=True)
+    else: st.caption("No saved overrides. Default settings are active.")
     st.write("Version history")
-    st.json(config["history"][-20:])
+    if config["history"]:
+        st.dataframe([dict(strategy=x["key"],updated=x["updated_at"],version=x["new"].get("version")) for x in config["history"][-20:]],hide_index=True)
+    else: st.caption("No configuration changes recorded.")
