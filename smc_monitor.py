@@ -60,20 +60,25 @@ def advance(row,bar,step):
     if not stop:
         for k in (1,2):
             if sign*(favorable-row[f"tp{k}_price"])>=0: row[f"tp{k}"]=True
-def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None):
+def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None,checkpoint=None):
     from strategy_configuration import load as load_config, allowed
     config=load_config()
     step=FRAMES[tf]; seen={r["setup_id"] for r in rows}
     active=[r for r in rows if r["timeframe"]==tf and r["mode"]==mode and r["status"]=="PENDING"]
-    cursor_key=f"{asset}:{tf}"
-    cursor_path=Path("data/altcoin_smc_scan_cursors.json" if asset.endswith("USDT") else "data/smc_scan_cursors.json")
-    if not cursor_path.exists() and asset.endswith("USDT") and Path("data/smc_scan_cursors.json").exists():
-        legacy=json.loads(Path("data/smc_scan_cursors.json").read_text())
-        cursor_path.write_text(json.dumps({k:v for k,v in legacy.items() if k.split(":")[0].endswith("USDT")}))
-    cursors=json.loads(cursor_path.read_text()) if cursor_path.exists() else {}
-    last=cursors.get(cursor_key)
-    recovery_key=cursor_key+":recovery_v1"
-    recovering=not replay and tf in ("15M","30M","1H","4H") and not cursors.get(recovery_key)
+    if checkpoint is not None:
+        if replay: raise ValueError("Checkpoint mode requires forward scan")
+        last=int(checkpoint)
+        recovering=False
+    else:
+        cursor_key=f"{asset}:{tf}"
+        cursor_path=Path("data/altcoin_smc_scan_cursors.json" if asset.endswith("USDT") else "data/smc_scan_cursors.json")
+        if not cursor_path.exists() and asset.endswith("USDT") and Path("data/smc_scan_cursors.json").exists():
+            legacy=json.loads(Path("data/smc_scan_cursors.json").read_text())
+            cursor_path.write_text(json.dumps({k:v for k,v in legacy.items() if k.split(":")[0].endswith("USDT")}))
+        cursors=json.loads(cursor_path.read_text()) if cursor_path.exists() else {}
+        last=cursors.get(cursor_key)
+        recovery_key=cursor_key+":recovery_v1"
+        recovering=not replay and tf in ("15M","30M","1H","4H") and not cursors.get(recovery_key)
     existing={(x["strategy"],x["side"],x["signal_close"]) for x in rows if x["timeframe"]==tf and x["mode"]==mode}
     experiment_start=int(pd.Timestamp("2026-12-06T04:26:00Z").timestamp())
     if recovering: last=experiment_start-step-1
@@ -144,7 +149,7 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None):
                 if key in seen or identity in existing or (not replay and stamp<experiment_start): continue
                 row=dict(setup_id=key,pair=asset+"USD",timeframe=tf,strategy=sid+" "+model,version=version,recovered=bool(recovering),htf_alignment=classification,htf_biases=biases,side=direction,mode=mode,signal_close=stamp,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
                 rows.append(row); active.append(row); seen.add(key); existing.add(identity)
-    if not replay and len(indices):
+    if checkpoint is None and not replay and len(indices):
         if recovering: cursors[recovery_key]=True
         cursors[cursor_key]=int(d.timestamp.iloc[-1])
         print(f"{cursor_key}: scanned {len(indices)} candles; recovered={recovering}; stored={sum(x['timeframe']==tf and x['mode']==mode for x in rows)}")
