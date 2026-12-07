@@ -96,7 +96,7 @@ if active_page in asset_pages:
             from backtesting_lab.app import render as render_backtesting
             render_backtesting()
         else:
-            st.info("Backtesting is currently enabled for BTC/USD 1M only. Select BTC to continue.")
+            st.info("Backtesting is currently enabled for BTC/USD only. Select BTC to continue.")
         st.stop()
     if chosen!="BTC":
         from eth_intelligence import render as render_asset
