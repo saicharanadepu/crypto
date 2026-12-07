@@ -84,6 +84,23 @@ class LocalRegression(unittest.TestCase):
             cached=run_batch(history(),"Strict",db=Path(tmp)/"cached.sqlite",signal_cache=cache,**args)
             self.assertEqual(baseline,cached)
             detector.assert_not_called()
+    def test_five_minute_execution_scope(self):
+        import sqlite3
+        def signal(window,side,model,htf,peer):
+            if side==-1:return {}
+            return {"Reference entry":100.,"Direction":"Long","Stop":95.,"TP2":110.,"Signal UTC":pd.Timestamp(int(window.timestamp.iloc[-1]),unit="s",tz="UTC")}
+        with tempfile.TemporaryDirectory() as tmp, patch("backtesting_lab.runner.detect",side_effect=signal):
+            db=Path(tmp)/"test.sqlite"
+            args=dict(start=30000,end=72000,limit=2,db=db)
+            minute=run_batch(history(),"Strict",**args)
+            five=run_batch(history(),"Strict",timeframe="5M",**args)
+            self.assertEqual(five["resolved"],2)
+            self.assertEqual(minute["resolved"],2)
+            self.assertTrue(all(x["timeframe"]=="5M" and x["signal_close"]%300==0 for x in five["batch"]))
+            with sqlite3.connect(db) as conn:
+                scopes=[x[0] for x in conn.execute("SELECT scope FROM state")]
+            self.assertEqual(len(scopes),2)
+            self.assertTrue(any(x.startswith("BTC:5M:") for x in scopes))
     def test_missing_peer(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaisesRegex(ValueError,"ETH"):
