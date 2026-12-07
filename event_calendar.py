@@ -93,17 +93,42 @@ def regulatory_events(feed):
             out.append(dict(date=stamp.astimezone(timezone.utc).isoformat(),asset="Market-wide",title=label+": "+title,category="ETF regulatory" if etf else "Regulatory",source=url,precision="Date only; not an approval forecast"))
     return out
 
+def etf_decision_dates(raw,title,url):
+    from html import unescape
+    if not url.startswith("https://www.federalregister.gov/"): return []
+    plain=unescape(re.sub(r"<[^>]+>"," ",raw))
+    plain=re.sub(r"\s+"," ",plain)
+    if not re.search(r"\b(bitcoin|ethereum|ether|solana|xrp|crypto|digital asset)\b",title+" "+plain,re.I): return []
+    if not re.search(r"exchange.traded|\bETF\b|commodity.based trust",title+" "+plain,re.I): return []
+    out=[]
+    for m in re.finditer(r"designates\s+([A-Z][a-z]+\s+\d{1,2},\s+\d{4})\s+as the date by which the Commission should\s+(approve or disapprove(?:\s+the proposed rule change)?(?:,?\s+or institute proceedings[^.;]{0,180})?)",plain,re.I):
+        try: stamp=datetime.strptime(m[1],"%B %d, %Y").replace(tzinfo=ZoneInfo("America/New_York"))
+        except ValueError: continue
+        label="ETF decision or proceedings deadline" if "institute proceedings" in m[2].lower() else "ETF approve/disapprove deadline"
+        out.append(dict(date=stamp.astimezone(timezone.utc).isoformat(),asset="Market-wide",title=label+": "+title,category="ETF regulatory",source=url,precision="Date only; SEC designation, not predicted outcome"))
+    return out
+
 def fetch_regulatory():
     from datetime import timedelta
     rows=[]
     for agency in ("securities-and-exchange-commission","commodity-futures-trading-commission"):
         params={"conditions[agencies][]":agency,"conditions[publication_date][gte]":(datetime.now(timezone.utc)-timedelta(days=180)).date().isoformat(),"per_page":100,"order":"newest","conditions[term]":"crypto OR bitcoin OR ethereum OR digital assets"}
-        for field in ("title","abstract","html_url","comments_close_on","effective_on"):
+        for field in ("title","abstract","html_url","comments_close_on","effective_on","raw_text_url"):
             params.setdefault("fields[]",[]).append(field)
         r=requests.get(FR_API,params=params,timeout=20);r.raise_for_status()
         data=r.json()
         if not isinstance(data.get("results"),list): raise ValueError("Unexpected Federal Register schema")
         rows.extend(regulatory_events(data))
+        if agency=="securities-and-exchange-commission":
+            for doc in data["results"]:
+                title=doc.get("title") or ""
+                url=doc.get("raw_text_url") or ""
+                if not re.search(r"longer period|designation|extension",title,re.I): continue
+                if not url.startswith("https://www.federalregister.gov/"): continue
+                try:
+                    body=requests.get(url,timeout=8);body.raise_for_status()
+                    rows.extend(etf_decision_dates(body.text,title,doc.get("html_url") or ""))
+                except requests.RequestException: continue
     return rows
 
 def load():
@@ -167,6 +192,6 @@ def render():
     else: st.warning("No verified upcoming events retrieved for this window. Coverage is incomplete.")
     with st.expander("Event source health"):
         for item in health: st.write(item)
-        st.caption("Exchange listings, project catalysts, ETF decision deadlines and launches are not yet automated. Federal Register comment and effective dates are distinct from decision deadlines.")
+        st.caption("Exchange listings, project catalysts, ETF launches are not yet automated. Decision deadlines are extracted only from explicit SEC designations in retrieved notices; coverage is incomplete. Federal Register comment and effective dates are distinct from decision deadlines.")
         st.markdown("[Official FOMC calendar]("+FED+") · [SEC exchange rule filings]("+SEC_RULES+")")
     st.caption("Scheduled events are not trade signals. Technical confirmation is not evaluated here.")
