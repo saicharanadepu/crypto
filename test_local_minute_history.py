@@ -47,3 +47,24 @@ def test_invalid_bounds(tmp_path,asset,start,end):
 def test_future_candle(tmp_path):
     with pytest.raises(ValueError,match="closed candles"):
         download("ZEC",60,999999999960,tmp_path/"history.db",session=Session([]))
+
+
+def test_repair_requests_exact_disjoint_gaps(tmp_path,monkeypatch):
+    monkeypatch.setattr("backtesting_lab.historical_data.time.sleep",lambda _:None)
+    db=tmp_path/"history.db"
+    download("BTC",60,420,db,session=Session([candle(60),candle(180),candle(360)]))
+    class RecordingSession(Session):
+        def __init__(self):
+            super().__init__([candle(t) for t in range(60,420,60)])
+            self.requests=[]
+        def get(self,*args,**kwargs):
+            self.requests.append(kwargs["params"])
+            return super().get(*args,**kwargs)
+    session=RecordingSession()
+    progress=[]
+    result=download("BTC",60,420,db,session=session,progress=progress.append)
+    assert result["complete"]
+    assert [(p["start"],p["end"],p["limit"]) for p in session.requests]==[(120,179,1),(240,359,2)]
+    assert progress[0]==0.5 and progress[-1]==1.0
+    assert progress==sorted(progress)
+    assert list(load("BTC",60,420,db).timestamp)==list(range(60,420,60))
