@@ -69,6 +69,9 @@ MODELS=tuple(name for name,status in STRATEGIES.values() if status=='implemented
 def detect(d,side,model='Strict',htf=None,peer=None):
     if model not in MODELS: raise ValueError('Unknown entry model')
     sid=strategy_id(model)
+    if sid=="PAT01":
+        from historical_pattern import detect_pattern
+        return detect_pattern(d,side,model)
     if sid.startswith("DOW"):
         from dow_theory import detect_dow
         return detect_dow(d,side,sid,model,htf,peer)
