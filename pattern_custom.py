@@ -7,6 +7,9 @@ from altcoin_market_data import HOSTS, INTERVALS
 
 def historical_range(symbol,step,start,end):
     a=int(pd.Timestamp(start,tz="UTC").timestamp()); b=int((pd.Timestamp(end,tz="UTC")+pd.Timedelta(days=1)).timestamp())
+    return fetch_range(symbol,step,a,b)
+
+def fetch_range(symbol,step,a,b):
     if b>time.time() or b<=a: raise ValueError("Choose a completed historical date range")
     if (b-a)//step>20000: raise ValueError("Range exceeds 20,000 candles; select a higher timeframe")
     for host in HOSTS:
@@ -27,6 +30,13 @@ def historical_range(symbol,step,start,end):
             return d,host
         except (requests.RequestException,ValueError,TypeError,KeyError,IndexError): continue
     raise ValueError("Historical candles unavailable for the exact symbol and date range")
+
+def comparable_current(symbol,step,reference):
+    end=int(time.time())//step*step
+    count=min(20000,max(500,int(len(reference)*1.25)))
+    start=max(end-count*step,int(reference.timestamp.iloc[-1])+step)
+    current,_=fetch_range(symbol,step,start,end)
+    return current
 
 def compare(reference,current,similarity=80):
     current=current[current.timestamp>reference.timestamp.iloc[-1]].reset_index(drop=True)
