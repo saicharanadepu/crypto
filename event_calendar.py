@@ -80,7 +80,15 @@ def load():
         r=requests.get("https://billibo6.github.io/unlockpulse/data.json",timeout=15);r.raise_for_status()
         items=public_unlocks(r.json());rows.extend(items)
         health.append(f"Unlock Pulse: {len(items)} provider-reported records; partial coverage")
-    except Exception as e: health.append("Unlock Pulse unavailable: "+type(e).__name__)
+    except Exception as e:
+        health.append("Unlock Pulse unavailable: "+type(e).__name__)
+        try:
+            archive=json.loads((Path(__file__).parent/"data/unlock_history.json").read_text())
+            items=public_unlocks({"events":[x for x in archive.get("records",[]) if x.get("verification_status") in ("Provider reported","Provider document match")]})
+            for x in items: x["precision"]="Archived third-party schedule; may be stale"
+            rows.extend(items)
+            health.append(f"Unlock archive fallback: {len(items)} records; {archive.get('timestamp')}")
+        except Exception as exc: health.append("Unlock archive unavailable: "+type(exc).__name__)
     try:
         r=requests.get(FED,timeout=10);r.raise_for_status()
         items=parse_fed(r.text)
@@ -111,12 +119,15 @@ def render():
     rows,health=cached()
     days=st.radio("Event horizon",[7,15,30,90],index=2,horizontal=True,key="event_horizon")
     result=upcoming(rows,datetime.now(timezone.utc),days)
+    pairs=set((Path(__file__).parent/"pairs.txt").read_text().upper().split())
+    covered={x["asset"].upper() if x["asset"].upper().endswith("USDT") else x["asset"].upper()+"USDT" for x in result if x["category"]=="Unlock"} & pairs
+    st.caption(f"Upcoming unlock ticker coverage: {len(covered)}/{len(pairs)} tracked pairs; provisional identity matches only. Other pairs have unknown coverage.")
     if result:
         d=pd.DataFrame(result)
         d["Dallas time"]=pd.to_datetime(d.date,utc=True).dt.tz_convert("America/Chicago").dt.strftime("%b %d %Y %H:%M %Z")
         date_only=d.precision.str.startswith("Date only")
         d.loc[date_only,"Dallas time"]=pd.to_datetime(d.loc[date_only,"date"],utc=True).dt.tz_convert("America/New_York").dt.strftime("%b %d %Y")+" · time TBD"
-        st.dataframe(d[["Dallas time","asset","title","category","precision","source"]],hide_index=True,column_config={"source":st.column_config.LinkColumn("Official source")})
+        st.dataframe(d[["Dallas time","asset","title","category","precision","source"]],hide_index=True,column_config={"source":st.column_config.LinkColumn("Source")})
     else: st.warning("No verified upcoming events retrieved for this window. Coverage is incomplete.")
     with st.expander("Event source health"):
         for item in health: st.write(item)
