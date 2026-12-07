@@ -1,6 +1,6 @@
 """Opt-in fresh scan loop. No activation or production scheduling."""
 from copy import deepcopy
-from smc_monitor import FRAMES, scan
+from smc_monitor import FRAMES, scan, reconcile_filled
 from fresh_worker_adapter_v2 import load_scope, commit_scope
 
 def run_scope(conn,asset,tf,frame,contexts,peer,now_epoch):
@@ -17,7 +17,19 @@ def run_scope(conn,asset,tf,frame,contexts,peer,now_epoch):
     if epochs[0]!=last+step or stamps.index(epochs[0])<99:
         raise ValueError("Missing checkpoint continuity or strategy warmup")
     before={r["setup_id"]:deepcopy(r) for r in rows}
-    scan(data,asset,tf,rows,"Forward paper",contexts=contexts,peer=peer,checkpoint=last)
+    minute=contexts.get("1M")
+    if minute is None:
+        raise ValueError("Missing minute reconciliation data")
+    for epoch in epochs:
+        # Reconcile only through this candle's close, never future candles.
+        boundary=epoch+step
+        verified=minute[minute.timestamp+60<=boundary]
+        reconcile_filled(rows,asset,verified)
+        if any(r.get("coverage_gap") and r.get("status")=="PENDING" and r.get("filled") for r in rows):
+            raise ValueError("Unresolved minute coverage gap")
+        scan(data[data.timestamp<=epoch],asset,tf,rows,"Forward paper",
+             contexts=contexts,peer=peer,checkpoint=epoch-step)
+
     changed=[r for r in rows if before.get(r["setup_id"])!=r]
     commit_scope(conn,asset,tf,checkpoint,epochs,changed)
     return len(epochs)
