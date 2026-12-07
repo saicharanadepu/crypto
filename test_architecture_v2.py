@@ -275,3 +275,32 @@ def test_live_quote_does_not_mutate_ledger(side,stop,target,price,expected):
     before=trade.copy()
     assert paper_quote_state(trade,price,side)==expected
     assert trade==before
+
+
+@pytest.mark.parametrize("side",["Long","Short"])
+@pytest.mark.parametrize("outcome",["SL","TP2"])
+def test_minute_reconciliation_chronological_exit(side,outcome,monkeypatch):
+    import pandas as pd
+    import smc_monitor as monitor
+    trade=dict(row("15M",side),filled_at=0)
+    trade["last_bar"]=-900
+    high,low=(103,100) if (side=="Long")== (outcome=="TP2") else (100,97)
+    candles=pd.DataFrame([
+        dict(timestamp=60,open=100,high=103,low=97,close=100),
+        dict(timestamp=0,open=100,high=high,low=low,close=100)])
+    monkeypatch.setattr(monitor,"recover_minutes",lambda *args:candles)
+    monitor.reconcile_filled([trade],"BTC",candles,closed_before=120)
+    assert trade["status"]==outcome
+    assert trade["resolved_at"]==60
+    assert trade["entry"]==100
+
+def test_minute_reconciliation_flags_trailing_gap(monkeypatch):
+    import pandas as pd
+    import smc_monitor as monitor
+    trade=dict(row("1M","Long"),filled_at=0)
+    candles=pd.DataFrame([dict(timestamp=0,open=100,high=100,low=100,close=100)])
+    monkeypatch.setattr(monitor,"recover_minutes",lambda *args:candles)
+    monitor.reconcile_filled([trade],"BTC",candles,closed_before=120)
+    assert trade["status"]=="PENDING"
+    assert trade["minute_checked_until"]==60
+    assert trade["coverage_gap"] is True
