@@ -65,37 +65,39 @@ def render():
     scope_suffix='warm-v5:'+','.join(confirmation_frames) if confirmation_frames else 'warm-v4'
     from smc_strategy_registry import STRATEGIES, configuration_ids
     configs=sorted(configuration_ids())
+    from adaptive_smc_rsi import VARIANTS
+    mode=st.radio("Testing mode",["Individual","Add confirmations"],horizontal=True)
     st.caption("Strategy families")
-    family_cols=st.columns(3)
-    families=[name for col,name in zip(family_cols,["Base","RSI","Liquidity"]) if col.checkbox(name,value=True,key="bt_family_"+name)]
-    eligible=[s for s in configs if ("Base" in families and ":" not in s) or ("RSI" in families and ":" in s and not s.endswith(":LIQ")) or ("Liquidity" in families and s.endswith(":LIQ"))]
-    with st.expander(f"Strategies ({len(eligible)} available)",expanded=False):
-        def set_strategies(value):
-            for sid in eligible:
-                st.session_state["bt_pick_"+sid]=value
-        a,b=st.columns(2)
-        a.button("Select all",on_click=set_strategies,args=(True,),key="bt_select_all")
-        b.button("Clear all",on_click=set_strategies,args=(False,),key="bt_clear_all")
-        models=[]
-        cols=st.columns(3)
-        for i,sid in enumerate(eligible):
-            if cols[i%3].checkbox(sid,value=True,key="bt_pick_"+sid):
-                models.append(sid)
-    st.caption(f"{len(models)} of {len(eligible)} configurations selected")
+    family_cols=st.columns(6)
+    families=[name for col,name in zip(family_cols,["SMC","Dow","RSI","Liquidity","Elliott Wave","Trendline"]) if col.checkbox(name,value=name=="SMC",disabled=name in ("Elliott Wave","Trendline") or (mode=="Individual" and name in ("RSI","Liquidity")),key="bt_v2_family_"+mode+name)]
+    def choose_group(name,items):
+        with st.expander(f"{name} strategies ({len(items)})",expanded=True):
+            def set_group(value):
+                for sid in items: st.session_state["bt_v2_pick_"+name+sid]=value
+            a,b=st.columns(2)
+            a.button("Select all",on_click=set_group,args=(True,),key="bt_all_"+name)
+            b.button("Clear all",on_click=set_group,args=(False,),key="bt_clear_"+name)
+            cols=st.columns(3)
+            return [sid for i,sid in enumerate(items) if cols[i%3].checkbox(sid+" — "+STRATEGIES[sid][0] if sid in STRATEGIES else sid,value=True,key="bt_v2_pick_"+name+sid)]
+    roots=[]
+    for name,prefix in (("SMC","SMC"),("Dow","DOW")):
+        if name in families:
+            roots.extend(choose_group(name,[s for s in configs if ":" not in s and s.startswith(prefix)]))
+    if mode=="Individual":
+        st.caption("Standalone SMC and Dow entries. RSI and liquidity currently exist only as confirmation filters; standalone engines are not implemented.")
+        models=roots
+        plans=[(s,()) for s in models]
+    else:
+        variants=choose_group("RSI",list(VARIANTS)) if "RSI" in families else []
+        if "Liquidity" in families and not variants:
+            st.warning("Current liquidity engine requires an RSI variant. Liquidity-only confirmation is not implemented.")
+        if "SMC" in families and "Dow" in families:
+            st.caption("SMC and Dow roots run separately; cross-family confirmation is not implemented.")
+        models=[s+":"+v+(":LIQ" if "Liquidity" in families else "") for s in roots for v in variants] if variants else ([] if "Liquidity" in families else roots)
+        plans=[(s,confirmation_frames) for s in models]
     def unpack(sid):
         parts=sid.split(":")
         return STRATEGIES[parts[0]][0], parts[1] if len(parts)>1 else None, len(parts)>2
-    comparison = st.checkbox("Progressive strategy comparison")
-    if comparison:
-        stages = st.multiselect("Comparison stages", ["Base", "RSI", "RSI + Liquidity", "RSI + Liquidity + HTF"], default=["Base", "RSI", "RSI + Liquidity", "RSI + Liquidity + HTF"])
-        roots = {s.split(":")[0] for s in models}
-        models = [s for s in configs if s.split(":")[0] in roots and ((s.count(":")==0 and "Base" in stages) or (s.count(":")==1 and "RSI" in stages) or (s.endswith(":LIQ") and ("RSI + Liquidity" in stages or "RSI + Liquidity + HTF" in stages)))]
-        htf = confirmation_frames or tuple(k for k in defaults.get(timeframe,[]) if k in higher)
-        if "RSI + Liquidity + HTF" in stages and not htf:
-            st.warning("No higher confirmation timeframe available; HTF stage omitted.")
-        plans = [(s, f) for s in models for f in ([()] if not s.endswith(":LIQ") else ([()] if "RSI + Liquidity" in stages else []) + ([htf] if "RSI + Liquidity + HTF" in stages and htf else []))]
-    else:
-        plans = [(s, confirmation_frames) for s in models]
     def scope_key(sid, frames):
         suffix = "warm-v5:"+",".join(frames) if frames else "warm-v4"
         return f"BTC:{timeframe}:{sid}:{start}:{end}:{suffix}"
