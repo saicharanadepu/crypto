@@ -141,8 +141,50 @@ def confirmed_launches():
     ]
     return [dict(date=datetime.fromisoformat(day).replace(tzinfo=ZoneInfo("America/New_York")).astimezone(timezone.utc).isoformat(),asset=asset,title="Confirmed ETF trading launch: "+ticker,category="ETF launch",source=url,precision="Date only; primary-source announcement") for day,asset,ticker,url in records]
 
+def launch_announcements(raw,source):
+    from html import unescape
+    from urllib.parse import urlparse
+    host=urlparse(source).hostname
+    if host not in ("www.sec.gov","sec.gov"): return []
+    plain=re.sub(r"\s+"," ",unescape(re.sub(r"<[^>]+>"," ",raw)))
+    if not re.search(r"\b(bitcoin|ethereum|ether|solana|xrp|crypto|digital assets?)\b",plain,re.I): return []
+    if not re.search(r"\bETF\b|exchange.traded fund",plain,re.I): return []
+    out=[]
+    for m in re.finditer(r"([^.!?]{0,160}\b(?:will begin trading|will commence trading|is scheduled to begin trading)\s+(?:on\s+)?(?:[A-Za-z]+,\s+)?([A-Z][a-z]+\s+\d{1,2},\s+\d{4}))",plain,re.I):
+        sentence=m[1].strip()
+        if re.search(r"subject to|pending|if approved|expects|anticipates|not |may ",sentence,re.I): continue
+        try: stamp=datetime.strptime(m[2],"%B %d, %Y").replace(tzinfo=ZoneInfo("America/New_York"))
+        except ValueError: continue
+        out.append(dict(date=stamp.astimezone(timezone.utc).isoformat(),asset="Market-wide",title="Announced ETF launch: "+sentence,category="ETF launch",source=source,precision="Date only; issuer announcement, subject to later changes"))
+    return out
+
+def discover_launches():
+    from datetime import timedelta
+    from urllib.parse import quote
+    end=datetime.now(timezone.utc).date()
+    headers={"User-Agent":"Crypto calendar research contact research@example.com","Accept":"application/json"}
+    r=requests.get("https://efts.sec.gov/LATEST/search-index",params={"q":'"will begin trading" AND (bitcoin OR ethereum OR crypto OR solana OR XRP)',"dateRange":"custom","startdt":str(end-timedelta(days=30)),"enddt":str(end),"forms":"8-K,6-K,EX-99.1"},headers=headers,timeout=12)
+    r.raise_for_status()
+    hits=r.json()["hits"]["hits"]
+    rows=[]
+    for hit in hits[:12]:
+        src=hit.get("_source",{})
+        ident=hit.get("_id","").split(":")
+        ciks=src.get("ciks") or []
+        if len(ident)!=2 or not ciks or not re.fullmatch(r"[0-9-]+",ident[0]) or not re.fullmatch(r"[A-Za-z0-9_.-]+",ident[1]): continue
+        url="https://www.sec.gov/Archives/edgar/data/"+str(int(ciks[0]))+"/"+ident[0].replace("-","")+"/"+quote(ident[1])
+        try:
+            doc=requests.get(url,headers=headers,timeout=8);doc.raise_for_status()
+            rows.extend(launch_announcements(doc.text,url))
+        except requests.RequestException: continue
+    return rows
+
 def load():
-    rows=confirmed_launches();health=["ETF launches: curated primary-source historical records; automatic discovery unavailable"]
+    rows=confirmed_launches();health=["ETF launches: curated primary-source historical records; historical records; bounded SEC discovery below"]
+    try:
+        items=discover_launches();rows.extend(items)
+        health.append(f"SEC issuer launch search: {len(items)} explicit announcement records; bounded coverage")
+    except Exception as e: health.append("SEC launch discovery unavailable: "+type(e).__name__)
     try:
         items=fetch_regulatory();rows.extend(items)
         health.append(f"Federal Register SEC/CFTC: {len(items)} dated regulatory records; bounded search, not exhaustive")
@@ -206,6 +248,6 @@ def render():
         st.dataframe(history[["Launch date","asset","title","source"]],hide_index=True,column_config={"source":st.column_config.LinkColumn("Primary source")})
     with st.expander("Event source health"):
         for item in health: st.write(item)
-        st.caption("Exchange listings, project catalysts, ETF launches are not yet automated. Decision deadlines are extracted only from explicit SEC designations in retrieved notices; coverage is incomplete. Federal Register comment and effective dates are distinct from decision deadlines.")
+        st.caption("Exchange listings and project catalysts are not yet automated. ETF launch discovery is bounded to recent SEC filings; exchange and issuer feeds are not yet covered. Decision deadlines are extracted only from explicit SEC designations in retrieved notices; coverage is incomplete. Federal Register comment and effective dates are distinct from decision deadlines.")
         st.markdown("[Official FOMC calendar]("+FED+") · [SEC exchange rule filings]("+SEC_RULES+")")
     st.caption("Scheduled events are not trade signals. Technical confirmation is not evaluated here.")
