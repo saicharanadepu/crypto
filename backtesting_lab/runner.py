@@ -64,14 +64,15 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
                 window=d.iloc[max(0,i-499):i+1].reset_index(drop=True)
                 closed=closed_context(context,t+60)
                 htf=closed.get('5M')
+                peer_closed=None if peer is None else peer.iloc[:peer.timestamp.searchsorted(t,side='right')].tail(500)
+                biases=None
                 for side in (1,-1):
-                    peer_closed=None if peer is None else peer.iloc[:peer.timestamp.searchsorted(t,side='right')].tail(500)
                     out=detect(window,side,model,htf,peer_closed)
                     if "Reference entry" not in out: continue
                     stamp=pd.to_datetime(out.get("Signal UTC"),utc=True,errors="coerce")
                     if pd.isna(stamp) or int(stamp.timestamp())!=t: continue
                     if variant:
-                        biases={k:structure_bias(v) for k,v in closed.items()}
+                        if biases is None: biases={k:structure_bias(v) for k,v in closed.items()}
                         if variant not in confirmations(window,side,alignment("1M",out["Direction"],biases)=="HTF aligned"): continue
                     candidate=dict(pair="BTCUSD",timeframe="1M",strategy=sid,version="2.2",mode="Local backtest",side=out["Direction"],signal_close=t+60,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
                     if liquidity:
