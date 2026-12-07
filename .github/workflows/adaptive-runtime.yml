@@ -42,7 +42,7 @@ jobs:
                               assert side*(e-s)>0 and np.isclose(t-e,2*(e-s))
                           count+=1
           from smc_strategy_registry import STRATEGIES, configuration_ids
-          assert len(MODELS)==29 and len(configuration_ids())==319
+          assert len(MODELS)==28 and len(configuration_ids())==308
           assert set(MODELS)=={name for name,status in STRATEGIES.values() if status=='implemented'}
           assert count==4*len(FRAMES)*2*len(MODELS), count
           print(f'{count} synthetic model-side executions in {time.perf_counter()-start:.2f}s; no live feed or profitability tested')
