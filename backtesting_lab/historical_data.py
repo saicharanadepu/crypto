@@ -1,4 +1,5 @@
 """Local-only Bitstamp minute history. Never writes production ledger."""
+import os
 import sqlite3
 import time
 from pathlib import Path
@@ -6,7 +7,7 @@ import pandas as pd
 import requests
 
 ASSETS = ("BTC", "ETH", "SOL", "ZEC")
-DEFAULT_DB = Path.home() / "CryptoBacktesting" / "minute_history.sqlite3"
+DEFAULT_DB = Path(os.environ.get("BACKTEST_HISTORY_DB", str(Path.home() / "CryptoBacktesting" / "minute_history.sqlite3"))).expanduser()
 
 def download(asset, start, end, db=DEFAULT_DB, progress=None, session=None):
     """UTC epoch bounds, start inclusive/end exclusive. Returns coverage report."""
