@@ -1,0 +1,44 @@
+"""Fresh V2 persistence. Caller supplies a dedicated PostgreSQL connection."""
+import json
+
+class StaleCheckpoint(RuntimeError):
+    pass
+
+def persist_scan(conn, asset, timeframe, expected_revision, next_closed, trades):
+    """Commit one scan atomically; roll back all changes on any conflict."""
+    with conn.transaction():
+        with conn.cursor() as cur:
+            cur.execute("""UPDATE public.paper_scan_checkpoint_fresh_v2
+                SET last_closed_epoch=%s,revision=revision+1,updated_at=now()
+                WHERE asset=%s AND timeframe=%s AND revision=%s
+                AND last_closed_epoch < %s
+                RETURNING activation_epoch""",
+                (next_closed,asset,timeframe,expected_revision,next_closed))
+            checkpoint=cur.fetchone()
+            if checkpoint is None:
+                raise StaleCheckpoint("Missing, stale or non-advancing checkpoint")
+            for trade in trades:
+                if trade["asset"]!=asset or trade["timeframe"]!=timeframe:
+                    raise ValueError("Trade outside checkpoint scope")
+                if int(trade["signal_close"])<checkpoint[0]:
+                    raise ValueError("Trade predates fresh activation")
+                revision=trade.get("revision",0)
+                cur.execute("""INSERT INTO public.paper_trade_fresh_v2
+                    (setup_id,asset,timeframe,strategy,side,mode,status,filled,signal_close,revision,payload)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,0,%s::jsonb)
+                    ON CONFLICT (setup_id) DO UPDATE SET
+                    status=EXCLUDED.status,filled=EXCLUDED.filled,payload=EXCLUDED.payload,
+                    revision=paper_trade_fresh_v2.revision+1,updated_at=now()
+                    WHERE paper_trade_fresh_v2.revision=%s
+                    AND paper_trade_fresh_v2.asset=EXCLUDED.asset
+                    AND paper_trade_fresh_v2.timeframe=EXCLUDED.timeframe
+                    AND paper_trade_fresh_v2.strategy=EXCLUDED.strategy
+                    AND paper_trade_fresh_v2.side=EXCLUDED.side
+                    AND paper_trade_fresh_v2.mode=EXCLUDED.mode
+                    AND paper_trade_fresh_v2.signal_close=EXCLUDED.signal_close
+                    RETURNING setup_id""",
+                    (trade["setup_id"],asset,timeframe,trade["strategy"],trade["side"],
+                     trade["mode"],trade["status"],trade["filled"],trade["signal_close"],
+                     json.dumps(trade,allow_nan=False),revision))
+                if cur.fetchone() is None:
+                    raise StaleCheckpoint("Trade revision or identity conflict")
