@@ -324,6 +324,8 @@ def main():
                 try: contexts[tf]=candles(step,asset)
                 except Exception as e: errors.append(f"{asset} {tf}: {e}")
             if "1M" in contexts:
+                gap_result=reconcile_gap_rows(rows,asset,contexts["1M"])
+                print(f"{asset} GAP reconciliation: {gap_result}",flush=True)
                 reconcile_filled(rows,asset,contexts["1M"])
             for tf in ([args.tf] if args.tf else FRAMES):
                 if asset == 'ZEC' and tf == '1W':
@@ -337,6 +339,8 @@ def main():
                 try: scan(contexts[tf],asset,tf,rows,"Forward paper",contexts=contexts,peer=peer)
                 except Exception as e: errors.append(f"{asset} {tf}: {e}")
             if "1M" in contexts:
+                gap_result=reconcile_gap_rows(rows,asset,contexts["1M"])
+                print(f"{asset} post-scan GAP reconciliation: {gap_result}",flush=True)
                 reconcile_filled(rows,asset,contexts["1M"])
             save(path,rows)
         if errors: print("\n".join(errors)); raise SystemExit(1)
