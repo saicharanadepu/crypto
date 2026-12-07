@@ -8,6 +8,7 @@ import json
 import pandas as pd
 import streamlit as st
 from backtesting_lab.historical_data import download,load
+from backtesting_lab.context import build_context
 from backtesting_lab.runner import run_batch,DEFAULT_RESULTS,MODELS,strategy_id
 
 st.set_page_config(page_title="BTC Backtesting Lab",layout="wide")
@@ -43,11 +44,12 @@ if st.button("Download / repair historical data"):
 if st.button("Run next 50 orders",type="primary",disabled=not models):
     try:
         data=load("BTC",warm,end)
+        context=build_context(data)
         p=st.progress(0.0)
         for i,sid in enumerate(models):
             model,variant,liquidity=unpack(sid)
             with st.spinner(f"Running {sid}"):
-                result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity)
+                result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context)
                 st.write(f"{result['strategy']}: {result['resolved']} resolved; history exhausted: {result['exhausted']}")
             p.progress((i+1)/len(models))
     except Exception as e:
