@@ -1,0 +1,78 @@
+"""Launch from repository root: python -m streamlit run backtesting_lab/app.py --server.port 8502"""
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+import datetime as dt
+import sqlite3
+import json
+import pandas as pd
+import streamlit as st
+from backtesting_lab.historical_data import download,load
+from backtesting_lab.runner import run_batch,DEFAULT_RESULTS,MODELS,strategy_id
+
+st.set_page_config(page_title="BTC Backtesting Lab",layout="wide")
+st.title("BTC Backtesting Lab")
+st.caption("Local research only | BTC/USD | 1M | Baseline prototype")
+st.warning("Base strategies only. Higher-timeframe, peer and adaptive confirmations are not yet integrated. Results are not production-equivalent.")
+a,b,c=st.columns(3)
+start_date=a.date_input("Start date (UTC)",dt.date.today()-dt.timedelta(days=30))
+end_date=b.date_input("End date (exclusive, UTC)",dt.date.today())
+c.selectbox("Timeframe",["1M"])
+models=st.multiselect("Strategies",list(MODELS),default=list(MODELS),format_func=lambda m: str(m))
+start=int(pd.Timestamp(start_date,tz="UTC").timestamp())
+end=int(pd.Timestamp(end_date,tz="UTC").timestamp())
+warm=start-499*60
+if start>=end:
+    st.error("End date must be after start date.")
+    st.stop()
+if st.button("Download / repair historical data"):
+    p=st.progress(0.0)
+    try:
+        coverage=download("BTC",warm,end,progress=lambda x:p.progress(float(x)))
+        st.write(coverage)
+    except Exception as e:
+        st.error(str(e))
+if st.button("Run next 50 orders",type="primary",disabled=not models):
+    try:
+        data=load("BTC",warm,end)
+        p=st.progress(0.0)
+        for i,model in enumerate(models):
+            with st.spinner(f"Running {model}"):
+                result=run_batch(data,model,start=start,end=end,limit=50)
+                st.write(f"{result['strategy']}: {result['resolved']} resolved; history exhausted: {result['exhausted']}")
+            p.progress((i+1)/len(models))
+    except Exception as e:
+        st.error(str(e))
+def metrics(rows):
+    wins=sum(r["status"]=="TP2" for r in rows)
+    losses=sum(r["status"]=="SL" for r in rows)
+    n=wins+losses
+    returns=[float(r["net_r"]) for r in rows if r.get("net_r") is not None]
+    equity=pd.Series([0.0]+returns).cumsum()
+    gross_win=sum(max(0,r) for r in returns)
+    gross_loss=sum(max(0,-r) for r in returns)
+    return {"Resolved":n,"Pass":wins,"Fail":losses,"Win rate %":round(100*wins/n,2) if n else None,"Expired":sum(r["status"]=="EXPIRED" for r in rows),"Net R":round(sum(returns),3),"Profit factor":round(gross_win/gross_loss,3) if gross_loss else None,"Max drawdown R":round(float((equity.cummax()-equity).max()),3)}
+latest=[]; cumulative=[]; trades=[]
+if DEFAULT_RESULTS.exists():
+    with sqlite3.connect(DEFAULT_RESULTS) as conn:
+        for model in models:
+            sid=strategy_id(model)
+            key=f"BTC:1M:{sid}:{start}:{end}:baseline-v1"
+            row=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
+            if not row: continue
+            state=json.loads(row[0])
+            rows=state["trades"]
+            batches=state["batches"]
+            cumulative.append({"Strategy":sid,"Batches":len(batches),"Open":int(state["active"] is not None),**metrics(rows)})
+            if batches:
+                last=batches[-1]
+                latest.append({"Strategy":sid,**metrics(rows[last["first"]:last["last"]])})
+            trades.extend(rows)
+for title,records in [("Latest batch",latest),("Cumulative leaderboard",cumulative),("Trade history",trades)]:
+    st.subheader(title)
+    if records:
+        frame=pd.DataFrame(records)
+        if title=="Cumulative leaderboard": frame=frame.sort_values("Win rate %",ascending=False,na_position="last")
+        st.dataframe(frame,use_container_width=True,hide_index=True)
+        st.download_button("Download CSV",frame.to_csv(index=False),file_name=title.lower().replace(" ","_")+".csv",key=title)
+    else: st.info("No results yet.")
