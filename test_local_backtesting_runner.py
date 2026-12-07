@@ -69,6 +69,21 @@ class LocalRegression(unittest.TestCase):
                 final=json.loads(conn.execute("SELECT payload FROM state").fetchone()[0])
             self.assertNotIn("pending_batch",final)
             self.assertEqual(len(final["batches"]),1)
+    def test_shared_signal_cache_equivalence(self):
+        def signal(window,side,model,htf,peer):
+            if side==-1 or int(window.timestamp.iloc[-1])%600: return {}
+            return {"Reference entry":100.,"Direction":"Long","Stop":95.,"TP2":110.,"Signal UTC":pd.Timestamp(int(window.timestamp.iloc[-1]),unit="s",tz="UTC")}
+        with tempfile.TemporaryDirectory() as tmp, patch("backtesting_lab.runner.detect",side_effect=signal) as detector:
+            args=dict(start=30000,end=72000,limit=50)
+            cache={}
+            baseline=run_batch(history(),"Strict",db=Path(tmp)/"baseline.sqlite",**args)
+            seeded=run_batch(history(),"Strict",db=Path(tmp)/"seed.sqlite",signal_cache=cache,**args)
+            self.assertEqual(baseline,seeded)
+            self.assertTrue(cache)
+            detector.reset_mock()
+            cached=run_batch(history(),"Strict",db=Path(tmp)/"cached.sqlite",signal_cache=cache,**args)
+            self.assertEqual(baseline,cached)
+            detector.assert_not_called()
     def test_missing_peer(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaisesRegex(ValueError,"ETH"):
