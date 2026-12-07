@@ -62,10 +62,7 @@ def render():
     higher=sorted((k for k in FRAMES if FRAMES[k]>step),key=lambda k:FRAMES[k])
     defaults={'1M':['5M','15M'],'5M':['15M','1H'],'15M':['1H','4H'],'30M':['1H','4H'],'1H':['4H','1D'],'4H':['12H','1D'],'6H':['1D','1W'],'12H':['1D','1W'],'1D':['1W']}
     confirmation_frames=tuple(sorted(h.multiselect('Higher-timeframe directional confirmation (experimental)',higher,default=[],key='confirm_'+timeframe),key=lambda k:FRAMES[k]))
-    # Confirmation guidance is kept in a compact expandable section.
     scope_suffix='warm-v5:'+','.join(confirmation_frames) if confirmation_frames else 'warm-v4'
-    with st.expander('Confirmation guidance',expanded=False):
-        st.caption('Clear confirmations for standalone entries. Suggested: '+(', '.join(k for k in defaults.get(timeframe,[]) if k in higher) or 'None available'))
     from smc_strategy_registry import STRATEGIES, configuration_ids
     configs=sorted(configuration_ids())
     family_col,strategy_col=st.columns([1,4])
