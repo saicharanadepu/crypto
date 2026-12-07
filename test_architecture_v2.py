@@ -58,3 +58,19 @@ def test_dashboard_and_duplicate_audit():
     assert TradeSnapshot((trade,)).counts()=={"long":1,"short":0,"closed":0}
     assert quote_health(trade,None)=="Live quote unavailable"
     assert audit_trades("BTC",[trade,dict(trade,setup_id="b")])["active_conflicts"]
+
+@pytest.mark.parametrize("asset", ["BTC","ETH","SOL","ZEC"])
+@pytest.mark.parametrize("tf", list(FRAMES))
+@pytest.mark.parametrize("side", ["Long","Short"])
+def test_structural_rr_rejection_never_fills(asset,tf,side):
+    from smc_monitor import advance
+    from types import SimpleNamespace
+    sign=1 if side=="Long" else -1
+    trade=dict(pair=asset+"USDT",side=side,status="PENDING",filled=False,
+        signal_close=0,last_bar=-FRAMES[tf],version="liquidity-v1",
+        stop=100-sign*2,tp1_price=100+sign*.2,tp2_price=100+sign*.5)
+    advance(trade,SimpleNamespace(timestamp=0,open=100,high=100,low=100,close=100),FRAMES[tf])
+    assert trade["status"]=="EXPIRED"
+    assert trade["exit_reason"]=="STRUCTURAL_RR_AT_FILL"
+    assert trade["filled"] is False
+    assert not {"entry","filled_at","risk","qty","position_notional"}.intersection(trade)
