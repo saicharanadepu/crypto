@@ -179,8 +179,32 @@ def discover_launches():
         except requests.RequestException: continue
     return rows
 
+NASDAQ_RSS="https://www.nasdaqtrader.com/rss.aspx?feed=currentheadlines&categorylist=0"
+
+def nasdaq_listing_events(raw):
+    import xml.etree.ElementTree as ET
+    from urllib.parse import urlparse
+    rows=[]
+    for item in ET.fromstring(raw).findall(".//item"):
+        title=item.findtext("title") or ""
+        url=item.findtext("link") or ""
+        if urlparse(url).hostname not in ("www.nasdaqtrader.com","nasdaqtrader.com"): continue
+        if not re.search(r"\b(bitcoin|ethereum|ether|solana|xrp|crypto|digital assets?)\b",title,re.I): continue
+        if not re.search(r"\bETF\b|\bETP\b",title,re.I): continue
+        m=re.search(r"Nasdaq to Begin Listing .+? on (?:[A-Za-z]+,\s+)?([A-Z][a-z]+\s+\d{1,2},\s+\d{4})",title,re.I)
+        if not m: continue
+        try: stamp=datetime.strptime(m[1],"%B %d, %Y").replace(tzinfo=ZoneInfo("America/New_York"))
+        except ValueError: continue
+        rows.append(dict(date=stamp.astimezone(timezone.utc).isoformat(),asset="Market-wide",title=title,category="ETF launch",source=url,precision="Date only; Nasdaq scheduled listing, subject to change"))
+    return rows
+
 def load():
     rows=confirmed_launches();health=["ETF launches: curated primary-source historical records; historical records; bounded SEC discovery below"]
+    try:
+        r=requests.get(NASDAQ_RSS,timeout=10);r.raise_for_status()
+        items=nasdaq_listing_events(r.text);rows.extend(items)
+        health.append(f"Nasdaq listing alerts: {len(items)} explicit crypto ETF dates; title-based coverage")
+    except Exception as e: health.append("Nasdaq listing alerts unavailable: "+type(e).__name__)
     try:
         items=discover_launches();rows.extend(items)
         health.append(f"SEC issuer launch search: {len(items)} explicit announcement records; bounded coverage")
@@ -248,6 +272,6 @@ def render():
         st.dataframe(history[["Launch date","asset","title","source"]],hide_index=True,column_config={"source":st.column_config.LinkColumn("Primary source")})
     with st.expander("Event source health"):
         for item in health: st.write(item)
-        st.caption("Exchange listings and project catalysts are not yet automated. ETF launch discovery is bounded to recent SEC filings; exchange and issuer feeds are not yet covered. Decision deadlines are extracted only from explicit SEC designations in retrieved notices; coverage is incomplete. Federal Register comment and effective dates are distinct from decision deadlines.")
+        st.caption("Exchange listings and project catalysts are not yet automated. ETF launch discovery is bounded to recent SEC filings; Nasdaq title-based listing monitoring is included; other exchange and issuer feeds are not yet covered. Decision deadlines are extracted only from explicit SEC designations in retrieved notices; coverage is incomplete. Federal Register comment and effective dates are distinct from decision deadlines.")
         st.markdown("[Official FOMC calendar]("+FED+") · [SEC exchange rule filings]("+SEC_RULES+")")
     st.caption("Scheduled events are not trade signals. Technical confirmation is not evaluated here.")
