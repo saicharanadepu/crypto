@@ -20,7 +20,12 @@ def advance(row,bar,step):
     t=int(bar.timestamp)
     if row["status"]!="PENDING" or t<row["signal_close"] or t<=row.get("last_bar",-1): return
     if t!=row.get("last_bar",row["signal_close"]-step)+step:
-        row["status"]="GAP"; return
+        if row.get("filled"):
+            row["coverage_gap"]=True
+        else:
+            row["status"]="GAP"
+        return
+    row.pop("coverage_gap",None)
     row["last_bar"]=t
     sign=1 if row["side"]=="Long" else -1
     if not row["filled"]:
@@ -183,6 +188,7 @@ def reconcile_filled(rows, asset, minute_data):
             stop=sign*(adverse-s)<=0
             target=sign*(favorable-row["tp2_price"])>=0
             row["minute_checked_until"]=t+60
+            if t+60>=int(row["filled_at"])+step: row.pop("coverage_gap",None)
             if stop or target:
                 x=(min(s,bar.open) if sign==1 else max(s,bar.open)) if stop else row["tp2_price"]
                 x*=1-sign*.0005
