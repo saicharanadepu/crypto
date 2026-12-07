@@ -179,7 +179,7 @@ def render():
             st.success(st.session_state.pop("bt_cache_deleted_notice"))
         st.subheader("Live execution results")
         live_table=st.empty()
-        live_rows=[{"Strategy":sid,"HTF":",".join(frames) or "None","Execution":"Not started","Batch resolved":0,"Wins":0,"Losses":0,"Win rate %":None,"Total resolved":0,"Qualification":"Not evaluated","Net R":0.0,"Profit factor":None,"Error":""} for sid,frames in sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))]
+        live_rows=[{"Strategy":sid,"HTF":",".join(frames) or "None","Execution":"Not started","Batch resolved":0,"Wins":0,"Losses":0,"Win rate %":None,"Total resolved":0,"Qualification":"Not evaluated","Candles scanned":0,"Scan %":0.0,"Open":0,"Expired":0,"Net R":0.0,"Profit factor":None,"Error":""} for sid,frames in sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))]
         def hydrate_live(only_index=None):
             if not DEFAULT_RESULTS.exists():
                 return
@@ -196,7 +196,11 @@ def render():
                         item["Execution"]="Not started"
                         continue
                     state=json.loads(saved[0])
+                    item["Candles scanned"]=max(0,(min(state["cursor"],end-step)-start)//step+1)
+                    item["Scan %"]=round(100*item["Candles scanned"]/max(1,(end-start)//step),2)
+                    item["Open"]=int(state["active"] is not None)
                     rows=state["trades"]
+                    item["Expired"]=sum(row["status"]=="EXPIRED" for row in rows)
                     wins=sum(row["status"]=="TP2" for row in rows)
                     losses=sum(row["status"]=="SL" for row in rows)
                     n=wins+losses
