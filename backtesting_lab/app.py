@@ -9,16 +9,17 @@ import pandas as pd
 import streamlit as st
 from backtesting_lab.historical_data import download,load
 from backtesting_lab.context import build_context
-from backtesting_lab.runner import run_batch,DEFAULT_RESULTS,MODELS,strategy_id
+from backtesting_lab.runner import run_batch,DEFAULT_RESULTS,MODELS,strategy_id,FRAMES
 
 def render():
     st.title("BTC Backtesting Lab")
-    st.caption("Local research only | BTC/USD | 1M | Baseline prototype")
+    st.caption("Local research only | BTC/USD | Multi-timeframe research prototype")
     st.warning("Research prototype: full historical warmup and execution validation pending. Results are not production-equivalent.")
     a,b,c=st.columns(3)
     start_date=a.date_input("Start date (UTC)",dt.date.today()-dt.timedelta(days=30))
     end_date=b.date_input("End date (exclusive, UTC)",dt.date.today())
-    c.selectbox("Timeframe",["1M"])
+    timeframe=c.selectbox("Timeframe",list(FRAMES))
+    step=FRAMES[timeframe]
     from smc_strategy_registry import STRATEGIES, configuration_ids
     configs=sorted(configuration_ids())
     family=st.selectbox("Strategy family",["All configurations","Base","RSI","Liquidity"])
@@ -30,10 +31,14 @@ def render():
     st.caption(f"{len(models)} configurations selected | target {50*len(models):,} resolved trades per run")
     start=int(pd.Timestamp(start_date,tz="UTC").timestamp())
     end=int(pd.Timestamp(end_date,tz="UTC").timestamp())
+    offset=345600 if timeframe=="1W" else 0
+    start=((start-offset+step-1)//step)*step+offset
+    end=((end-offset)//step)*step+offset
     # Align to Monday UTC and include 20 complete weekly candles before the test.
     warm=((start-345600)//604800)*604800+345600-20*604800
-    peer_warm=start-499*60
-    st.caption(f'BTC warmup: {pd.Timestamp(warm,unit="s",tz="UTC").date()} onward; 20 closed weekly candles before the test. First download may be large.')
+    warm=min(warm,start-499*step)
+    peer_warm=start-499*step
+    st.caption(f'BTC warmup: {pd.Timestamp(warm,unit="s",tz="UTC").date()} onward; At least 20 closed weekly candles and up to 499 selected-timeframe warmup candles. First download may be large.')
     if start>=end:
         st.error("End date must be after start date.")
         st.stop()
@@ -69,7 +74,7 @@ def render():
                         def report_progress(resolved,target):
                             detail.caption(f"{sid} | {resolved}/{target} resolved trades in current batch | Historical scan active")
                         detail.caption(f"{sid} | Starting or resuming historical scan")
-                        result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith('DOW09') else None,progress=report_progress,signal_cache=signal_cache)
+                        result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith('DOW09') else None,progress=report_progress,signal_cache=signal_cache,timeframe=timeframe)
                         st.write(f"{result['strategy']}: {result['resolved']} resolved; target reached: {result.get('target_reached',False)}; history exhausted: {result['exhausted']}")
                 except Exception as exc:
                     failures.append({"Strategy":sid,"Error":str(exc)})
@@ -98,14 +103,14 @@ def render():
     if DEFAULT_RESULTS.exists():
         with sqlite3.connect(DEFAULT_RESULTS) as conn:
             for sid in models:
-                key=f"BTC:1M:{sid}:{start}:{end}:warm-v4"
+                key=f"BTC:{timeframe}:{sid}:{start}:{end}:warm-v4"
                 row=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
                 if not row: continue
                 state=json.loads(row[0])
                 rows=state["trades"]
                 batches=state["batches"]
                 m=metrics(rows)
-                cumulative.append({"Strategy":sid,"Status":"Target reached" if m["Resolved"]>=500 else "History exhausted" if state["cursor"]>=end-60 else "In progress","Progress":f"{m['Resolved']}/500","Batches":len(batches),"Open":int(state["active"] is not None),**m})
+                cumulative.append({"Strategy":sid,"Status":"Target reached" if m["Resolved"]>=500 else "History exhausted" if state["cursor"]>=end-step else "In progress","Progress":f"{m['Resolved']}/500","Batches":len(batches),"Open":int(state["active"] is not None),**m})
                 if batches:
                     last=batches[-1]
                     latest.append({"Strategy":sid,**metrics(rows[last["first"]:last["last"]])})
@@ -134,7 +139,7 @@ def render():
         import io
         import zipfile
         scope_choice=st.radio("Execution data scope",["Selected strategies and dates","All local execution results"],key="cleanup_scope")
-        selected_keys={f"BTC:1M:{sid}:{start}:{end}:warm-v4" for sid in models}
+        selected_keys={f"BTC:{timeframe}:{sid}:{start}:{end}:warm-v4" for sid in models}
         with sqlite3.connect(DEFAULT_RESULTS,timeout=30) as conn:
             stored=conn.execute("SELECT scope,payload FROM state ORDER BY scope").fetchall()
         snapshot={key:payload for key,payload in stored if scope_choice=="All local execution results" or key in selected_keys}
