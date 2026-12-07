@@ -60,7 +60,27 @@ def advance(row,bar,step):
     if not stop:
         for k in (1,2):
             if sign*(favorable-row[f"tp{k}_price"])>=0: row[f"tp{k}"]=True
+def validate_active_ledger(rows, asset, tf, mode):
+    """Fail closed before scanning on duplicate IDs or concurrent pending setups."""
+    ids=[row.get("setup_id") for row in rows]
+    if len(ids)!=len(set(ids)):
+        raise ValueError(f"{asset} {tf}: duplicate setup_id in existing ledger")
+    active={}
+    for row in rows:
+        if row.get("timeframe")!=tf or row.get("mode")!=mode or row.get("status")!="PENDING":
+            continue
+        strategy=str(row.get("strategy","" )).split(" ",1)[0]
+        if not strategy:
+            raise ValueError(f"{asset} {tf}: pending row has no strategy identity")
+        active.setdefault(strategy,[]).append(row)
+    conflicts={key:items for key,items in active.items() if len(items)>1}
+    if conflicts:
+        detail=", ".join(f"{key}={len(items)}" for key,items in sorted(conflicts.items()))
+        raise ValueError(f"{asset} {tf}: multiple pending setups for one strategy: {detail}")
+
+
 def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None,checkpoint=None):
+    validate_active_ledger(rows,asset,tf,mode)
     from strategy_configuration import load as load_config, allowed
     config=load_config()
     step=FRAMES[tf]; seen={r["setup_id"] for r in rows}
