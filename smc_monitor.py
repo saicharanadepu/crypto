@@ -247,8 +247,8 @@ def minute_exit_start(row):
     if row.get("minute_checked_until") is not None:
         return max(fill,int(row["minute_checked_until"]))
     # Legacy 1M rows already processed their last_bar via advance().
-    if row.get("timeframe")=="1M" and row.get("last_bar") is not None:
-        return max(fill,int(row["last_bar"])+60)
+    if row.get("timeframe")=="1M" and row.get("last_bar")==fill:
+        return fill+60
     # Higher-timeframe legacy rows require minute replay from fill.
     return fill
 
