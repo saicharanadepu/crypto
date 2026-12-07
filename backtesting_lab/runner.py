@@ -4,6 +4,7 @@ import sqlite3
 from pathlib import Path
 from smc_monitor import advance, MODELS, detect, strategy_id
 import pandas as pd
+from backtesting_lab.context import build_context, closed_context
 
 DEFAULT_RESULTS = Path.home() / "CryptoBacktesting" / "btc_results.sqlite3"
 
@@ -17,7 +18,8 @@ def run_batch(data, model, *, start, end, limit=50, db=DEFAULT_RESULTS, progress
     if int(d.timestamp.iloc[0])>start-99*60 or int(d.timestamp.iloc[-1])<end-60:
         raise ValueError("Missing warmup or requested history")
     db=Path(db); db.parent.mkdir(parents=True,exist_ok=True)
-    key=f"BTC:1M:{strategy_id(model)}:{start}:{end}:baseline-v1"
+    context=build_context(d)
+    key=f"BTC:1M:{strategy_id(model)}:{start}:{end}:baseline-htf-v2"
     with sqlite3.connect(db,timeout=30) as conn:
         conn.execute("CREATE TABLE IF NOT EXISTS state (scope TEXT PRIMARY KEY, payload TEXT NOT NULL)")
         conn.execute("BEGIN IMMEDIATE")
@@ -41,7 +43,8 @@ def run_batch(data, model, *, start, end, limit=50, db=DEFAULT_RESULTS, progress
             if state["active"] is None and i>=99:
                 window=d.iloc[max(0,i-499):i+1].reset_index(drop=True)
                 for side in (1,-1):
-                    out=detect(window,side,model,None,None)
+                    htf=closed_context(context,t+60).get('5M')
+                    out=detect(window,side,model,htf,None)
                     if "Reference entry" not in out: continue
                     stamp=pd.to_datetime(out.get("Signal UTC"),utc=True,errors="coerce")
                     if pd.isna(stamp) or int(stamp.timestamp())!=t: continue
