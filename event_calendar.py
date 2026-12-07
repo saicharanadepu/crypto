@@ -61,8 +61,26 @@ def parse_fed(raw):
             out.append(dict(date=date.astimezone(timezone.utc).isoformat(),asset="Market-wide",title="FOMC decision day",category="Macro",source=FED,precision="Date only; schedule subject to confirmation"))
     return out
 
+def public_unlocks(feed):
+    out=[]
+    for e in feed.get("events",[]):
+        if not isinstance(e,dict) or not all(e.get(k) for k in ("sym","slug","date")): continue
+        docs=(e.get("verify") or {}).get("docs") or {}
+        if e.get("date_unconfirmed") or e.get("data_check") or docs.get("match") in ("date_differs","amount_differs"): continue
+        try:
+            stamp=datetime.fromisoformat(e["date"].replace("Z","+00:00"))
+            if stamp.tzinfo is None: continue
+        except (ValueError,TypeError): continue
+        out.append(dict(date=stamp.isoformat(),asset=e["sym"].upper(),title="Token unlock",category="Unlock",source="https://billibo6.github.io/unlockpulse/data.json",precision="Third-party schedule; identity not independently verified"))
+    return out
+
 def load():
     rows=[];health=[]
+    try:
+        r=requests.get("https://billibo6.github.io/unlockpulse/data.json",timeout=15);r.raise_for_status()
+        items=public_unlocks(r.json());rows.extend(items)
+        health.append(f"Unlock Pulse: {len(items)} provider-reported records; partial coverage")
+    except Exception as e: health.append("Unlock Pulse unavailable: "+type(e).__name__)
     try:
         r=requests.get(FED,timeout=10);r.raise_for_status()
         items=parse_fed(r.text)
