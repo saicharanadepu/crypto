@@ -20,6 +20,11 @@ def render():
     end_date=b.date_input("End date (exclusive, UTC)",dt.date.today())
     timeframe=c.selectbox("Timeframe",list(FRAMES))
     step=FRAMES[timeframe]
+    higher=sorted((k for k in FRAMES if FRAMES[k]>step),key=lambda k:FRAMES[k])
+    defaults={'1M':['5M','15M'],'5M':['15M','1H'],'15M':['1H','4H'],'30M':['1H','4H'],'1H':['4H','1D'],'4H':['12H','1D'],'6H':['1D','1W'],'12H':['1D','1W'],'1D':['1W']}
+    confirmation_frames=tuple(sorted(st.multiselect('Higher-timeframe directional confirmation (experimental)',higher,default=[k for k in defaults.get(timeframe,[]) if k in higher],key='confirm_'+timeframe),key=lambda k:FRAMES[k]))
+    st.caption('Clear confirmations to test standalone entries. Only closed candles are used; setup-specific rules remain under validation.')
+    scope_suffix='warm-v5:'+','.join(confirmation_frames)
     from smc_strategy_registry import STRATEGIES, configuration_ids
     configs=sorted(configuration_ids())
     family=st.selectbox("Strategy family",["All configurations","Base","RSI","Liquidity"])
@@ -74,7 +79,7 @@ def render():
                         def report_progress(resolved,target):
                             detail.caption(f"{sid} | {resolved}/{target} resolved trades in current batch | Historical scan active")
                         detail.caption(f"{sid} | Starting or resuming historical scan")
-                        result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith('DOW09') else None,progress=report_progress,signal_cache=signal_cache,timeframe=timeframe)
+                        result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith('DOW09') else None,progress=report_progress,signal_cache=signal_cache,timeframe=timeframe,confirmation_frames=confirmation_frames)
                         st.write(f"{result['strategy']}: {result['resolved']} resolved; target reached: {result.get('target_reached',False)}; history exhausted: {result['exhausted']}")
                 except Exception as exc:
                     failures.append({"Strategy":sid,"Error":str(exc)})
@@ -103,7 +108,7 @@ def render():
     if DEFAULT_RESULTS.exists():
         with sqlite3.connect(DEFAULT_RESULTS) as conn:
             for sid in models:
-                key=f"BTC:{timeframe}:{sid}:{start}:{end}:warm-v4"
+                key=f"BTC:{timeframe}:{sid}:{start}:{end}:{scope_suffix}"
                 row=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
                 if not row: continue
                 state=json.loads(row[0])
@@ -139,7 +144,7 @@ def render():
         import io
         import zipfile
         scope_choice=st.radio("Execution data scope",["Selected strategies and dates","All local execution results"],key="cleanup_scope")
-        selected_keys={f"BTC:{timeframe}:{sid}:{start}:{end}:warm-v4" for sid in models}
+        selected_keys={f"BTC:{timeframe}:{sid}:{start}:{end}:{scope_suffix}" for sid in models}
         with sqlite3.connect(DEFAULT_RESULTS,timeout=30) as conn:
             stored=conn.execute("SELECT scope,payload FROM state ORDER BY scope").fetchall()
         snapshot={key:payload for key,payload in stored if scope_choice=="All local execution results" or key in selected_keys}
