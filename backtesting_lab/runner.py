@@ -12,7 +12,7 @@ from smc_monitor import FRAMES
 
 DEFAULT_RESULTS = Path.home() / "CryptoBacktesting" / "btc_results.sqlite3"
 
-def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=False, db=DEFAULT_RESULTS, progress=None):
+def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=False, db=DEFAULT_RESULTS, progress=None, prepared_context=None):
     """Run one base model, preserving state between nonoverlapping batches."""
     if (liquidity and variant is None) or variant not in (None,*VARIANTS) or model not in MODELS or not 1<=limit<=500 or start>=end:
         raise ValueError("Invalid batch settings")
@@ -22,7 +22,7 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
     if int(d.timestamp.iloc[0])>start-99*60 or int(d.timestamp.iloc[-1])<end-60:
         raise ValueError("Missing warmup or requested history")
     db=Path(db); db.parent.mkdir(parents=True,exist_ok=True)
-    context=build_context(d)
+    context=build_context(d) if prepared_context is None else prepared_context
     sid=strategy_id(model)+(":"+variant if variant else "")+(":LIQ" if liquidity else "")
     key=f"BTC:1M:{sid}:{start}:{end}:baseline-htf-v2"
     with sqlite3.connect(db,timeout=30) as conn:
@@ -32,7 +32,8 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
         state=json.loads(saved[0]) if saved else dict(cursor=start-60,active=None,trades=[],batches=[])
         initial=len(state["trades"])
         resolved=0
-        for i,bar in enumerate(d.itertuples(index=False)):
+        first_index=int(d.timestamp.searchsorted(max(start,state['cursor']+60)))
+        for i,bar in enumerate(d.iloc[first_index:].itertuples(index=False),start=first_index):
             t=int(bar.timestamp)
             if t<=state["cursor"] or t<start: continue
             if t>=end: break
@@ -47,9 +48,9 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
             if resolved>=limit: break
             if state["active"] is None and i>=99:
                 window=d.iloc[max(0,i-499):i+1].reset_index(drop=True)
+                closed=closed_context(context,t+60)
+                htf=closed.get('5M')
                 for side in (1,-1):
-                    closed=closed_context(context,t+60)
-                    htf=closed.get('5M')
                     out=detect(window,side,model,htf,None)
                     if "Reference entry" not in out: continue
                     stamp=pd.to_datetime(out.get("Signal UTC"),utc=True,errors="coerce")
