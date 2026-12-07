@@ -79,7 +79,8 @@ def render():
                 state=json.loads(row[0])
                 rows=state["trades"]
                 batches=state["batches"]
-                cumulative.append({"Strategy":sid,"Batches":len(batches),"Open":int(state["active"] is not None),**metrics(rows)})
+                m=metrics(rows)
+                cumulative.append({"Strategy":sid,"Status":"Target reached" if m["Resolved"]>=500 else "History exhausted" if state["cursor"]>=end-60 else "In progress","Progress":f"{m['Resolved']}/500","Batches":len(batches),"Open":int(state["active"] is not None),**m})
                 if batches:
                     last=batches[-1]
                     latest.append({"Strategy":sid,**metrics(rows[last["first"]:last["last"]])})
@@ -88,7 +89,16 @@ def render():
         st.subheader(title)
         if records:
             frame=pd.DataFrame(records)
-            if title=="Cumulative leaderboard": frame=frame.sort_values("Win rate %",ascending=False,na_position="last")
+            if title=="Cumulative leaderboard":
+                a,b,c=st.columns(3)
+                minimum=a.number_input("Minimum resolved trades",min_value=0,max_value=500,value=0,step=50)
+                threshold=b.number_input("Minimum win rate %",min_value=0.0,max_value=100.0,value=20.0,step=5.0)
+                profitable=c.checkbox("Positive net R only")
+                st.caption("Qualification filters are research screens, not proof of profitability. Unfiltered execution data remains saved.")
+                frame=frame[(frame["Resolved"]>=minimum)&(pd.to_numeric(frame["Win rate %"],errors="coerce").fillna(-1)>=threshold)]
+                if profitable: frame=frame[frame["Net R"]>0]
+                frame=frame.sort_values(["Net R","Win rate %","Resolved"],ascending=False,na_position="last").reset_index(drop=True)
+                frame.insert(0,"Rank",range(1,len(frame)+1))
             st.dataframe(frame,use_container_width=True,hide_index=True)
             st.download_button("Download CSV",frame.to_csv(index=False),file_name=title.lower().replace(" ","_")+".csv",key=title)
         else: st.info("No results yet.")
