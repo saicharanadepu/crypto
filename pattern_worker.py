@@ -37,10 +37,12 @@ def run():
                         rule=resolve(symbol,model,config)
                         if model=="PAT02":
                             if not rule.get("start") or not rule.get("end"): continue
-                            from pattern_custom import historical_range,compare
+                            from pattern_custom import historical_range,compare,comparable_current
                             try:
                                 ref,_=historical_range(symbol,step,rule["start"],rule["end"])
-                                result=compare(ref,d,rule.get("similarity",80))
+                                current=comparable_current(symbol,step,ref)
+                                if int(current.timestamp.iloc[-1])!=stamp: continue
+                                result=compare(ref,current,rule.get("similarity",80))
                             except Exception as e:
                                 print(symbol,tf,"PAT02",str(e),flush=True); continue
                             if not result["confirmed"] or result["direction"]!=("Long" if side==1 else "Short"): continue
