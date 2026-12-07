@@ -133,3 +133,19 @@ def test_fresh_dashboard_counts():
     assert summarize([])["win_rate"] is None
     with pytest.raises(ValueError):
         summarize(rows+[rows[0]])
+
+
+@pytest.mark.parametrize("side",["Long","Short"])
+def test_recovered_minutes_cannot_leak_future(side,monkeypatch):
+    import pandas as pd
+    import smc_monitor as monitor
+    trade=dict(row("1M",side),filled_at=0)
+    future=pd.DataFrame([dict(timestamp=0,open=100,high=100,low=100,close=100),
+                         dict(timestamp=60,open=100,high=103,low=97,close=100)])
+    monkeypatch.setattr(monitor,"recover_minutes",lambda *args:future)
+    monitor.reconcile_filled([trade],"BTC",future.iloc[:1],closed_before=60)
+    assert trade["status"]=="PENDING"
+    assert trade["minute_checked_until"]==60
+    monitor.reconcile_filled([trade],"BTC",future,closed_before=120)
+    assert trade["status"]=="SL"
+    assert trade["resolved_at"]==120
