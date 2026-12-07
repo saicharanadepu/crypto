@@ -275,9 +275,9 @@ def paper_history_stats(records, sid, direction, timeframe):
     executed, passed, failed, opened, other = paper_history_counts(records, sid, direction, timeframe)
     rate = f"{100*passed/(passed+failed):.1f}%" if passed+failed else "—"
     return (f'<div class="history-strip" title="Retained forward paper history; selected timeframe and side. Pass = TP2, fail = SL.">'
-            f'<span>Executed <b>{executed}</b></span><span>Pass <b style="color:#34d399">{passed}</b></span>'
+            f'<span>Executed <b>{passed+failed+opened}</b></span><span>Pass <b style="color:#34d399">{passed}</b></span>'
             f'<span>Fail <b style="color:#fb7185">{failed}</b></span><span>Open <b>{opened}</b></span>'
-            f'<span>Win rate <b>{rate}</b></span>' + (f'<span>Other <b>{other}</b></span>' if other else '') + '</div>')
+            f'<span>Win rate <b>{rate}</b></span></div>')
 
 def paper_pnl_meter(trade, quote, direction, asset="BTC", label="Gross P&amp;L"):
     """Gross mark-to-market P&L using the same fixed unit sizing as Performance."""
@@ -405,8 +405,8 @@ def render(daily, current_price=None, asset="BTC"):
                 watching=sum(c["Stage"]!="WAIT" and "Reference entry" not in c for c in candidates)
                 locked_ids={str(x.get("strategy","")).split(" ",1)[0] for x in active}
                 ready=[]  # Reference observations are not executed positions.
-                positions=[x for x in active if x.get("side")==direction and within_levels(x.get("stop"),x.get("tp2_price"),direction)]
-                awaiting=sum(x.get("side")==direction for x in active)-len(positions)
+                positions=[x for x in active if x.get("side")==direction]
+                awaiting=sum(not within_levels(x.get("stop"),x.get("tp2_price"),direction) for x in positions)
                 confirmed_ids=({strategy_id(m) for m,c in ready} | {str(x.get("strategy","")).split(" ",1)[0] for x in positions}) & registered
                 tiles=[]
                 def rank(sid):
