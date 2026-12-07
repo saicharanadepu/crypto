@@ -7,7 +7,7 @@ import sqlite3
 import json
 import pandas as pd
 import streamlit as st
-from backtesting_lab.historical_data import download,load
+from backtesting_lab.historical_data import download,load,DEFAULT_DB
 from backtesting_lab.context import build_context
 from backtesting_lab.runner import run_batch,DEFAULT_RESULTS,MODELS,strategy_id,FRAMES
 
@@ -121,6 +121,14 @@ def render():
     if start>=end:
         st.error("End date must be after start date.")
         st.stop()
+    def cached_coverage(asset, begin):
+        expected=(end-begin)//60
+        if not DEFAULT_DB.exists(): return 0,expected
+        with sqlite3.connect(DEFAULT_DB,timeout=30) as conn:
+            if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='candles'").fetchone(): return 0,expected
+            n=conn.execute("SELECT count(*) FROM candles WHERE asset=? AND timestamp>=? AND timestamp<?",(asset,begin,end)).fetchone()[0]
+        return n,expected
+    required=[("BTC",warm)]+([("ETH",peer_warm)] if any(s.startswith("DOW09") for s in models) else [])
     execution_tab, performance_tab = st.tabs(["Execution", "Performance"])
     with execution_tab:
         if st.button("Download / repair historical data"):
@@ -132,6 +140,11 @@ def render():
                     st.write(download('ETH',peer_warm,end))
             except Exception as e:
                 st.error(str(e))
+        coverage_rows=[(asset,*cached_coverage(asset,begin)) for asset,begin in required]
+        for asset,n,total in coverage_rows:
+            st.caption(f"{asset} cache: {n:,}/{total:,} candles | {max(0,total-n):,} missing")
+        ready=all(n==total for asset,n,total in coverage_rows)
+        if not ready: st.info("Use Download / repair historical data to approve missing history before execution.")
         st.subheader("Live execution results")
         live_table=st.empty()
         live_rows=[{"Strategy":sid,"HTF":",".join(frames) or "None","Execution":"Not started","Batch resolved":0,"Wins":0,"Losses":0,"Win rate %":None,"Total resolved":0,"Qualification":"Not evaluated","Error":""} for sid,frames in sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))]
@@ -163,22 +176,16 @@ def render():
         def show_live():
             live_table.dataframe(trading_colors(pd.DataFrame(live_rows)),hide_index=True,use_container_width=True,height=min(420, 38+35*max(1,len(live_rows))))
         show_live()
-        if st.button("Run next 50 orders",type="primary",disabled=not plans):
+        if st.button("Run next 50 orders",type="primary",disabled=not plans or not ready):
             try:
                 for item in live_rows:
                     if item["Execution"] not in ("Target reached","History exhausted"):
                         item["Execution"]="Waiting for historical data"
                 show_live()
-                # Repair only missing history before executing; never synthesize gaps.
-                for asset,begin in [("BTC",warm)]+([("ETH",peer_warm)] if any(s.startswith("DOW09") for s in models) else []):
-                    status=st.empty()
-                    status.caption(f"Checking / repairing {asset} historical candles")
-                    download_progress=TradingProgress(0.0,text=f"{asset} historical data: 0%")
-                    coverage=download(asset,begin,end,progress=lambda x:download_progress.progress(float(x),text=f"{asset} historical data: {float(x):.1%}"))
-                    status.caption(f"{asset}: {coverage['available']:,}/{coverage['expected']:,} candles available")
-                    if not coverage["complete"]:
-                        raise ValueError(f"{asset}: {coverage['missing']:,} historical candles still missing. Retry repair or select a shorter supported date range.")
-                    download_progress.empty()
+                # Execution never initiates network downloads.
+                for asset,begin in required:
+                    n,total=cached_coverage(asset,begin)
+                    if n!=total: raise ValueError(f"{asset}: missing history; approve repair first.")
                 data=load("BTC",warm,end)
                 context=build_context(data)
                 peer=load('ETH',peer_warm,end) if any(s.startswith('DOW09') for s in models) else None
@@ -208,6 +215,8 @@ def render():
                                 p.progress((i+fraction)/len(plans),text=f"{sid}: history scanned {fraction:.1%} | {resolved}/{target} resolved | {elapsed:.0f}s elapsed")
                                 detail.caption(f"Historical cursor: {stamp} | {(cursor+step-start)//step:,}/{(end-start)//step:,} candles covered")
                             def report_progress(resolved,target):
+                                hydrate_live()
+                                live_rows[i]["Execution"]="Running"
                                 live_rows[i]["Batch resolved"]=resolved
                                 show_live()
                                 detail.caption(f"{sid} | {resolved}/{target} resolved trades in current batch | Historical scan active")
