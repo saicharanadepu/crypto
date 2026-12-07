@@ -239,6 +239,71 @@ def reconcile_filled(rows, asset, minute_data, *, closed_before=None):
             complete=int(row["filled_at"])+((expected-int(row["filled_at"]))//step-1)*step
             row["last_bar"]=max(int(row.get("last_bar",complete)),complete)
 
+
+def reconcile_gap_rows(rows, asset, minute_data, *, closed_before=None):
+    """Replay GAP trades from verified closed Bitstamp 1m candles.
+
+    Only 1M legacy gaps are currently present. Preserve GAP when the source
+    cannot provide a contiguous sequence; never guess an exit or fill.
+    """
+    gaps=[r for r in rows if r.get("mode")=="Forward paper"
+          and r.get("status")=="GAP" and r.get("timeframe")=="1M"]
+    unsupported=[r for r in rows if r.get("mode")=="Forward paper"
+                 and r.get("status")=="GAP" and r.get("timeframe")!="1M"]
+    if unsupported:
+        raise ValueError(f"{asset}: non-1M GAP rows require timeframe-native recovery")
+    if not gaps:
+        return {"replayed":0,"still_gapped":0,"resolved":0}
+    starts=[]
+    for row in gaps:
+        if row.get("filled"):
+            anchor=row.get("last_bar",row.get("filled_at",row["signal_close"]-60))
+        else:
+            anchor=row.get("last_bar",int(row["signal_close"])-60)
+        starts.append(int(anchor)+60)
+    recovered=recover_minutes(asset,min(starts),minute_data)
+    recovered=recovered.sort_values("timestamp").drop_duplicates("timestamp")
+    recovered=recovered[recovered.timestamp+60<=int(time.time())]
+    if closed_before is not None:
+        recovered=recovered[recovered.timestamp+60<=closed_before]
+    replayed=resolved=still_gapped=0
+    for row in gaps:
+        if row.get("filled"):
+            anchor=row.get("last_bar",row.get("filled_at",int(row["signal_close"])-60))
+        else:
+            anchor=row.get("last_bar",int(row["signal_close"])-60)
+        expected=int(anchor)+60
+        bars=recovered[recovered.timestamp>=expected]
+        if bars.empty or int(bars.timestamp.iloc[0])!=expected:
+            row["coverage_gap"]=True
+            still_gapped+=1
+            continue
+        # Work on a copy; only publish the replayed state after validating bars.
+        candidate=dict(row)
+        candidate["status"]="PENDING"
+        candidate.pop("coverage_gap",None)
+        for bar in bars.itertuples():
+            stamp=int(bar.timestamp)
+            if stamp!=expected:
+                candidate["status"]="GAP"
+                candidate["coverage_gap"]=True
+                break
+            advance(candidate,bar,60)
+            replayed+=1
+            expected+=60
+            if candidate["status"]!="PENDING":
+                break
+        if candidate["status"]=="GAP":
+            candidate["coverage_gap"]=True
+            still_gapped+=1
+        else:
+            candidate.pop("coverage_gap",None)
+            if candidate["status"]!="PENDING":
+                resolved+=1
+        row.clear()
+        row.update(candidate)
+    return {"replayed":replayed,"still_gapped":still_gapped,"resolved":resolved}
+
 def main():
     p=argparse.ArgumentParser(); p.add_argument("--asset",choices=ASSETS); p.add_argument("--tf",choices=FRAMES); p.add_argument("--csv"); args=p.parse_args()
     if args.csv:
