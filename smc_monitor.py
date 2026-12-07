@@ -79,6 +79,23 @@ def validate_active_ledger(rows, asset, tf, mode):
         raise ValueError(f"{asset} {tf}: multiple pending setups for one strategy: {detail}")
 
 
+def validate_scan_coverage(d, step, last=None, *, now=None):
+    """Reject incomplete scan windows before mutating trades or checkpoints."""
+    stamps=[int(t) for t in d.timestamp]
+    if len(stamps)<100:
+        raise ValueError("Insufficient candle warmup")
+    if any(b-a!=step for a,b in zip(stamps,stamps[1:])):
+        raise ValueError("Missing or duplicate candles in scan window")
+    if now is not None and stamps[-1]+step>now:
+        raise ValueError("Developing candle in scan window")
+    if last is not None:
+        pending=[i for i,t in enumerate(stamps) if t>last]
+        if pending and (stamps[pending[0]]!=last+step or pending[0]<99):
+            raise ValueError("Missing checkpoint continuity or warmup")
+        if stamps[-1]<last:
+            raise ValueError("Market data older than checkpoint")
+    return stamps
+
 def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None,checkpoint=None):
     validate_active_ledger(rows,asset,tf,mode)
     from strategy_configuration import load as load_config, allowed
@@ -102,6 +119,9 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None,checkpoint=No
         recovering=not replay and tf in ("15M","30M","1H","4H") and not cursors.get(recovery_key)
     existing={(x["strategy"],x["side"],x["signal_close"]) for x in rows if x["timeframe"]==tf and x["mode"]==mode}
     experiment_start=int(pd.Timestamp("2026-12-06T04:26:00Z").timestamp())
+    # Bootstrap/recovery uses an experiment boundary, not a persisted candle cursor.
+    persisted_last=None if recovering or replay else last
+    validate_scan_coverage(d,step,persisted_last,now=None if replay else int(time.time()))
     if recovering: last=experiment_start-step-1
     if not replay and last is None: last=experiment_start-step-1
     indices=range(99,len(d)) if replay else [i for i in range(99,len(d)) if int(d.timestamp.iloc[i])>(last if last is not None else int(d.timestamp.iloc[-1])-step)]
