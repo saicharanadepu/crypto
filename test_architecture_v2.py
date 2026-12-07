@@ -118,3 +118,18 @@ def test_fresh_worker_scope(asset,tf,monkeypatch):
     assert len(writes)==1
     worker.commit_scope(None,asset,tf,checkpoint,[2*step],[dict(trade,signal_close=3*step)])
     assert len(writes)==2
+
+
+def test_fresh_dashboard_counts():
+    from fresh_dashboard_v2 import summarize
+    rows=[dict(row(),setup_id=str(i),status=s,filled=f,side=d)
+          for i,(s,f,d) in enumerate([("TP2",True,"Long"),("SL",True,"Short"),
+          ("PENDING",True,"Long"),("PENDING",False,"Short"),("EXPIRED",True,"Long"),
+          ("GAP",True,"Short")])]
+    assert summarize(rows)==dict(PASS=1,FAIL=1,OPEN=1,win_rate=50,
+                                excluded_terminal={"EXPIRED":1,"GAP":1})
+    assert summarize(rows,"Long")["win_rate"]==100
+    assert summarize(rows,"Short")["OPEN"]==0
+    assert summarize([])["win_rate"] is None
+    with pytest.raises(ValueError):
+        summarize(rows+[rows[0]])
