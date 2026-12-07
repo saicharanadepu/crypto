@@ -35,3 +35,7 @@ jobs:
             sleep 2
           done
           exit 1
+
+      - name: Real historical data smoke test
+        timeout-minutes: 5
+        run: python -m backtesting_lab.live_smoke
