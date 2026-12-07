@@ -65,13 +65,23 @@ def render():
     scope_suffix='warm-v5:'+','.join(confirmation_frames) if confirmation_frames else 'warm-v4'
     from smc_strategy_registry import STRATEGIES, configuration_ids
     configs=sorted(configuration_ids())
-    family_col,strategy_col=st.columns([1,4])
-    family=family_col.selectbox("Strategy family",["All configurations","Base","RSI","Liquidity"])
-    eligible=[s for s in configs if family=="All configurations" or (family=="Base" and ":" not in s) or (family=="RSI" and ":" in s and not s.endswith(":LIQ")) or (family=="Liquidity" and s.endswith(":LIQ"))]
-    with strategy_col:
-        with st.expander("Strategies — select or change configurations",expanded=False):
-            models=st.multiselect("Strategies",eligible,default=eligible,key="strategies_"+family)
-        st.caption(f"{len(models)} of {len(eligible)} configurations selected")
+    st.caption("Strategy families")
+    family_cols=st.columns(3)
+    families=[name for col,name in zip(family_cols,["Base","RSI","Liquidity"]) if col.checkbox(name,value=True,key="bt_family_"+name)]
+    eligible=[s for s in configs if ("Base" in families and ":" not in s) or ("RSI" in families and ":" in s and not s.endswith(":LIQ")) or ("Liquidity" in families and s.endswith(":LIQ"))]
+    with st.expander(f"Strategies ({len(eligible)} available)",expanded=False):
+        def set_strategies(value):
+            for sid in eligible:
+                st.session_state["bt_pick_"+sid]=value
+        a,b=st.columns(2)
+        a.button("Select all",on_click=set_strategies,args=(True,),key="bt_select_all")
+        b.button("Clear all",on_click=set_strategies,args=(False,),key="bt_clear_all")
+        models=[]
+        cols=st.columns(3)
+        for i,sid in enumerate(eligible):
+            if cols[i%3].checkbox(sid,value=True,key="bt_pick_"+sid):
+                models.append(sid)
+    st.caption(f"{len(models)} of {len(eligible)} configurations selected")
     def unpack(sid):
         parts=sid.split(":")
         return STRATEGIES[parts[0]][0], parts[1] if len(parts)>1 else None, len(parts)>2
