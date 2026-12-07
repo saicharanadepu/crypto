@@ -41,7 +41,7 @@ def render():
         save=st.form_submit_button("Prepare configuration")
         run=st.form_submit_button("Run current pattern comparison") if sid=="PAT02" else False
     if sid=="PAT02" and run:
-        from pattern_custom import historical_range,compare
+        from pattern_custom import historical_range,compare,comparable_current
         from altcoin_market_data import candles
         from pattern_workspace import FRAMES as pattern_frames
         if scope=="ALL":
@@ -53,7 +53,7 @@ def render():
                 try:
                     step=pattern_frames[tf.lower()]
                     ref,source=historical_range(symbol,step,start,end)
-                    current=candles(symbol,step)
+                    current=comparable_current(symbol,step,ref)
                     result=compare(ref,current,similarity)
                     st.metric(tf+" similarity",f"{result['score']:.1f}%")
                     st.write({k:v for k,v in result.items() if k not in ("reference","current")})
