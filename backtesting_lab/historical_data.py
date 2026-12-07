@@ -19,10 +19,15 @@ def download(asset, start, end, db=DEFAULT_DB, progress=None, session=None):
     http = session or requests.Session()
     with sqlite3.connect(db) as conn:
         conn.execute("CREATE TABLE IF NOT EXISTS candles(asset TEXT, timestamp INTEGER, open REAL, high REAL, low REAL, close REAL, volume REAL, PRIMARY KEY(asset,timestamp))")
+        # Count cached rows before allocating per-page timestamp sets or issuing requests.
+        cached=conn.execute("SELECT count(*) FROM candles WHERE asset=? AND timestamp>=? AND timestamp<?",(asset,start,end)).fetchone()[0]
+        if cached==(end-start)//60:
+            if progress: progress(1.0)
+            return dict(asset=asset,expected=cached,available=cached,missing=0,complete=True)
         for cursor in range(start, end, 1000*60):
             boundary = min(end, cursor + 1000*60)
-            known = {r[0] for r in conn.execute("SELECT timestamp FROM candles WHERE asset=? AND timestamp>=? AND timestamp<?",(asset,cursor,boundary))}
-            if len(known) < (boundary-cursor)//60:
+            known = conn.execute("SELECT count(*) FROM candles WHERE asset=? AND timestamp>=? AND timestamp<?",(asset,cursor,boundary)).fetchone()[0]
+            if known < (boundary-cursor)//60:
                 for attempt in range(4):
                     try:
                         response = http.get(f"https://www.bitstamp.net/api/v2/ohlc/{asset.lower()}usd/", params=dict(step=60,limit=1000,start=cursor,end=boundary-1,exclude_current_candle="true"),timeout=30)
