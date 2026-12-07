@@ -258,18 +258,14 @@ def spot_quote(asset):
 
 def paper_history_counts(records, sid, direction, timeframe):
     """Lifetime retained forward-paper fills for one configuration, side and timeframe."""
-    unique = {}
-    for row in records:
-        if (row.get("mode") == "Forward paper" and row.get("filled") is True
-                and row.get("side") == direction and row.get("timeframe") == timeframe
-                and str(row.get("strategy", "")).split(" ", 1)[0] == sid):
-            unique[row.get("setup_id") or ("legacy", len(unique))] = row
-    trades = list(unique.values())
-    passed = sum(t.get("status") == "TP2" for t in trades)
-    failed = sum(t.get("status") == "SL" for t in trades)
-    opened = sum(t.get("status") == "PENDING" for t in trades)
-    other = len(trades) - passed - failed - opened
-    return len(trades), passed, failed, opened, other
+    from dashboard_state_v2 import performance
+    trades=[row for row in records if row.get("mode")=="Forward paper"
+            and row.get("side")==direction and row.get("timeframe")==timeframe
+            and str(row.get("strategy","")).split(" ",1)[0]==sid]
+    counts=performance(trades)
+    passed,failed,opened=(counts[k] for k in ("PASS","FAIL","OPEN"))
+    other=sum(v for k,v in counts["exceptions"].items() if k!="UNFILLED_ENTRY")
+    return passed+failed+opened+other,passed,failed,opened,other
 
 def paper_history_stats(records, sid, direction, timeframe):
     executed, passed, failed, opened, other = paper_history_counts(records, sid, direction, timeframe)
