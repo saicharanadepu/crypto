@@ -42,6 +42,12 @@ def quote_health(trade, quote):
     return "Monitoring"
 
 
+def outcome_label(trade):
+    if trade.get("filled") is not True:
+        return None
+    return {"TP2":"PASS","SL":"FAIL","PENDING":"OPEN","GAP":"GAP","EXPIRED":"EXPIRED"}.get(trade.get("status"),"UNKNOWN")
+
+
 def performance(rows):
     """Consistent production reporting: only filled forward trades count.
     TP2=PASS, SL=FAIL, filled PENDING=OPEN. GAP/EXPIRED stay in
@@ -64,8 +70,8 @@ def performance(rows):
             continue
         if not trade.get("filled"):
             continue
-        label={"TP2":"PASS","SL":"FAIL","PENDING":"OPEN"}.get(status)
-        if label:
+        label=outcome_label(trade)
+        if label in ("PASS","FAIL","OPEN"):
             counts[label]+=1
         elif status in ("GAP","EXPIRED"):
             exceptions[status]+=1
