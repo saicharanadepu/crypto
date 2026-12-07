@@ -465,117 +465,123 @@ def render(daily, current_price=None, asset="BTC"):
         with st.expander("Market context & setup diagnostics"):
             st.json(context_features(frames[selected]))
             st.caption("Experimental context proxies; not entry requirements or calibrated probabilities.")
-    try:
-        import plotly.graph_objects as go
-        f=frames[selected].tail(160)
-        dates=pd.to_datetime(f.timestamp,unit="s",utc=True)
-        fig=go.Figure(go.Candlestick(x=dates,open=f.open,high=f.high,low=f.low,close=f.close,name=f"{asset}USD",increasing=dict(line=dict(color="#089981",width=1),fillcolor="#089981"),decreasing=dict(line=dict(color="#f23645",width=1),fillcolor="#f23645")))
-        import re
-        seen=set()
-        # Independent historical sweep drawings, using only preceding closed bars.
-        prior_high=f.high.shift(1).rolling(20).max()
-        prior_low=f.low.shift(1).rolling(20).min()
-        for mask,levels,wicks,label,color in (
-            ((f.high>prior_high)&(f.close<prior_high),prior_high,f.high,"BSL Sweep","#fb7185"),
-            ((f.low<prior_low)&(f.close>prior_low),prior_low,f.low,"SSL Sweep","#34d399")):
-            positions=[i for i,hit in enumerate(mask) if hit][-1:]
-            for i in positions:
-                y=float(levels.iloc[i])
-                x=dates.iloc[i]
-                fig.add_trace(go.Scatter(x=[x],y=[float(wicks.iloc[i])],mode="markers",marker=dict(color=color,size=12,symbol="circle",opacity=.85,line=dict(color="#0c1726",width=1.5)),hovertemplate=f"{label}<br>Swept level: {y:,.2f}<br>Wick: {float(wicks.iloc[i]):,.2f}<extra></extra>",showlegend=False))
-        for direction,candidates in groups.items():
-            color="#34d399" if direction=="Long" else "#fb7185"
-            for row in candidates[:1]:
-                if row["Stage"]=="WAIT": continue
-                for key,label in (("CHoCH level","CHoCH"),("BOS level","BOS")):
-                    if key not in row: continue
-                    y=float(row[key])
-                    if not math.isfinite(y): continue
-                    k=(label,round(y,8))
-                    if k in seen: continue
-                    seen.add(k)
-                    start=dates.iloc[max(0,len(dates)-35)]
-                    event=row.get("Sweep UTC") if label=="Sweep" else None
-                    if event:
-                        start=max(dates.iloc[0],pd.to_datetime(event,utc=True))
-                    fig.add_shape(type="line",x0=start,x1=dates.iloc[-1],y0=y,y1=y,line=dict(color=color,width=1,dash="dot"))
-                    fig.add_annotation(x=start+(dates.iloc[-1]-start)/2,y=y,text=f"{label} {y:,.2f}",showarrow=False,yshift=8,font=dict(color=color,size=10))
-                for key in ("OB zone","FVG zone"):
-                    if key not in row: continue
-                    nums=re.findall(r"[0-9]+(?:\\.[0-9]+)?",str(row[key]).replace(",",""))
-                    if len(nums)!=2: continue
-                    lo,hi=sorted(map(float,nums))
-                    k=(key,lo,hi)
-                    if k in seen: continue
-                    seen.add(k)
-                    start=dates.iloc[max(0,len(dates)-25)]
-                    fig.add_shape(type="rect",x0=start,x1=dates.iloc[-1],y0=lo,y1=hi,fillcolor=color if key=="OB zone" else "#eab308",opacity=.15,line_width=0)
-                    fig.add_annotation(x=start,y=(lo+hi)/2,text=f"{key.split()[0]} {lo:,.2f}–{hi:,.2f}",showarrow=False,xanchor="left",font=dict(size=10,color=color if key=="OB zone" else "#eab308"))
-        from liquidity_dashboard import pools, render_liquidity
-        st.markdown("**Price action & liquidity · "+selected+"**")
-        chart_options=st.columns(2)
-        overlay=chart_options[0].checkbox("Show liquidity levels",value=True,key=f"liq_overlay_{asset}_{selected}")
-        if overlay:
-            price=float(f.close.iloc[-1])
-            low=float(f.low.min()); high=float(f.high.max()); span=high-low
-            levels=pools(frames[selected],steps[selected],liquidity_contexts)
-            for side,color,sign in (("BSL","#b45309",1),("SSL","#0369a1",-1)):
-                chosen=[]
-                for p in sorted(levels,key=lambda p:p["distance_pct"]):
-                    y=p["level"]
-                    if p["side"]!=side or p["status"]!="Unswept" or sign*(y-price)<=0 or not low-.15*span<=y<=high+.15*span: continue
-                    if any(abs(y-q)<.035*span for q in chosen): continue
-                    chosen.append(y)
-                    fig.add_shape(type="line",xref="paper",x0=.55,x1=1,y0=y,y1=y,line=dict(color=color,width=2 if len(chosen)==1 else 1,dash="dot"))
-                    fig.add_annotation(xref="paper",x=.99,y=y,text=f"{side} {y:,.2f}",showarrow=False,xanchor="right",yshift=9,font=dict(color=color,size=13,family="Arial"),bgcolor="#ffffff",borderpad=3)
-                    if len(chosen)>=3: break
-        fig.update_layout(template="plotly_white",paper_bgcolor="#ffffff",plot_bgcolor="#ffffff",font=dict(color="#334155",size=12),height=540,xaxis_rangeslider_visible=False,margin=dict(l=16,r=105,t=42,b=48),title=dict(text=f"{asset}USD · {selected}",x=.015,font=dict(size=15,color="#131722")),xaxis=dict(tickfont=dict(color="#334155",size=12),showticklabels=True,tickformat="%b %d\n%H:%M",showline=True,linecolor="#cbd5e1",ticks="outside",tickcolor="#94a3b8",showgrid=True,gridcolor="#eef0f3",showspikes=True,spikemode="across",spikesnap="cursor",spikecolor="#87909e",spikedash="dot"),yaxis=dict(side="right",tickformat=",.2f",tickfont=dict(color="#334155",size=12),showline=True,linecolor="#cbd5e1",ticks="outside",tickcolor="#94a3b8",showticklabels=True,gridcolor="#eef0f3",showspikes=True,spikemode="across",spikesnap="cursor",spikecolor="#87909e",spikedash="dot"),showlegend=False,hovermode="closest",dragmode="pan",modebar=dict(bgcolor="#ffffff",color="#475569",activecolor="#089981"),hoverlabel=dict(bgcolor="#ffffff",font=dict(color="#131722",size=12)))
-        native=chart_options[1].checkbox("TradingView chart",value=True,key=f"native_chart_{asset}_{selected}")
-        last_price=float(f.close.iloc[-1])
-        fig.add_hline(y=last_price,line_color="#089981",line_dash="dot",line_width=1)
-        fig.add_annotation(xref="paper",x=1.005,y=last_price,text=f"{last_price:,.2f}",showarrow=False,xanchor="left",bgcolor="#089981",font=dict(color="white",size=11),borderpad=3)
-        if native:
-            from tradingview_chart import render_chart
-            native_levels=[]
-            if overlay:
-                for side in ("BSL","SSL"):
-                    native_levels.extend([p for p in sorted(levels,key=lambda p:p["distance_pct"]) if p["side"]==side and p["status"]=="Unswept" and (p["level"]>price if side=="BSL" else p["level"]<price)][:3])
-            from smc_strategy_registry import STRATEGIES, configuration_ids
-            chart_trades=[]
-            try:
-                chart_quote=float(spot_quote(asset))
-            except (TypeError,ValueError):
-                chart_quote=float("nan")
-            try:
-                chart_records=read_records(asset)
-            except Exception:
-                st.warning("Paper chart ledger unavailable")
-                chart_records=[]
-            for trade in chart_records:
-                if trade.get("timeframe")!=selected or trade.get("mode")!="Forward paper" or not trade.get("filled") or trade.get("status")!="PENDING": continue
-                try:
-                    vals=[float(trade[k]) for k in ("entry","stop","tp2_price")]
-                    if not all(math.isfinite(v) for v in vals+[chart_quote]): continue
-                    if trade["side"]=="Long":
-                        if not vals[1]<chart_quote<vals[2]: continue
-                    elif trade["side"]=="Short":
-                        if not vals[2]<chart_quote<vals[1]: continue
-                    else: continue
-                    after=frames[selected][frames[selected].timestamp>=int(trade["filled_at"])]
-                    if len(after):
-                        if trade["side"]=="Long" and (after.low.min()<=vals[1] or after.high.max()>=vals[2]): continue
-                        if trade["side"]=="Short" and (after.high.max()>=vals[1] or after.low.min()<=vals[2]): continue
-                    chart_trades.append(dict(id=str(trade["strategy"]).split(" ",1)[0],side=trade["side"],status=trade["status"],time=int(trade["filled_at"]),entry=vals[0],stop=vals[1],target=vals[2]))
-                except (KeyError,TypeError,ValueError): continue
-            active_ids={t["id"] for t in chart_trades}
-            chart_strategies=[dict(id=sid,name=STRATEGIES[sid.split(":")[0]][0]) for sid in sorted(configuration_ids() & active_ids)]
-            render_chart(f,native_levels,asset,selected,chart_strategies,chart_trades)
+    with st.container(border=True):
+        st.markdown("**Interactive price chart**")
+        load_chart=st.checkbox("Load interactive chart",value=False,key=f"load_price_chart_{asset}",help="Enable only when needed. Chart rendering and overlays are skipped while disabled.")
+        if not load_chart:
+            st.caption("Chart paused to improve dashboard responsiveness. Enable to view candles, liquidity and strategy levels.")
         else:
-            st.plotly_chart(fig,use_container_width=True,theme=None,config={"scrollZoom":True,"displaylogo":False,"displayModeBar":True,"modeBarButtonsToAdd":["drawline","drawrect","drawcircle","drawopenpath","drawclosedpath","eraseshape"]})
-        with st.expander("Liquidity details & paper performance",expanded=False):
-            render_liquidity(frames[selected],steps[selected],liquidity_contexts,records,selected)
-    except ImportError:
-        st.caption("Interactive chart requires Plotly.")
+            try:
+                import plotly.graph_objects as go
+                f=frames[selected].tail(160)
+                dates=pd.to_datetime(f.timestamp,unit="s",utc=True)
+                fig=go.Figure(go.Candlestick(x=dates,open=f.open,high=f.high,low=f.low,close=f.close,name=f"{asset}USD",increasing=dict(line=dict(color="#089981",width=1),fillcolor="#089981"),decreasing=dict(line=dict(color="#f23645",width=1),fillcolor="#f23645")))
+                import re
+                seen=set()
+                # Independent historical sweep drawings, using only preceding closed bars.
+                prior_high=f.high.shift(1).rolling(20).max()
+                prior_low=f.low.shift(1).rolling(20).min()
+                for mask,levels,wicks,label,color in (
+                    ((f.high>prior_high)&(f.close<prior_high),prior_high,f.high,"BSL Sweep","#fb7185"),
+                    ((f.low<prior_low)&(f.close>prior_low),prior_low,f.low,"SSL Sweep","#34d399")):
+                    positions=[i for i,hit in enumerate(mask) if hit][-1:]
+                    for i in positions:
+                        y=float(levels.iloc[i])
+                        x=dates.iloc[i]
+                        fig.add_trace(go.Scatter(x=[x],y=[float(wicks.iloc[i])],mode="markers",marker=dict(color=color,size=12,symbol="circle",opacity=.85,line=dict(color="#0c1726",width=1.5)),hovertemplate=f"{label}<br>Swept level: {y:,.2f}<br>Wick: {float(wicks.iloc[i]):,.2f}<extra></extra>",showlegend=False))
+                for direction,candidates in groups.items():
+                    color="#34d399" if direction=="Long" else "#fb7185"
+                    for row in candidates[:1]:
+                        if row["Stage"]=="WAIT": continue
+                        for key,label in (("CHoCH level","CHoCH"),("BOS level","BOS")):
+                            if key not in row: continue
+                            y=float(row[key])
+                            if not math.isfinite(y): continue
+                            k=(label,round(y,8))
+                            if k in seen: continue
+                            seen.add(k)
+                            start=dates.iloc[max(0,len(dates)-35)]
+                            event=row.get("Sweep UTC") if label=="Sweep" else None
+                            if event:
+                                start=max(dates.iloc[0],pd.to_datetime(event,utc=True))
+                            fig.add_shape(type="line",x0=start,x1=dates.iloc[-1],y0=y,y1=y,line=dict(color=color,width=1,dash="dot"))
+                            fig.add_annotation(x=start+(dates.iloc[-1]-start)/2,y=y,text=f"{label} {y:,.2f}",showarrow=False,yshift=8,font=dict(color=color,size=10))
+                        for key in ("OB zone","FVG zone"):
+                            if key not in row: continue
+                            nums=re.findall(r"[0-9]+(?:\\.[0-9]+)?",str(row[key]).replace(",",""))
+                            if len(nums)!=2: continue
+                            lo,hi=sorted(map(float,nums))
+                            k=(key,lo,hi)
+                            if k in seen: continue
+                            seen.add(k)
+                            start=dates.iloc[max(0,len(dates)-25)]
+                            fig.add_shape(type="rect",x0=start,x1=dates.iloc[-1],y0=lo,y1=hi,fillcolor=color if key=="OB zone" else "#eab308",opacity=.15,line_width=0)
+                            fig.add_annotation(x=start,y=(lo+hi)/2,text=f"{key.split()[0]} {lo:,.2f}–{hi:,.2f}",showarrow=False,xanchor="left",font=dict(size=10,color=color if key=="OB zone" else "#eab308"))
+                from liquidity_dashboard import pools, render_liquidity
+                st.markdown("**Price action & liquidity · "+selected+"**")
+                chart_options=st.columns(2)
+                overlay=chart_options[0].checkbox("Show liquidity levels",value=True,key=f"liq_overlay_{asset}_{selected}")
+                if overlay:
+                    price=float(f.close.iloc[-1])
+                    low=float(f.low.min()); high=float(f.high.max()); span=high-low
+                    levels=pools(frames[selected],steps[selected],liquidity_contexts)
+                    for side,color,sign in (("BSL","#b45309",1),("SSL","#0369a1",-1)):
+                        chosen=[]
+                        for p in sorted(levels,key=lambda p:p["distance_pct"]):
+                            y=p["level"]
+                            if p["side"]!=side or p["status"]!="Unswept" or sign*(y-price)<=0 or not low-.15*span<=y<=high+.15*span: continue
+                            if any(abs(y-q)<.035*span for q in chosen): continue
+                            chosen.append(y)
+                            fig.add_shape(type="line",xref="paper",x0=.55,x1=1,y0=y,y1=y,line=dict(color=color,width=2 if len(chosen)==1 else 1,dash="dot"))
+                            fig.add_annotation(xref="paper",x=.99,y=y,text=f"{side} {y:,.2f}",showarrow=False,xanchor="right",yshift=9,font=dict(color=color,size=13,family="Arial"),bgcolor="#ffffff",borderpad=3)
+                            if len(chosen)>=3: break
+                fig.update_layout(template="plotly_white",paper_bgcolor="#ffffff",plot_bgcolor="#ffffff",font=dict(color="#334155",size=12),height=540,xaxis_rangeslider_visible=False,margin=dict(l=16,r=105,t=42,b=48),title=dict(text=f"{asset}USD · {selected}",x=.015,font=dict(size=15,color="#131722")),xaxis=dict(tickfont=dict(color="#334155",size=12),showticklabels=True,tickformat="%b %d\n%H:%M",showline=True,linecolor="#cbd5e1",ticks="outside",tickcolor="#94a3b8",showgrid=True,gridcolor="#eef0f3",showspikes=True,spikemode="across",spikesnap="cursor",spikecolor="#87909e",spikedash="dot"),yaxis=dict(side="right",tickformat=",.2f",tickfont=dict(color="#334155",size=12),showline=True,linecolor="#cbd5e1",ticks="outside",tickcolor="#94a3b8",showticklabels=True,gridcolor="#eef0f3",showspikes=True,spikemode="across",spikesnap="cursor",spikecolor="#87909e",spikedash="dot"),showlegend=False,hovermode="closest",dragmode="pan",modebar=dict(bgcolor="#ffffff",color="#475569",activecolor="#089981"),hoverlabel=dict(bgcolor="#ffffff",font=dict(color="#131722",size=12)))
+                native=chart_options[1].checkbox("TradingView chart",value=True,key=f"native_chart_{asset}_{selected}")
+                last_price=float(f.close.iloc[-1])
+                fig.add_hline(y=last_price,line_color="#089981",line_dash="dot",line_width=1)
+                fig.add_annotation(xref="paper",x=1.005,y=last_price,text=f"{last_price:,.2f}",showarrow=False,xanchor="left",bgcolor="#089981",font=dict(color="white",size=11),borderpad=3)
+                if native:
+                    from tradingview_chart import render_chart
+                    native_levels=[]
+                    if overlay:
+                        for side in ("BSL","SSL"):
+                            native_levels.extend([p for p in sorted(levels,key=lambda p:p["distance_pct"]) if p["side"]==side and p["status"]=="Unswept" and (p["level"]>price if side=="BSL" else p["level"]<price)][:3])
+                    from smc_strategy_registry import STRATEGIES, configuration_ids
+                    chart_trades=[]
+                    try:
+                        chart_quote=float(spot_quote(asset))
+                    except (TypeError,ValueError):
+                        chart_quote=float("nan")
+                    try:
+                        chart_records=read_records(asset)
+                    except Exception:
+                        st.warning("Paper chart ledger unavailable")
+                        chart_records=[]
+                    for trade in chart_records:
+                        if trade.get("timeframe")!=selected or trade.get("mode")!="Forward paper" or not trade.get("filled") or trade.get("status")!="PENDING": continue
+                        try:
+                            vals=[float(trade[k]) for k in ("entry","stop","tp2_price")]
+                            if not all(math.isfinite(v) for v in vals+[chart_quote]): continue
+                            if trade["side"]=="Long":
+                                if not vals[1]<chart_quote<vals[2]: continue
+                            elif trade["side"]=="Short":
+                                if not vals[2]<chart_quote<vals[1]: continue
+                            else: continue
+                            after=frames[selected][frames[selected].timestamp>=int(trade["filled_at"])]
+                            if len(after):
+                                if trade["side"]=="Long" and (after.low.min()<=vals[1] or after.high.max()>=vals[2]): continue
+                                if trade["side"]=="Short" and (after.high.max()>=vals[1] or after.low.min()<=vals[2]): continue
+                            chart_trades.append(dict(id=str(trade["strategy"]).split(" ",1)[0],side=trade["side"],status=trade["status"],time=int(trade["filled_at"]),entry=vals[0],stop=vals[1],target=vals[2]))
+                        except (KeyError,TypeError,ValueError): continue
+                    active_ids={t["id"] for t in chart_trades}
+                    chart_strategies=[dict(id=sid,name=STRATEGIES[sid.split(":")[0]][0]) for sid in sorted(configuration_ids() & active_ids)]
+                    render_chart(f,native_levels,asset,selected,chart_strategies,chart_trades)
+                else:
+                    st.plotly_chart(fig,use_container_width=True,theme=None,config={"scrollZoom":True,"displaylogo":False,"displayModeBar":True,"modeBarButtonsToAdd":["drawline","drawrect","drawcircle","drawopenpath","drawclosedpath","eraseshape"]})
+                with st.expander("Liquidity details & paper performance",expanded=False):
+                    render_liquidity(frames[selected],steps[selected],liquidity_contexts,records,selected)
+            except ImportError:
+                st.caption("Interactive chart requires Plotly.")
     st.caption("Independent experimental entry models; strict baseline requires OB and FVG rejection with relative volume ≥1.2. Higher-timeframe alignment is not required for this experimental setup. Displayed targets use estimated fees and slippage; actual fills and futures eligibility not verified. No orders.")
 
 
