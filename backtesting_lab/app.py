@@ -75,12 +75,41 @@ def render():
                 st.error(str(e))
         st.subheader("Live execution results")
         live_table=st.empty()
-        live_rows=[{"Strategy":sid,"HTF":",".join(frames) or "None","Execution":"Queued","Batch resolved":0,"Wins":0,"Losses":0,"Win rate %":None,"Total resolved":0,"Qualification":"Not evaluated","Error":""} for sid,frames in sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))]
+        live_rows=[{"Strategy":sid,"HTF":",".join(frames) or "None","Execution":"Not started","Batch resolved":0,"Wins":0,"Losses":0,"Win rate %":None,"Total resolved":0,"Qualification":"Not evaluated","Error":""} for sid,frames in sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))]
+        def hydrate_live():
+            if not DEFAULT_RESULTS.exists():
+                return
+            with sqlite3.connect(DEFAULT_RESULTS,timeout=30) as conn:
+                if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='state'").fetchone():
+                    return
+                for item,(sid,frames) in zip(live_rows,sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))):
+                    saved=conn.execute("SELECT payload FROM state WHERE scope=?",(scope_key(sid,frames),)).fetchone()
+                    if not saved:
+                        item["Execution"]="Not started"
+                        continue
+                    state=json.loads(saved[0])
+                    rows=state["trades"]
+                    wins=sum(row["status"]=="TP2" for row in rows)
+                    losses=sum(row["status"]=="SL" for row in rows)
+                    n=wins+losses
+                    rate=100*wins/n if n else None
+                    pending=state.get("pending_batch")
+                    last=pending or (state["batches"][-1] if state["batches"] else None)
+                    batch_n=sum(row["status"] in ("SL","TP2") for row in rows[last["first"]:last.get("last",len(rows))]) if last else 0
+                    item.update({"Execution":"Target reached" if n>=500 else "History exhausted" if state["cursor"]>=end-step else "Checkpoint saved" if pending else "Ready for next batch","Batch resolved":batch_n,"Wins":wins,"Losses":losses,"Win rate %":round(rate,2) if rate is not None else None,"Total resolved":n,"Qualification":("Pass" if rate>=20 else "Fail") if n>=500 else "Insufficient sample"})
+        try:
+            hydrate_live()
+        except (sqlite3.Error,ValueError,KeyError) as exc:
+            st.warning(f"Could not load saved execution results: {exc}")
         def show_live():
             live_table.dataframe(pd.DataFrame(live_rows),hide_index=True,use_container_width=True)
         show_live()
         if st.button("Run next 50 orders",type="primary",disabled=not plans):
             try:
+                for item in live_rows:
+                    if item["Execution"] not in ("Target reached","History exhausted"):
+                        item["Execution"]="Waiting for historical data"
+                show_live()
                 # Repair only missing history before executing; never synthesize gaps.
                 for asset,begin in [("BTC",warm)]+([("ETH",peer_warm)] if any(s.startswith("DOW09") for s in models) else []):
                     status=st.empty()
