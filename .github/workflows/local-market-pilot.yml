@@ -1,0 +1,25 @@
+name: Local Market Pilot
+on:
+  push:
+    branches: [local-backtesting-1m]
+    paths:
+      - backtesting_lab/market_pilot.py
+      - .github/workflows/local-market-pilot.yml
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m backtesting_lab.market_pilot
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: market-pilot-report
+          path: market_pilot_report.csv
+          if-no-files-found: warn
