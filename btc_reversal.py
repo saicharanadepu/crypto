@@ -304,6 +304,10 @@ def paper_pnl_meter(trade, quote, direction, asset="BTC", label="Gross P&amp;L")
     except (TypeError, ValueError, KeyError, OverflowError):
         return '<small>Live P&amp;L unavailable</small>'
 
+@st.cache_data(ttl=120,show_spinner=False,max_entries=128)
+def cached_signal_groups(frame,htf,peer):
+    return {"Long" if side==1 else "Short":[detect(frame,side,model,htf,peer) for model in MODELS] for side in (1,-1)}
+
 def render(daily, current_price=None, asset="BTC"):
     if current_price is None:
         current_price=spot_quote(asset)
@@ -313,12 +317,20 @@ def render(daily, current_price=None, asset="BTC"):
         steps={"1W":604800,"1D":86400,"12H":43200,"6H":21600,"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"1M":60}
         liquidity_contexts={}
         biases={}
-        for tf,step in steps.items():
+        from concurrent.futures import ThreadPoolExecutor
+        def fetch_context(item):
+            tf,step=item
             try:
-                liquidity_contexts[tf]=candles(step,asset)
-                biases[tf]=structure_bias(liquidity_contexts[tf])
+                return tf,candles(step,asset)
             except Exception:
-                biases[tf]="Unavailable"
+                return tf,None
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            for tf,frame in pool.map(fetch_context,steps.items()):
+                if frame is not None:
+                    liquidity_contexts[tf]=frame
+                    biases[tf]=structure_bias(frame)
+                else:
+                    biases[tf]="Unavailable"
         selection_key=f"reversal_chart_frame_v9_{asset}"
         if st.session_state.get(selection_key) not in steps:
             st.session_state[selection_key]="4H"
@@ -362,10 +374,8 @@ def render(daily, current_price=None, asset="BTC"):
             peer=candles(steps[selected],"ETH" if asset=="BTC" else "BTC")
             peer=peer[peer.timestamp<=frames[selected].timestamp.iloc[-1]]
         except Exception: pass
-        for side in (1,-1):
-            candidates=[detect(frames[selected],side,model,htf,peer) for model in MODELS]
-            groups["Long" if side==1 else "Short"]=candidates
-            confirmed.extend(c for c in candidates if "Reference entry" in c)
+        groups=cached_signal_groups(frames[selected],htf,peer)
+        confirmed=[c for candidates in groups.values() for c in candidates if "Reference entry" in c]
         # Shared helpers are defined in this module to avoid deployment import races.
         for direction,candidates in groups.items():
             if any("Reference entry" in c for c in candidates):
@@ -374,7 +384,7 @@ def render(daily, current_price=None, asset="BTC"):
         from adaptive_smc_rsi import confirmations
         registered=configuration_ids()
         st.caption(f"Automatic paper research · {len(registered)} configurations · {selected} · adaptive experimental")
-        @st.fragment(run_every=5)
+        @st.fragment(run_every=15)
         def directional_panels():
             quote=spot_quote(asset)
             panels=[]
