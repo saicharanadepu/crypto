@@ -90,6 +90,14 @@ if active_page in asset_pages:
         navigate(st.session_state["asset_workspace_selection"]+" Intelligence")
     chosen=st.selectbox("Asset Intelligence",assets,format_func=lambda x: {"BTC":"BTC — Bitcoin","ETH":"ETH — Ethereum","SOL":"SOL — Solana","ZEC":"ZEC — Zcash","XAU":"XAU — Gold"}[x],key="asset_workspace_selection",on_change=change_asset)
     st.session_state["main_navigation"]=chosen+" Intelligence"
+    workspace=st.segmented_control("Asset workspace",["Intelligence","Backtesting"],default="Intelligence",key="asset_backtesting_workspace")
+    if workspace=="Backtesting":
+        if chosen=="BTC":
+            from backtesting_lab.app import render as render_backtesting
+            render_backtesting()
+        else:
+            st.info("Backtesting is currently enabled for BTC/USD 1M only. Select BTC to continue.")
+        st.stop()
     if chosen!="BTC":
         from eth_intelligence import render as render_asset
         render_asset(chosen)
