@@ -74,3 +74,17 @@ def test_structural_rr_rejection_never_fills(asset,tf,side):
     assert trade["exit_reason"]=="STRUCTURAL_RR_AT_FILL"
     assert trade["filled"] is False
     assert not {"entry","filled_at","risk","qty","position_notional"}.intersection(trade)
+
+@pytest.mark.parametrize("side",["Long","Short"])
+def test_legacy_gap_replay(side):
+    from trade_lifecycle_v2 import replay_legacy_gap
+    from types import SimpleNamespace
+    original=dict(row(side=side),status="GAP")
+    bar=SimpleNamespace(timestamp=0,open=100,high=102,low=98,close=100)
+    result=replay_legacy_gap(original,[bar])
+    assert result["status"]=="SL"
+    assert original["status"]=="GAP"
+    with pytest.raises(ValueError):
+        replay_legacy_gap(original,[])
+    with pytest.raises(ValueError):
+        replay_legacy_gap(original,[SimpleNamespace(timestamp=60)])
