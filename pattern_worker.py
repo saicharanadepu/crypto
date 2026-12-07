@@ -5,7 +5,7 @@ from altcoin_market_data import candles
 from historical_pattern import detect_pattern, detect_swing, swing_points
 
 def run():
-    from strategy_configuration import load as load_config, allowed
+    from strategy_configuration import load as load_config, allowed, resolve
     config=load_config()
     ROOT.mkdir(parents=True,exist_ok=True)
     for symbol in universe():
@@ -34,10 +34,22 @@ def run():
                     for side in (1,-1):
                         if any(r["tf"]==tf and r["side"]==side and r.get("model","PAT01")==model and r["status"]=="OPEN" for r in state["trades"]): continue
                         if not allowed(symbol,model,tf,side,config): continue
-                        sig=fn(d,side,name)
+                        rule=resolve(symbol,model,config)
+                        if model=="PAT02":
+                            if not rule.get("start") or not rule.get("end"): continue
+                            from pattern_custom import historical_range,compare
+                            try:
+                                ref,_=historical_range(symbol,step,rule["start"],rule["end"])
+                                result=compare(ref,d,rule.get("similarity",80))
+                            except Exception as e:
+                                print(symbol,tf,"PAT02",str(e),flush=True); continue
+                            if not result["confirmed"] or result["direction"]!=("Long" if side==1 else "Short"): continue
+                            sig={"Stage":"RETEST","Reference entry":result["entry"],"Stop":result["stop"],"TP2":result["target"]}
+                        else:
+                            sig=fn(d,side,name)
                         if sig["Stage"]!="RETEST": continue
                         e=sig["Reference entry"]
-                        state["trades"].append(dict(model=model,symbol=symbol,tf=tf,side=side,status="OPEN",entry=e,stop=sig["Stop"],target=sig["TP2"],qty=10/e,filled_at=t,net=None))
+                        state["trades"].append(dict(config_version=rule["version"],model=model,symbol=symbol,tf=tf,side=side,status="OPEN",entry=e,stop=sig["Stop"],target=sig["TP2"],qty=10/e,filled_at=t,net=None))
             state["cursors"][tf]=stamp
         tmp=path.with_suffix(".tmp"); tmp.write_text(json.dumps(state,allow_nan=False)); tmp.replace(path)
         print(symbol,len(state["trades"]),flush=True)
