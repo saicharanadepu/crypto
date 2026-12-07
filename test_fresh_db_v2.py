@@ -2,6 +2,10 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import pytest
+if not os.environ.get("FRESH_TEST_DSN"):
+    pytest.skip("Dedicated PostgreSQL integration service not configured",allow_module_level=True)
+if os.environ["FRESH_TEST_DSN"] != "postgresql://postgres:ci_only@localhost:5432/fresh_test":
+    raise RuntimeError("Integration fixtures require isolated local CI database")
 import psycopg
 from fresh_persistence_v2 import persist_scan, StaleCheckpoint
 
