@@ -56,6 +56,8 @@ def advance(row,bar,step):
         for k in (1,2):
             if sign*(favorable-row[f"tp{k}_price"])>=0: row[f"tp{k}"]=True
 def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None):
+    from strategy_configuration import load as load_config, allowed
+    config=load_config()
     step=FRAMES[tf]; seen={r["setup_id"] for r in rows}
     active=[r for r in rows if r["timeframe"]==tf and r["mode"]==mode and r["status"]=="PENDING"]
     cursor_key=f"{asset}:{tf}"
@@ -90,6 +92,7 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None):
         peer_closed=None if peer is None else peer[peer.timestamp+step<=stamp]
         for model in MODELS:
             for side in (1,-1):
+                if not allowed(asset,strategy_id(model),tf,side,config): continue
                 out=detect(window,side,model,htf,peer_closed)
                 if "Reference entry" not in out: continue
                 signal=pd.to_datetime(out.get("Signal UTC"),utc=True,errors="coerce")
