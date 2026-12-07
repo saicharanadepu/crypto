@@ -59,7 +59,7 @@ def render(asset="BTC"):
     if start is not None:
         rows=[x for x in rows if pd.notna(timestamp(x.get("signal_close"))) and timestamp(x["signal_close"])>=start and (end is None or timestamp(x["signal_close"])<end) and timestamp(x["signal_close"])<=now]
     if timeframe!="ALL": rows=[x for x in rows if x["timeframe"]==timeframe]
-    if mode=="Forward paper" and st.checkbox("15-day SMC experiment",value=True,key=prefix+"_experiment"):
+    if mode=="Forward paper" and st.checkbox("15-day SMC experiment",value=False,key=prefix+"_experiment"):
         begin=pd.Timestamp("2026-12-06T04:26:00Z"); finish=pd.Timestamp("2026-12-21T04:26:00Z")
         rows=[x for x in rows if x["mode"]=="Forward paper" and pd.notna(timestamp(x.get("signal_close"))) and begin<=timestamp(x["signal_close"])<finish]
         st.caption("Experiment: Dec 5–20 Dallas time; forward paper signals only.")
@@ -71,7 +71,10 @@ def render(asset="BTC"):
     direction=st.segmented_control("Trade direction",["ALL","BUY","SHORT"],default="ALL",key=prefix+"_direction") or "ALL"
     if direction!="ALL":
         rows=[x for x in rows if x["side"]==("Long" if direction=="BUY" else "Short")]
+    from dashboard_state_v2 import outcome_label
     def classify(x):
+        if mode=="Forward paper":
+            return {"PASS":"Success","FAIL":"Failure","OPEN":"Pending","GAP":"Data gap","EXPIRED":"Expired"}.get(outcome_label(x),"Ambiguous")
         if x.get("ambiguous") or (x.get(target) and not x.get("filled")): return "Ambiguous"
         if x["filled"] and x[target]: return "Success"
         if x["filled"] and x["sl"]: return "Failure"
@@ -141,7 +144,7 @@ def render(asset="BTC"):
             st.session_state[prefix+"_card_result"]=result
             st.rerun()
     decided=total["Success"]+total["Failure"]
-    st.caption("TP success rate uses TP and SL outcomes only.")
+    st.caption("TP success rate uses TP2 and SL outcomes only. Compare with intelligence using All time, Forward paper, matching timeframe and direction, and experiment filter off.")
     st.caption(f"Expired: {total['Expired']} · Ambiguous: {total['Ambiguous']} · Data gap: {total['Data gap']}")
     report=[x for x in rows if selected=="All" or x["Trade result"]==selected]
     st.markdown("#### "+("All executed trades" if selected=="All" else "Open trades" if selected=="Pending" else selected+" trades"))
