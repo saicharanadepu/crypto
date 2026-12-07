@@ -5,12 +5,14 @@ from pathlib import Path
 from smc_monitor import advance, MODELS, detect, strategy_id
 import pandas as pd
 from backtesting_lab.context import build_context, closed_context
+from adaptive_smc_rsi import VARIANTS, confirmations
+from btc_reversal import structure_bias, alignment
 
 DEFAULT_RESULTS = Path.home() / "CryptoBacktesting" / "btc_results.sqlite3"
 
-def run_batch(data, model, *, start, end, limit=50, db=DEFAULT_RESULTS, progress=None):
+def run_batch(data, model, *, start, end, limit=50, variant=None, db=DEFAULT_RESULTS, progress=None):
     """Run one base model, preserving state between nonoverlapping batches."""
-    if model not in MODELS or not 1<=limit<=500 or start>=end:
+    if variant not in (None,*VARIANTS) or model not in MODELS or not 1<=limit<=500 or start>=end:
         raise ValueError("Invalid batch settings")
     d=data.sort_values("timestamp").reset_index(drop=True)
     if d.empty or not (d.timestamp.diff().dropna()==60).all():
@@ -19,7 +21,8 @@ def run_batch(data, model, *, start, end, limit=50, db=DEFAULT_RESULTS, progress
         raise ValueError("Missing warmup or requested history")
     db=Path(db); db.parent.mkdir(parents=True,exist_ok=True)
     context=build_context(d)
-    key=f"BTC:1M:{strategy_id(model)}:{start}:{end}:baseline-htf-v2"
+    sid=strategy_id(model)+(":"+variant if variant else "")
+    key=f"BTC:1M:{sid}:{start}:{end}:baseline-htf-v2"
     with sqlite3.connect(db,timeout=30) as conn:
         conn.execute("CREATE TABLE IF NOT EXISTS state (scope TEXT PRIMARY KEY, payload TEXT NOT NULL)")
         conn.execute("BEGIN IMMEDIATE")
@@ -43,12 +46,16 @@ def run_batch(data, model, *, start, end, limit=50, db=DEFAULT_RESULTS, progress
             if state["active"] is None and i>=99:
                 window=d.iloc[max(0,i-499):i+1].reset_index(drop=True)
                 for side in (1,-1):
-                    htf=closed_context(context,t+60).get('5M')
+                    closed=closed_context(context,t+60)
+                    htf=closed.get('5M')
                     out=detect(window,side,model,htf,None)
                     if "Reference entry" not in out: continue
                     stamp=pd.to_datetime(out.get("Signal UTC"),utc=True,errors="coerce")
                     if pd.isna(stamp) or int(stamp.timestamp())!=t: continue
-                    state["active"]=dict(pair="BTCUSD",timeframe="1M",strategy=strategy_id(model),version="2.2",mode="Local backtest",side=out["Direction"],signal_close=t+60,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
+                    if variant:
+                        biases={k:structure_bias(v) for k,v in closed.items()}
+                        if variant not in confirmations(window,side,alignment("1M",out["Direction"],biases)=="HTF aligned"): continue
+                    state["active"]=dict(pair="BTCUSD",timeframe="1M",strategy=sid,version="2.2",mode="Local backtest",side=out["Direction"],signal_close=t+60,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
                     break
             if progress and i%100==0: progress(resolved,limit)
         batch=state["trades"][initial:]
