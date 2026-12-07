@@ -1,0 +1,54 @@
+"""Local BTC 1M baseline runner; no production ledger writes."""
+import json
+import sqlite3
+from pathlib import Path
+from smc_monitor import advance, MODELS, detect, strategy_id
+import pandas as pd
+
+DEFAULT_RESULTS = Path.home() / "CryptoBacktesting" / "btc_results.sqlite3"
+
+def run_batch(data, model, *, start, end, limit=50, db=DEFAULT_RESULTS, progress=None):
+    """Run one base model, preserving state between nonoverlapping batches."""
+    if model not in MODELS or not 1<=limit<=500 or start>=end:
+        raise ValueError("Invalid batch settings")
+    d=data.sort_values("timestamp").reset_index(drop=True)
+    if d.empty or not (d.timestamp.diff().dropna()==60).all():
+        raise ValueError("Incomplete minute coverage")
+    if int(d.timestamp.iloc[0])>start-99*60 or int(d.timestamp.iloc[-1])<end-60:
+        raise ValueError("Missing warmup or requested history")
+    db=Path(db); db.parent.mkdir(parents=True,exist_ok=True)
+    key=f"BTC:1M:{strategy_id(model)}:{start}:{end}:baseline-v1"
+    with sqlite3.connect(db,timeout=30) as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS state (scope TEXT PRIMARY KEY, payload TEXT NOT NULL)")
+        conn.execute("BEGIN IMMEDIATE")
+        saved=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
+        state=json.loads(saved[0]) if saved else dict(cursor=start-60,active=None,trades=[],batches=[])
+        initial=len(state["trades"])
+        resolved=0
+        for i,bar in enumerate(d.itertuples(index=False)):
+            t=int(bar.timestamp)
+            if t<=state["cursor"] or t<start: continue
+            if t>=end: break
+            row=state["active"]
+            if row:
+                advance(row,bar,60)
+                if row["status"]!="PENDING":
+                    state["trades"].append(row)
+                    resolved+=row["status"] in ("SL","TP2")
+                    state["active"]=None
+            state["cursor"]=t
+            if resolved>=limit: break
+            if state["active"] is None and i>=99:
+                window=d.iloc[max(0,i-499):i+1].reset_index(drop=True)
+                for side in (1,-1):
+                    out=detect(window,side,model,None,None)
+                    if "Reference entry" not in out: continue
+                    stamp=pd.to_datetime(out.get("Signal UTC"),utc=True,errors="coerce")
+                    if pd.isna(stamp) or int(stamp.timestamp())!=t: continue
+                    state["active"]=dict(pair="BTCUSD",timeframe="1M",strategy=strategy_id(model),version="2.2",mode="Local backtest",side=out["Direction"],signal_close=t+60,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
+                    break
+            if progress and i%100==0: progress(resolved,limit)
+        batch=state["trades"][initial:]
+        state["batches"].append(dict(resolved=resolved,first=initial,last=len(state["trades"]),cursor=state["cursor"]))
+        conn.execute("INSERT OR REPLACE INTO state VALUES (?,?)",(key,json.dumps(state,allow_nan=False)))
+    return dict(strategy=strategy_id(model),batch=batch,cumulative=state["trades"],active=state["active"],resolved=resolved,exhausted=state["cursor"]>=end-60)
