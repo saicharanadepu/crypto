@@ -528,11 +528,28 @@ def render(daily, current_price=None, asset="BTC"):
                     native_levels.extend([p for p in sorted(levels,key=lambda p:p["distance_pct"]) if p["side"]==side and p["status"]=="Unswept" and (p["level"]>price if side=="BSL" else p["level"]<price)][:3])
             from smc_strategy_registry import STRATEGIES, configuration_ids
             chart_trades=[]
-            for trade in records:
+            try:
+                chart_quote=float(spot_quote(asset))
+            except (TypeError,ValueError):
+                chart_quote=float("nan")
+            try:
+                chart_records=json.loads(store.read_text())
+            except Exception:
+                chart_records=[]
+            for trade in chart_records:
                 if trade.get("timeframe")!=selected or trade.get("mode")!="Forward paper" or not trade.get("filled") or trade.get("status")!="PENDING": continue
                 try:
                     vals=[float(trade[k]) for k in ("entry","stop","tp2_price")]
-                    if not all(math.isfinite(v) for v in vals): continue
+                    if not all(math.isfinite(v) for v in vals+[chart_quote]): continue
+                    if trade["side"]=="Long":
+                        if not vals[1]<chart_quote<vals[2]: continue
+                    elif trade["side"]=="Short":
+                        if not vals[2]<chart_quote<vals[1]: continue
+                    else: continue
+                    after=frames[selected][frames[selected].timestamp>=int(trade["filled_at"])]
+                    if len(after):
+                        if trade["side"]=="Long" and (after.low.min()<=vals[1] or after.high.max()>=vals[2]): continue
+                        if trade["side"]=="Short" and (after.high.max()>=vals[1] or after.low.min()<=vals[2]): continue
                     chart_trades.append(dict(id=str(trade["strategy"]).split(" ",1)[0],side=trade["side"],status=trade["status"],time=int(trade["filled_at"]),entry=vals[0],stop=vals[1],target=vals[2]))
                 except (KeyError,TypeError,ValueError): continue
             active_ids={t["id"] for t in chart_trades}
