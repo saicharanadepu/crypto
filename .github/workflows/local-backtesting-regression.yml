@@ -1,13 +1,17 @@
 name: Local Backtesting Regression
 on:
   push:
-    branches: [local-backtesting-1m]
+    branches: [local-backtesting-1m, main]
+    paths:
+      - 'backtesting_lab/**'
+      - 'test_local_*.py'
+      - '.github/workflows/local-backtesting-regression.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   regression:
-    if: github.ref == 'refs/heads/local-backtesting-1m'
+    if: github.ref == 'refs/heads/local-backtesting-1m' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
