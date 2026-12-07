@@ -149,3 +149,19 @@ def test_recovered_minutes_cannot_leak_future(side,monkeypatch):
     monitor.reconcile_filled([trade],"BTC",future,closed_before=120)
     assert trade["status"]=="SL"
     assert trade["resolved_at"]==120
+
+
+def test_fresh_dashboard_matrix_groups_only_filled_forward_trades():
+    from fresh_dashboard_v2 import summarize_matrix
+    rows=[
+        dict(row("1M","Long"),setup_id="a",asset="BTC",mode="Forward paper",filled=True,status="TP2"),
+        dict(row("1M","Long"),setup_id="b",asset="BTC",mode="Forward paper",filled=True,status="SL"),
+        dict(row("5M","Short"),setup_id="c",asset="ETH",mode="Forward paper",filled=True,status="PENDING"),
+        dict(row("1M","Long"),setup_id="d",asset="SOL",mode="Forward paper",filled=False,status="PENDING"),
+    ]
+    matrix=summarize_matrix(rows)
+    assert matrix["BTC|1M|Long"]["PASS"]==1
+    assert matrix["BTC|1M|Long"]["FAIL"]==1
+    assert matrix["BTC|1M|Long"]["win_rate"]==50
+    assert matrix["ETH|5M|Short"]["OPEN"]==1
+    assert "SOL|1M|Long" not in matrix
