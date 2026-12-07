@@ -33,6 +33,8 @@ jobs:
         run: python smc_monitor.py
       - name: Persist observed outcomes
         run: |
+          set -euo pipefail
+          base=$(git rev-parse HEAD)
           git config user.name 'smc-paper-monitor'
           git config user.email 'smc-paper-monitor@users.noreply.github.com'
           mkdir -p data
@@ -43,7 +45,12 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m 'Record SMC paper outcomes'
             for attempt in 1 2 3 4 5; do
-              if git pull --rebase && git push; then exit 0; fi
+              git fetch origin main
+              if ! git diff --quiet "$base" origin/main -- data/smc_scan_cursors.json data/btc_setup_outcomes.json data/eth_setup_outcomes.json data/sol_setup_outcomes.json data/zec_setup_outcomes.json; then
+                echo "::error::Ledger changed during scan; refusing stale publication. Next scan must reload latest ledger."
+                exit 1
+              fi
+              if git rebase origin/main && git push origin HEAD:main; then exit 0; fi
               git rebase --abort || true
               sleep $((attempt * 5))
             done
