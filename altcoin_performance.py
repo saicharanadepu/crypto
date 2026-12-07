@@ -8,11 +8,12 @@ def render():
     st.subheader("Altcoin Performance")
     st.caption("Forward paper trades only · 10 USDT normalized notional · no real execution")
     records=[]; errors=[]; coverage=0
-    for symbol in universe():
-        path=Path(__file__).resolve().parent/"data"/f"{symbol.lower()}_setup_outcomes.json"
-        if not path.exists(): continue
+    import os
+    from dashboard_ledger_router_v2 import read_records
+    symbols=("BTC","ETH","SOL","ZEC") if os.environ.get("PAPER_LEDGER_SOURCE")=="fresh" else universe()
+    for symbol in symbols:
         try:
-            rows=json.loads(path.read_text())
+            rows=list(read_records(symbol))
             if not isinstance(rows,list): raise ValueError("Invalid ledger")
             coverage+=1
             seen=set()
@@ -33,9 +34,12 @@ def render():
                         net=gross-.001*(entry+x)*10/entry
                 strategy=str(r.get("strategy","Unknown"))
                 records.append(dict(Coin=symbol,Strategy=strategy,Family="Dow" if strategy.startswith("DOW") else "SMC" if strategy.startswith("SMC") else "Other",Timeframe=r.get("timeframe"),Side=r.get("side"),Status=status,Closed=closed,Open=status=="PENDING",Gross=gross,Net=net,Resolved=r.get("resolved_at"),Filled=r.get("filled_at"),Setup=r["setup_id"]))
-        except (ValueError,TypeError,OSError,KeyError) as e: errors.append(symbol+": "+str(e))
-    st.caption(f"Ledger coverage: {coverage}/{len(universe())} configured coins")
-    if errors: st.warning("Some ledger records could not be read: "+"; ".join(errors[:10]))
+        except FileNotFoundError: continue
+        except Exception as e: errors.append(symbol+": "+type(e).__name__)
+    st.caption(f"Ledger coverage: {coverage}/{len(symbols)} configured coins")
+    if errors:
+        st.warning("Ledger coverage incomplete; statistics withheld: "+"; ".join(errors[:10]))
+        return
     if not records:
         st.info("No verified filled paper trades published yet.")
         return
