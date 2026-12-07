@@ -17,6 +17,16 @@ def render():
     [data-testid="stProgress"] [role="progressbar"] {background-color:#dc2626 !important;accent-color:#16a34a;}
     [data-testid="stProgress"] [role="progressbar"] > div {background-color:#16a34a !important;transition:width 0.2s ease;}
     </style>""",unsafe_allow_html=True)
+    class TradingProgress:
+        def __init__(self,value=0.0,text=""):
+            self.slot=st.empty()
+            self.progress(value,text)
+        def progress(self,value,text=""):
+            from html import escape
+            pct=max(0.0,min(100.0,float(value)*100))
+            self.slot.markdown(f'<div style="font-size:14px;margin-bottom:5px">{escape(text or f"{pct:.1f}%")}</div><div role="progressbar" aria-valuenow="{pct:.1f}" aria-valuemin="0" aria-valuemax="100" style="height:12px;background:#dc2626;border-radius:6px;overflow:hidden"><div style="height:100%;width:{pct:.2f}%;background:#16a34a"></div></div>',unsafe_allow_html=True)
+        def empty(self):
+            self.slot.empty()
     def trading_colors(frame):
         def shade(value):
             if value in ("Pass","TP2","Target reached","Batch complete"): return "background-color:#166534;color:#ffffff"
@@ -87,7 +97,7 @@ def render():
     execution_tab, performance_tab = st.tabs(["Execution", "Performance"])
     with execution_tab:
         if st.button("Download / repair historical data"):
-            p=st.progress(0.0,text="Historical data: 0%")
+            p=TradingProgress(0.0,text="Historical data: 0%")
             try:
                 coverage=download("BTC",warm,end,progress=lambda x:p.progress(float(x),text=f"Historical data: {float(x):.1%}"))
                 st.write(coverage)
@@ -136,7 +146,7 @@ def render():
                 for asset,begin in [("BTC",warm)]+([("ETH",peer_warm)] if any(s.startswith("DOW09") for s in models) else []):
                     status=st.empty()
                     status.caption(f"Checking / repairing {asset} historical candles")
-                    download_progress=st.progress(0.0,text=f"{asset} historical data: 0%")
+                    download_progress=TradingProgress(0.0,text=f"{asset} historical data: 0%")
                     coverage=download(asset,begin,end,progress=lambda x:download_progress.progress(float(x),text=f"{asset} historical data: {float(x):.1%}"))
                     status.caption(f"{asset}: {coverage['available']:,}/{coverage['expected']:,} candles available")
                     if not coverage["complete"]:
@@ -145,7 +155,7 @@ def render():
                 data=load("BTC",warm,end)
                 context=build_context(data)
                 peer=load('ETH',peer_warm,end) if any(s.startswith('DOW09') for s in models) else None
-                p=st.progress(0.0)
+                p=TradingProgress(0.0)
                 from collections import OrderedDict
                 class BoundedSignals(OrderedDict):
                     def __setitem__(self,key,value):
