@@ -112,7 +112,9 @@ def test_fresh_worker_scope(asset,tf,monkeypatch):
         with pytest.raises(ValueError):
             worker.commit_scope(None,asset,tf,checkpoint,epochs,[trade])
     for bad in (dict(trade,pair="INVALID"),dict(trade,signal_close=0),
-                dict(trade,signal_close=3*step),dict(trade,mode="Backtest")):
+                dict(trade,signal_close=4*step),dict(trade,mode="Backtest")):
         with pytest.raises(ValueError):
             worker.commit_scope(None,asset,tf,checkpoint,[2*step],[bad])
     assert len(writes)==1
+    worker.commit_scope(None,asset,tf,checkpoint,[2*step],[dict(trade,signal_close=3*step)])
+    assert len(writes)==2
