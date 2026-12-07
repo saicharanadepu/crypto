@@ -88,3 +88,26 @@ def test_legacy_gap_replay(side):
         replay_legacy_gap(original,[])
     with pytest.raises(ValueError):
         replay_legacy_gap(original,[SimpleNamespace(timestamp=60)])
+
+
+@pytest.mark.parametrize("asset",["BTC","ETH","SOL","ZEC"])
+@pytest.mark.parametrize("tf",list(FRAMES))
+def test_fresh_worker_scope(asset,tf,monkeypatch):
+    import fresh_worker_adapter_v2 as worker
+    step=FRAMES[tf]
+    trade=dict(row(tf),pair=asset+"USD",signal_close=2*step)
+    writes=[]
+    monkeypatch.setattr(worker,"persist_scan",lambda *args:writes.append(args))
+    checkpoint=(step,step,7)
+    worker.commit_scope(None,asset,tf,checkpoint,[2*step],[trade])
+    assert writes[0][1:5]==(asset,tf,7,2*step)
+    assert writes[0][5][0]["asset"]==asset
+    assert "asset" not in trade
+    for epochs in ([],[3*step],[2*step,4*step],[2*step,2*step]):
+        with pytest.raises(ValueError):
+            worker.commit_scope(None,asset,tf,checkpoint,epochs,[trade])
+    for bad in (dict(trade,pair="INVALID"),dict(trade,signal_close=0),
+                dict(trade,signal_close=3*step),dict(trade,mode="Backtest")):
+        with pytest.raises(ValueError):
+            worker.commit_scope(None,asset,tf,checkpoint,[2*step],[bad])
+    assert len(writes)==1
