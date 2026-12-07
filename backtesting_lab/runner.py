@@ -47,7 +47,8 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
     if confirmation_frames and any(len(closed_context(context,start)[k])<20 for k in confirmation_frames):
         raise ValueError('Insufficient closed confirmation history')
     sid=strategy_id(model)+(":"+variant if variant else "")+(":LIQ" if liquidity else "")
-    key=f"BTC:{timeframe}:{sid}:{start}:{end}:warm-v5:{','.join(confirmation_frames)}"
+    suffix="warm-v5:"+",".join(confirmation_frames) if confirmation_frames else "warm-v4"
+    key=f"BTC:{timeframe}:{sid}:{start}:{end}:{suffix}"
     with sqlite3.connect(db,timeout=30) as conn:
         conn.execute("CREATE TABLE IF NOT EXISTS state (scope TEXT PRIMARY KEY, payload TEXT NOT NULL)")
         conn.execute("BEGIN IMMEDIATE")
