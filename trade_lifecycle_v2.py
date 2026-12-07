@@ -32,3 +32,26 @@ def audit_trades(asset, trades):
             active.add(slot)
     return {"rows": len(trades), "duplicate_ids": duplicates,
             "active_conflicts": conflicts}
+
+def replay_legacy_gap(trade, bars):
+    """Dry-run only: replay contiguous closed bars after the last verified bar.
+    Caller must verify original venue and candle closure. Never mutate input.
+    """
+    if trade.get("status") != "GAP" or not trade.get("filled"):
+        raise ValueError("Expected a filled legacy GAP trade")
+    result=deepcopy(trade)
+    step=FRAMES[result["timeframe"]]
+    expected=int(result["last_bar"])+step
+    result["status"]="PENDING"
+    seen=False
+    for bar in bars:
+        if int(bar.timestamp)!=expected:
+            raise ValueError("Non-contiguous recovery candles")
+        seen=True
+        result=apply_closed_bar(result,bar)
+        expected+=step
+        if result["status"]!="PENDING":
+            break
+    if not seen:
+        raise ValueError("No recovery candles")
+    return result
