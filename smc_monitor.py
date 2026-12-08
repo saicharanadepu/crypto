@@ -250,6 +250,37 @@ def recover_minutes(asset,start,minute_data):
     return pd.concat([data,*chunks],ignore_index=True).drop_duplicates("timestamp").sort_values("timestamp") if chunks else data
 
 
+def recover_futures_minutes(asset,start,minute_data):
+    import requests
+    import re
+    if not re.fullmatch(r"[A-Z0-9]{1,30}",asset):
+        raise ValueError("Invalid futures asset")
+    data=minute_data.sort_values("timestamp").drop_duplicates("timestamp")
+    end=int(data.timestamp.iloc[-1])+60 if not data.empty else int(time.time())//60*60
+    stop=min(end,start+10000*60)
+    known=set(int(t) for t in data.timestamp)
+    chunks=[]
+    cursor=start
+    for _ in range(10):
+        while cursor<stop and cursor in known:
+            cursor+=60
+        if cursor>=stop:
+            break
+        boundary=min(stop,cursor+1000*60)
+        r=requests.get("https://fapi.binance.com/fapi/v1/klines",params={"symbol":asset+"USDT","interval":"1m","limit":1000,"startTime":cursor*1000,"endTime":boundary*1000-1},timeout=12)
+        r.raise_for_status()
+        d=pd.DataFrame([x[:6] for x in r.json()],columns=["timestamp","open","high","low","close","volume"]).astype(float)
+        d.timestamp/=1000
+        d=d[(d.timestamp>=cursor)&(d.timestamp<boundary)&(d.timestamp%60==0)&(d.timestamp+60<=time.time())]
+        if d.empty:
+            break
+        chunks.append(d)
+        known.update(int(t) for t in d.timestamp)
+        if cursor not in known:
+            break
+    return pd.concat([data,*chunks],ignore_index=True).drop_duplicates("timestamp").sort_values("timestamp") if chunks else data
+
+
 def minute_exit_start(row):
     # Explicit minute cursors are authoritative, including the fill candle.
     fill=int(row["filled_at"])
@@ -265,8 +296,12 @@ def reconcile_filled(rows, asset, minute_data, *, closed_before=None):
     # Reconcile only already-filled forward trades using the same exchange.
     # Do not invent fills or infer ordering inside a candle.
     starts=[minute_exit_start(r) for r in rows if r.get("mode")=="Forward paper" and r.get("status")=="PENDING" and r.get("filled")]
+    markets={r.get("market","legacy") for r in rows if r.get("mode")=="Forward paper" and r.get("status")=="PENDING" and r.get("filled")}
+    if len(markets)>1:
+        raise ValueError("Mixed market reconciliation forbidden")
+    futures=markets=={"BINANCE_USDT_M_PERPETUAL"}
     if starts:
-        try: minute_data=recover_minutes(asset,min(starts),minute_data)
+        try: minute_data=(recover_futures_minutes if futures else recover_minutes)(asset,min(starts),minute_data)
         except Exception as e: print(f"{asset} minute recovery failed: {e}",flush=True)
     cutoff=int(time.time()) if closed_before is None else min(int(time.time()),int(closed_before))
     minute_data=minute_data[minute_data.timestamp+60<=cutoff].sort_values("timestamp").drop_duplicates("timestamp")
@@ -294,12 +329,12 @@ def reconcile_filled(rows, asset, minute_data, *, closed_before=None):
                 x=(min(s,bar.open) if sign==1 else max(s,bar.open)) if stop else row["tp2_price"]
                 x*=1-sign*.0005
                 status="SL" if stop else "TP2"
-                row.update(status=status,exit_reason=status,exit_price=x,sl=bool(stop),tp2=bool(target and not stop),resolved_at=t+60,net_r=(sign*(x-e)-.001*(e+x))/r,same_bar_conflict=bool(stop and target),execution_source="Bitstamp closed 1m reconciliation")
+                row.update(status=status,exit_reason=status,exit_price=x,sl=bool(stop),tp2=bool(target and not stop),resolved_at=t+60,net_r=(sign*(x-e)-.001*(e+x))/r,same_bar_conflict=bool(stop and target),execution_source="Binance Futures closed 1m reconciliation" if futures else "Bitstamp closed 1m reconciliation")
                 row["sl_at" if stop else "tp2_at"]=t+60
                 break
             if t+60>=int(row["signal_close"])+80*step:
                 x=float(bar.close)*(1-sign*.0005)
-                row.update(status="EXPIRED",exit_reason="TIME_EXPIRY",exit_price=x,resolved_at=t+60,net_r=(sign*(x-e)-.001*(e+x))/r,execution_source="Bitstamp closed 1m reconciliation")
+                row.update(status="EXPIRED",exit_reason="TIME_EXPIRY",exit_price=x,resolved_at=t+60,net_r=(sign*(x-e)-.001*(e+x))/r,execution_source="Binance Futures closed 1m reconciliation" if futures else "Bitstamp closed 1m reconciliation")
                 break
             expected=t+60
         if row.get("status")=="PENDING" and expected+60<=cutoff:
