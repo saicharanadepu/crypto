@@ -3,7 +3,7 @@ BEGIN;
 CREATE TABLE IF NOT EXISTS public.paper_trade_fresh_v2 (
  setup_id text PRIMARY KEY,
  asset text NOT NULL CHECK (asset IN ('BTC','ETH','SOL','ZEC')),
- timeframe text NOT NULL CHECK (timeframe IN ('1M','5M','15M','30M','1H','4H','6H','12H','1D','1W')),
+ timeframe text NOT NULL CHECK (timeframe IN ('1M','3M','5M','15M','30M','1H','4H','6H','12H','1D','1W')),
  strategy text NOT NULL CHECK (length(trim(strategy))>0),
  side text NOT NULL CHECK (side IN ('Long','Short')),
  mode text NOT NULL,
