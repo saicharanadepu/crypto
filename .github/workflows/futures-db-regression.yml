@@ -35,3 +35,27 @@ jobs:
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF has_table_privilege('futures_dashboard','public.paper_trade_futures_v3','UPDATE') OR has_table_privilege('futures_worker','public.paper_trade_futures_v3','DELETE') OR NOT has_table_privilege('futures_worker','public.paper_trade_futures_v3','INSERT') OR has_table_privilege('futures_config_admin','public.paper_trade_futures_v3','DELETE') THEN RAISE EXCEPTION 'Invalid role permissions'; END IF; END \$\$;"
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE futures_dashboard; SELECT count(*) FROM public.paper_trade_futures_v3;"
           if psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE futures_dashboard; DELETE FROM public.paper_trade_futures_v3;"; then exit 1; fi
+      - run: |
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          BEGIN;
+          INSERT INTO paper_trade_futures_v3
+            (setup_id,asset,timeframe,strategy,side,mode,status,filled,signal_close,payload)
+            SELECT id,'SOL','3M',id,'Long','Forward paper',status,filled,100,
+              jsonb_build_object('market','BINANCE_USDT_M_PERPETUAL','status',status)
+            FROM (VALUES ('role-unfilled','PENDING',false),('role-filled','PENDING',true),('role-closed','CANCELLED',false)) v(id,status,filled);
+          SET ROLE futures_config_admin;
+          DO $$
+          DECLARE n integer;
+          BEGIN
+            UPDATE paper_trade_futures_v3 SET status='CANCELLED',payload=payload || '{"status":"CANCELLED","cancel_reason":"coin_disabled"}'::jsonb WHERE setup_id IN ('role-unfilled','role-filled','role-closed');
+            GET DIAGNOSTICS n = ROW_COUNT;
+            IF n <> 1 THEN RAISE EXCEPTION 'Expected exactly one cancellation'; END IF;
+            BEGIN
+              UPDATE paper_scan_checkpoint_futures_v3 SET last_closed_epoch=last_closed_epoch+180;
+              RAISE EXCEPTION 'Checkpoint timestamp update unexpectedly allowed';
+            EXCEPTION WHEN insufficient_privilege THEN NULL;
+            END;
+          END $$;
+          RESET ROLE;
+          ROLLBACK;
+          SQL
