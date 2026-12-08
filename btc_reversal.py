@@ -15,8 +15,8 @@ def candles(step, asset='BTC'):
         return alt_candles(asset,step)
     if asset not in ('BTC','ETH','SOL','ZEC'): raise ValueError('Unsupported asset')
     now=int(time.time())
-    if step in (21600,43200,604800):
-        base=14400 if step==43200 else 7200 if step==21600 else 86400
+    if step in (180,21600,43200,604800):
+        base=60 if step==180 else 14400 if step==43200 else 7200 if step==21600 else 86400
         # Fetch enough native candles for at least 100 complete aggregate bars.
         parts=[]
         end=now
@@ -327,23 +327,25 @@ def render(daily, current_price=None, asset="BTC"):
     with st.container(border=True,key=f"reversal_unified_frame_{asset}"):
         import json
         st.markdown(f"**{asset} Reversal & Entry Intelligence**")
-        steps={"1W":604800,"1D":86400,"12H":43200,"6H":21600,"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"1M":60}
+        steps={"1W":604800,"1D":86400,"12H":43200,"6H":21600,"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"3M":180,"1M":60}
         liquidity_contexts={}
         biases={}
+        fetch_errors={}
         from concurrent.futures import ThreadPoolExecutor
         def fetch_context(item):
             tf,step=item
             try:
-                return tf,candles(step,asset)
-            except Exception:
-                return tf,None
+                return tf,candles(step,asset),None
+            except Exception as exc:
+                return tf,None,f"{type(exc).__name__}: {exc}"
         with ThreadPoolExecutor(max_workers=4) as pool:
-            for tf,frame in pool.map(fetch_context,steps.items()):
+            for tf,frame,error in pool.map(fetch_context,steps.items()):
                 if frame is not None:
                     liquidity_contexts[tf]=frame
                     biases[tf]=structure_bias(frame)
                 else:
                     biases[tf]="Unavailable"
+                    fetch_errors[tf]=error
         selection_key=f"reversal_chart_frame_v9_{asset}"
         if st.session_state.get(selection_key) not in steps:
             st.session_state[selection_key]="4H"
@@ -371,11 +373,10 @@ def render(daily, current_price=None, asset="BTC"):
             active=[x for x in records if x.get("timeframe")==selected and x.get("mode")=="Forward paper" and x.get("filled") is True and x.get("status")=="PENDING"]
         except Exception as exc:
             st.warning("Paper position snapshot unavailable: "+type(exc).__name__)
-        try:
-            frames={selected:liquidity_contexts[selected]}
-        except Exception as e:
-            st.warning(f"{selected} candles unavailable: {e}")
+        if selected not in liquidity_contexts:
+            st.warning(f"{selected} candles unavailable: {fetch_errors.get(selected, 'No valid closed candles')}")
             return
+        frames={selected:liquidity_contexts[selected]}
         rows=[]
         confirmed=[]
         groups={}
@@ -587,7 +588,7 @@ def render(daily, current_price=None, asset="BTC"):
 
 # Shared alignment and execution helpers
 import math
-ALIGNMENT_FRAMES={"1W":604800,"1D":86400,"12H":43200,"6H":21600,"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"1M":60}
+ALIGNMENT_FRAMES={"1W":604800,"1D":86400,"12H":43200,"6H":21600,"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"3M":180,"1M":60}
 def structure_bias(d):
     if len(d)<20: return "Unavailable"
     h=list(d.high); l=list(d.low)
