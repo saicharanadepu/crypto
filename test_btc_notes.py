@@ -35,4 +35,24 @@ class NotesTests(unittest.TestCase):
         self.assertEqual(len(rows),1)
         self.assertEqual(rows[0]["side"],"Long")
         self.assertFalse(rows[0]["filled"])
+    def test_directional_filter_same_candle(self):
+        from btc_notes.btc_confirmation_filters import filter_signals
+        d=self.d.copy()
+        d["close"]=np.arange(len(d),dtype=float)+100
+        s=pd.DataFrame([dict(index=100,side="BUY"),dict(index=100,side="SELL")])
+        out=filter_signals(d,s,rsi=True)
+        self.assertEqual(out.side.tolist(),["BUY"])
+    def test_sweep_anchor_and_retest_sequence(self):
+        d=pd.DataFrame(dict(timestamp=np.arange(30)*60,open=100.,high=101.,low=99.,close=100.,volume=100.))
+        d.loc[21,["open","high","low","close"]]=[99.,101.,98.5,100.5]
+        d.loc[22,["open","high","low","close"]]=[100.5,102.,100.5,101.5]
+        d.loc[23,["open","high","low","close"]]=[101.5,102.,101.,101.8]
+        early=signals(d,"PA01:early",max_stop_pct=10)
+        self.assertEqual(early.iloc[0]["index"],21)
+        self.assertAlmostEqual(early.iloc[0].stop,98.5-.25*(13*2+2.5)/14)
+        breakout=signals(d,"PA01:breakout",max_stop_pct=10)
+        retest=signals(d,"PA01:retest",max_stop_pct=10)
+        self.assertEqual(breakout.iloc[0]["index"],22)
+        self.assertEqual(retest.iloc[0]["index"],23)
+        self.assertTrue(signals(d.iloc[:23],"PA01:retest",max_stop_pct=10).empty)
 if __name__=="__main__": unittest.main()
