@@ -87,6 +87,18 @@ def _run_selected(conn,fetch,clock,group,enabled,exits):
             failures[asset,tf]="Missing strategy context"
             continue
         try:
+            if group=="altcoins":
+                from futures_checkpoint_init import initialize
+                with conn.transaction():
+                    with conn.cursor() as cur:
+                        cur.execute("SELECT 1 FROM public.paper_scan_checkpoint_futures_v3 WHERE asset=%s AND timeframe=%s",(asset,tf))
+                        missing=cur.fetchone() is None
+                    if missing:
+                        initialize(conn,asset,tf,cache[asset,tf],now_epoch=now,config_revision=enabled[asset+"USDT"][0])
+                if missing:
+                    failures.pop((asset,tf),None)
+                    results[asset,tf]=0
+                    continue
             results[asset,tf]=run_scope(conn,asset,tf,cache[asset,tf],contexts,peer,now,config_revision=enabled.get(asset+"USDT",(None,None))[0])
         except Exception as exc:
             failures[asset,tf]=type(exc).__name__
