@@ -1,5 +1,6 @@
 """Explicitly invoked fresh worker cycle; no scheduling or activation."""
 import time
+import os
 from btc_reversal import candles
 from smc_monitor import FRAMES, reconcile_filled
 from copy import deepcopy
@@ -9,11 +10,16 @@ from fresh_worker_adapter_v2 import ACTIVE_SCOPES, ENTRY_SCOPES
 from fresh_scan_loop_v2 import run_scope
 
 def run_cycle(conn, fetch=candles, clock=time.time):
+    groups={"btc_eth":{"BTC","ETH"},"gold_zec":{"ZEC"},"altcoins":{"SOL"},"all":{"BTC","ETH","SOL","ZEC"}}
+    selected=groups[os.environ.get("PAPER_HOST_GROUP","all")]
+    exit_scopes=tuple((a,t) for a,t in ACTIVE_SCOPES if a in selected)
+    entry_scopes=tuple((a,t) for a,t in ENTRY_SCOPES if a in selected)
+    context_scopes=set(entry_scopes)|{("ETH" if a=="BTC" else "BTC",t) for a,t in entry_scopes}
     now=int(clock())
     cache={}
     failures={}
     # Exit-only pass before fetching higher timeframe or peer context.
-    for asset in sorted({a for a,_ in ACTIVE_SCOPES}):
+    for asset in sorted({a for a,_ in exit_scopes}):
         try:
             minute=fetch(60,asset)
             minute=minute[minute.timestamp+60<=now].sort_values("timestamp").drop_duplicates("timestamp")
@@ -21,7 +27,7 @@ def run_cycle(conn, fetch=candles, clock=time.time):
         except Exception as exc:
             failures[asset,"1M"]=type(exc).__name__
             continue
-        for a,tf in ACTIVE_SCOPES:
+        for a,tf in exit_scopes:
             if a!=asset:
                 continue
             try:
@@ -33,7 +39,7 @@ def run_cycle(conn, fetch=candles, clock=time.time):
                     persist_scan(conn,asset,tf,checkpoint[2],checkpoint[1],changed,reconcile_only=True)
             except Exception as exc:
                 failures[asset,tf]="Exit reconciliation: "+type(exc).__name__
-    for asset,tf in ENTRY_SCOPES:
+    for asset,tf in sorted(context_scopes):
         try:
             step=FRAMES[tf]
             data=cache.get((asset,tf))
@@ -48,7 +54,7 @@ def run_cycle(conn, fetch=candles, clock=time.time):
         except Exception as exc:
             failures[asset,tf]=type(exc).__name__
     results={}
-    for asset,tf in ACTIVE_SCOPES:
+    for asset,tf in entry_scopes:
         if (asset,tf) not in cache:
             continue
         contexts={k:v for (a,k),v in cache.items() if a==asset}
