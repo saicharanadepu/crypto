@@ -2,7 +2,7 @@
 import pandas as pd
 from smc_monitor import detect
 from smc_strategy_registry import STRATEGIES
-from btc_price_action import signals
+from .btc_price_action import signals
 
 ENHANCED = {
     "SMC04:PA": ("SMC04", ("PA02:early","PA06:early","PA07:early")),
