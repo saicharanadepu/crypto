@@ -1,10 +1,10 @@
 """Independent price-action backtest; next-open execution, conservative ambiguous bars."""
 import pandas as pd
 import numpy as np
-from btc_price_action import CONFIGS, signals
-from btc_technical_research import CONFIGS as TECH_CONFIGS, signals as technical_signals
-from btc_smc_enhanced import ENHANCED, enhanced_detect
-from btc_confirmation_filters import filter_signals
+from .btc_price_action import CONFIGS, signals
+from .btc_technical_research import CONFIGS as TECH_CONFIGS, signals as technical_signals
+from .btc_smc_enhanced import ENHANCED, enhanced_detect
+from .btc_confirmation_filters import filter_signals
 
 ALL_CONFIGS = tuple(CONFIGS) + tuple(ENHANCED) + tuple(TECH_CONFIGS)
 
