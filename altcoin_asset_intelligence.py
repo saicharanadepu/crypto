@@ -9,6 +9,25 @@ def universe():
     return sorted(set((ROOT / "pairs.txt").read_text().split()) | {"ETHUSDT","SOLUSDT","LINKUSDT","AAVEUSDT"})
 
 def render():
+    from engine import BASES, markets
+    from futures_context_panel import render as render_futures
+    @st.cache_data(ttl=300,max_entries=1,show_spinner=False)
+    def active_contracts():
+        return markets(next(iter(BASES.values())))
+    try:
+        supported=sorted(active_contracts()-{"BTCUSDT","ETHUSDT","ZECUSDT","XAUUSDT","XAUTUSDT"})
+    except Exception:
+        st.warning("Futures contract catalog unavailable; no spot fallback.")
+        return
+    if not supported:
+        st.info("No active altcoin futures contracts available.")
+        return
+    selected=st.selectbox("Select futures contract",supported,key="altcoin_futures_contract")
+    render_futures(selected)
+    from btc_reversal import render as render_reversal
+    render_reversal(None,asset=selected)
+    st.divider()
+    st.caption("Archived research below is not verified as futures-only.")
     st.subheader("Altcoin Asset Intelligence")
     st.caption("Independent closed-candle research • paper trading only")
     path = ROOT / "data" / "altcoin_intelligence.json"
@@ -43,8 +62,6 @@ def render():
         st.warning(item["error"])
     if not item.get("strategies"):
         st.info("No verified research for this asset yet.")
-    from btc_reversal import render as render_reversal
-    render_reversal(None,asset=symbol)
     with st.expander("Legacy spot research and historical performance"):
         for title,key in [("Strategy intelligence","strategies"),("Historical performance","backtests"),("Completed spot paper trades","completed")]:
             st.markdown("**"+title+"**")
