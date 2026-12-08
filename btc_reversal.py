@@ -36,11 +36,17 @@ def candles(step, asset='BTC'):
             if sum(len(p) for p in parts)>=500*(step//base): break
         if not parts: raise ValueError("No native candles")
         return aggregate_closed(pd.concat(parts),base,step,now)
-    r=requests.get(f"https://www.bitstamp.net/api/v2/ohlc/{asset.lower()}usd/",params={"step":step,"limit":500,"exclude_current_candle":"true"},timeout=12)
-    r.raise_for_status()
+    for attempt in range(3 if asset=="BTC" else 1):
+        try:
+            r=requests.get(f"https://www.bitstamp.net/api/v2/ohlc/{asset.lower()}usd/",params={"step":step,"limit":500,"exclude_current_candle":"true"},timeout=12)
+            r.raise_for_status()
+            break
+        except requests.RequestException:
+            if asset!="BTC" or attempt==2: raise
+            time.sleep(2**attempt)
     d=pd.DataFrame(r.json()["data"]["ohlc"]).astype(float).sort_values("timestamp").drop_duplicates("timestamp")
     d=d[d.timestamp+step<=now].reset_index(drop=True)
-    if asset!="BTC" and not d.empty:
+    if not d.empty:
         # Use only the latest contiguous segment; never fabricate missing bars.
         gaps=d.index[d.timestamp.diff().ne(step)]
         if len(gaps): d=d.loc[gaps[-1]:].reset_index(drop=True)
