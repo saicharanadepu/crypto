@@ -1,0 +1,67 @@
+name: BTC 4H regime pilot
+on:
+  push:
+    branches: [research-btc-4h-regime-pilot]
+    paths: [.github/workflows/btc-4h-regime-pilot.yml]
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python - <<'PY'
+          import urllib.request,json,csv,datetime,statistics
+          end=int(datetime.datetime(2026,12,8,tzinfo=datetime.timezone.utc).timestamp()*1000)
+          start=int(datetime.datetime(2026,10,8,tzinfo=datetime.timezone.utc).timestamp()*1000)
+          step=14400000
+          url='https://api.binance.us/api/v3/klines?symbol=BTCUSDT&interval=4h&limit=1000&startTime='+str(start-100*step)+'&endTime='+str(end-1)
+          rows=json.load(urllib.request.urlopen(url,timeout=30))
+          assert [r[0] for r in rows]==list(range(start-100*step,end,step)), 'Incomplete data'
+          with open('btc_4h.csv','w') as f:
+              w=csv.writer(f);w.writerow(['timestamp_ms','open','high','low','close','volume']);w.writerows(r[:6] for r in rows)
+          bars=[[float(x) for x in r[1:5]] for r in rows]
+          closes=[r[3] for r in bars]
+          def ema(n):
+              out=[closes[0]]
+              for c in closes[1:]:out.append(out[-1]+2/(n+1)*(c-out[-1]))
+              return out
+          fast,slow=ema(20),ema(50)
+          tr=[bars[0][1]-bars[0][2]]+[max(h-l,abs(h-closes[i-1]),abs(l-closes[i-1])) for i,(o,h,l,c) in enumerate(bars) if i]
+          def run(filtered):
+              trades=[];pos=None;equity=peak=dd=0
+              for i in range(100,len(bars)):
+                  o,h,l,c=bars[i]
+                  if pos is None:
+                      j=i-1
+                      side=1 if closes[j-1]<=fast[j-1] and closes[j]>fast[j] else -1 if closes[j-1]>=fast[j-1] and closes[j]<fast[j] else 0
+                      if filtered and side*(fast[j]-slow[j])<=0:side=0
+                      if side:
+                          risk=statistics.mean(tr[j-13:j+1])*1.5
+                          pos=(side,o,risk)
+                  if pos:
+                      side,e,r=pos
+                      sl=e-side*r;tp=e+side*2*r
+                      stop=l<=sl if side==1 else h>=sl
+                      target=h>=tp if side==1 else l<=tp
+                      if stop or target:
+                          x=min(o,sl) if side==1 else max(o,sl) if stop else tp
+                          if not stop:x=tp
+                          net=(side*(x-e)-.001*(e+x))/r
+                          trades.append((side,net));equity+=net;peak=max(peak,equity);dd=max(dd,peak-equity);pos=None
+              wins=sum(r>0 for s,r in trades)
+              return dict(trades=len(trades),wins=wins,win_rate=100*wins/len(trades) if trades else None,net_R=equity,closed_trade_drawdown_R=dd,open_at_end=bool(pos),longs=sum(s==1 for s,r in trades),shorts=sum(s==-1 for s,r in trades))
+          report={'source':'Binance.US BTCUSDT spot candles; hypothetical symmetric shorts','baseline':run(False),'filtered':run(True)}
+          print(json.dumps(report,indent=2))
+          with open('report.json','w') as f:json.dump(report,f,indent=2)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: btc-4h-regime-pilot
+          path: |
+            btc_4h.csv
+            report.json
