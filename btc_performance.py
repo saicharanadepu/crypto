@@ -74,8 +74,12 @@ def render(asset="BTC"):
             rows=[x for x in rows if is_notes(x)==(family=="BTC Notes")]
         if family=="BTC Notes":
             st.caption("Experimental BTC Notes strategies; only recorded fills count toward performance.")
-    # Performance measures executed paper positions only; retain unfilled signals in the collector.
-    rows=[x for x in rows if x["filled"] is True]
+    # Cancelled unfilled orders are audit evidence, not executed positions.
+    cancelled=[x for x in rows if x["status"]=="CANCELLED" and not x["filled"]]
+    if cancelled:
+        with st.expander(f"Cancelled unfilled orders ({len(cancelled)})"):
+            st.dataframe([{"Strategy":x["strategy"],"Timeframe":x["timeframe"],"Direction":x["side"],"Reason":x.get("cancel_reason","Not recorded")} for x in cancelled],hide_index=True)
+    rows=[x for x in rows if x["filled"] is True and x["status"]!="CANCELLED"]
     direction=st.segmented_control("Trade direction",["ALL","BUY","SHORT"],default="ALL",key=prefix+"_direction") or "ALL"
     if direction!="ALL":
         rows=[x for x in rows if x["side"]==("Long" if direction=="BUY" else "Short")]
