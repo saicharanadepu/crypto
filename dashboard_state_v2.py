@@ -12,7 +12,7 @@ class TradeSnapshot:
     def closed(self):
         return tuple(deepcopy(r) for r in self.rows
                      if r["mode"]=="Forward paper" and r["filled"]
-                     and r["status"] in ("SL","TP2","EXPIRED")
+                     and r["status"] in ("SL","TP2","TP3","EXPIRED")
                      and r.get("exit_price") is not None)
     def counts(self):
         return {"long":len(self.active("Long")),"short":len(self.active("Short")),
@@ -45,7 +45,7 @@ def quote_health(trade, quote):
 def outcome_label(trade):
     if trade.get("filled") is not True:
         return None
-    return {"TP2":"PASS","SL":"FAIL","PENDING":"OPEN","GAP":"GAP","EXPIRED":"EXPIRED"}.get(trade.get("status"),"UNKNOWN")
+    return {"TP2":"PASS","TP3":"PASS","SL":"FAIL","PENDING":"OPEN","GAP":"GAP","EXPIRED":"EXPIRED"}.get(trade.get("status"),"UNKNOWN")
 
 
 def performance(rows):
@@ -65,6 +65,9 @@ def performance(rows):
             raise ValueError("Duplicate setup_id in production snapshot")
         ids.add(setup_id)
         status=trade.get("status")
+        if status=="CANCELLED":
+            exceptions["INVALID_FILLED_CANCELLED" if trade.get("filled") else "CANCELLED_UNFILLED"]+=1
+            continue
         if status=="PENDING" and not trade.get("filled"):
             exceptions["UNFILLED_ENTRY"]+=1
             continue
