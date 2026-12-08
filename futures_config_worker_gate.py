@@ -17,5 +17,5 @@ def exit_only_scopes(conn):
             LEFT JOIN public.futures_paper_configuration c ON c.symbol=t.asset||'USDT'
             WHERE t.status='PENDING' AND t.filled
             AND t.asset NOT IN ('BTC','ETH','ZEC','XAU','XAUT')
-            AND NOT COALESCE(c.enabled,false) ORDER BY t.asset,t.timeframe""")
+            AND (t.timeframe='1M' OR NOT COALESCE(c.enabled,false)) ORDER BY t.asset,t.timeframe""")
         return tuple(cur.fetchall())
