@@ -47,3 +47,12 @@ def save_configuration(conn, changes, active_contracts):
                     cur.execute("""UPDATE public.paper_scan_checkpoint_futures_v3
                         SET revision=revision+1,updated_at=now()
                         WHERE asset=%s""",(symbol[:-4],))
+
+def remove_configuration(conn,symbol,revision):
+    """Remove only a disabled configuration; retain ledger and checkpoints."""
+    with conn.transaction():
+        with conn.cursor() as cur:
+            cur.execute("""DELETE FROM public.futures_paper_configuration
+                WHERE symbol=%s AND revision=%s AND NOT enabled RETURNING symbol""",(symbol,revision))
+            if cur.fetchone() is None:
+                raise RuntimeError("Disable coin first or reload changed configuration")
