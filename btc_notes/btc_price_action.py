@@ -76,7 +76,14 @@ def signals(candles, config, atr_buffer=0.25, max_stop_pct=3.0, rr=2.0):
                     continue
         if pending or bool(buy[i])==bool(sell[i]): continue
         side=1 if buy[i] else -1
-        anchor=min(l[i],lo[i]) if side==1 else max(h[i],hi[i])
+        # Reversal and flip setups invalidate beyond the rejection/retest wick.
+        # Continuation setups retain the full consolidation boundary.
+        if name in ("sweep_reversal","rejection","consolidation_fakeout","support_resistance_flip","resistance_support_flip"):
+            anchor=l[i] if side==1 else h[i]
+        elif name in ("bull_trap","bear_trap"):
+            anchor=min(l[i-1],l[i]) if side==1 else max(h[i-1],h[i])
+        else:
+            anchor=min(l[i],lo[i]) if side==1 else max(h[i],hi[i])
         if mode!="early":
             pending=(i,side,h[i] if side==1 else l[i],anchor,None)
             continue
