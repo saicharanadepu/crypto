@@ -254,6 +254,19 @@ def spot_quote(asset):
             return price
     except (requests.RequestException,ValueError,KeyError,TypeError):
         pass
+    # Same USD spot denomination; reject stale or invalid fallback quotes.
+    try:
+        response=requests.get(
+            f"https://api.exchange.coinbase.com/products/{asset}-USD/ticker",
+            timeout=5, headers={"Accept":"application/json"})
+        response.raise_for_status()
+        data=response.json()
+        price=float(data["price"])
+        timestamp=pd.to_datetime(data["time"],utc=True).timestamp()
+        if math.isfinite(price) and price>0 and -60<=time.time()-timestamp<=120:
+            return price
+    except (requests.RequestException,ValueError,KeyError,TypeError,OverflowError):
+        pass
     return None
 
 def paper_history_counts(records, sid, direction, timeframe):
