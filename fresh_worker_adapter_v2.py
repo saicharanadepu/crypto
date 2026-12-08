@@ -1,5 +1,6 @@
 """Fresh worker adapter; no automatic activation or network side effects."""
 from copy import deepcopy
+import re
 from smc_monitor import FRAMES
 from fresh_persistence_v2 import persist_scan
 
@@ -9,7 +10,7 @@ ACTIVE_SCOPES = tuple((asset,tf) for asset in sorted(ASSETS) for tf in FRAMES
 ENTRY_SCOPES = tuple((asset,tf) for asset,tf in ACTIVE_SCOPES if tf != "1M")
 
 def normalize_trade(row, asset, timeframe):
-    if (asset,timeframe) not in ACTIVE_SCOPES:
+    if not re.fullmatch(r'[A-Z0-9]{1,30}',asset) or timeframe not in FRAMES or (asset,timeframe)==('ZEC','1W'):
         raise ValueError("Unsupported scope")
     if row.get("pair") != asset+"USD" or row.get("timeframe") != timeframe:
         raise ValueError("Unexpected original venue pair or timeframe")
@@ -22,7 +23,7 @@ def normalize_trade(row, asset, timeframe):
     return result
 
 def load_scope(conn, asset, timeframe):
-    if (asset,timeframe) not in ACTIVE_SCOPES:
+    if not re.fullmatch(r'[A-Z0-9]{1,30}',asset) or timeframe not in FRAMES or (asset,timeframe)==('ZEC','1W'):
         raise ValueError("Unsupported scope")
     with conn.transaction():
         with conn.cursor() as cur:
@@ -37,7 +38,7 @@ def load_scope(conn, asset, timeframe):
             rows=[dict(payload,revision=revision) for payload,revision in cur.fetchall()]
     return checkpoint,rows
 
-def commit_scope(conn, asset, timeframe, checkpoint, closed_epochs, changed_rows):
+def commit_scope(conn, asset, timeframe, checkpoint, closed_epochs, changed_rows, *, config_revision=None):
     activation,last,revision=checkpoint
     step=FRAMES[timeframe]
     epochs=list(closed_epochs)
@@ -46,4 +47,4 @@ def commit_scope(conn, asset, timeframe, checkpoint, closed_epochs, changed_rows
     rows=[normalize_trade(row,asset,timeframe) for row in changed_rows]
     if any(not activation <= int(row["signal_close"]) <= epochs[-1]+step for row in rows):
         raise ValueError("Signal outside activation or closed-candle boundary")
-    persist_scan(conn,asset,timeframe,revision,epochs[-1],rows)
+    persist_scan(conn,asset,timeframe,revision,epochs[-1],rows,config_revision=config_revision)
