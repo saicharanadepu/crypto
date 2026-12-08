@@ -33,7 +33,14 @@ def main():
             while RUNNING:
                 started = time.monotonic()
                 try:
-                    results, failures = run_cycle(conn)
+                    if os.environ.get("PAPER_PROFILE") == "1":
+                        import json
+                        from worker_performance import measure_cycle
+                        from btc_reversal import candles
+                        (results, failures), metrics = measure_cycle(conn, candles)
+                        print("V2 performance "+json.dumps(metrics,sort_keys=True),flush=True)
+                    else:
+                        results, failures = run_cycle(conn)
                     processed = sum(results.values())
                     print(f"V2 cycle complete scopes={len(results)} candles={processed} failures={len(failures)}", flush=True)
                     for (asset, tf), reason in failures.items():
