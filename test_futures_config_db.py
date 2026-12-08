@@ -51,3 +51,16 @@ def test_concurrent_disable_rejects_stale_entry():
         future.result(timeout=10)
     with psycopg.connect(dsn) as conn:
         remove_configuration(conn,"LINKUSDT",2)
+
+def test_reactivation_rejects_old_signal():
+    from futures_config_worker_gate import require_entry_permission
+    import time
+    with psycopg.connect(os.environ["TEST_DATABASE_URL"]) as conn:
+        active={"ADAUSDT"}
+        for enabled,revision in [(False,None),(True,0),(False,1),(True,2)]:
+            save_configuration(conn,[dict(symbol="ADAUSDT",enabled=enabled,revision=revision)],active)
+        with conn.transaction():
+            with conn.cursor() as cur:
+                with pytest.raises(RuntimeError):
+                    require_entry_permission(cur,"ADA",3,int(time.time())-86400)
+                require_entry_permission(cur,"ADA",3,int(time.time())+60)
