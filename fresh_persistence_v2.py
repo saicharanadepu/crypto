@@ -4,10 +4,15 @@ import json
 class StaleCheckpoint(RuntimeError):
     pass
 
-def persist_scan(conn, asset, timeframe, expected_revision, next_closed, trades, *, reconcile_only=False):
+def persist_scan(conn, asset, timeframe, expected_revision, next_closed, trades, *, reconcile_only=False, config_revision=None):
     """Commit one scan atomically; roll back all changes on any conflict."""
     with conn.transaction():
         with conn.cursor() as cur:
+            if asset not in ("BTC","ETH","ZEC") and not reconcile_only:
+                from futures_config_worker_gate import require_entry_permission
+                if config_revision is None:
+                    raise ValueError("Altcoin configuration revision required")
+                require_entry_permission(cur,asset,config_revision,next_closed)
             cur.execute("""UPDATE public.paper_scan_checkpoint_futures_v3
                 SET last_closed_epoch=%s,revision=revision+1,updated_at=now()
                 WHERE asset=%s AND timeframe=%s AND revision=%s
@@ -25,6 +30,11 @@ def persist_scan(conn, asset, timeframe, expected_revision, next_closed, trades,
                 if int(trade["signal_close"])<checkpoint[0]:
                     raise ValueError("Trade predates fresh activation")
                 revision=trade.get("revision",0)
+                if asset not in ("BTC","ETH","ZEC") and not reconcile_only:
+                    cur.execute("SELECT filled FROM public.paper_trade_futures_v3 WHERE setup_id=%s",(trade["setup_id"],))
+                    prior=cur.fetchone()
+                    if prior is None or not prior[0]:
+                        require_entry_permission(cur,asset,config_revision,int(trade["signal_close"]))
                 if reconcile_only:
                     cur.execute("SELECT 1 FROM public.paper_trade_futures_v3 WHERE setup_id=%s AND asset=%s AND timeframe=%s AND filled AND status=\'PENDING\'",(trade["setup_id"],asset,timeframe))
                     if cur.fetchone() is None:
