@@ -6,6 +6,7 @@ from fresh_persistence_v2 import persist_scan
 ASSETS = frozenset(("BTC","ETH","SOL","ZEC"))
 ACTIVE_SCOPES = tuple((asset,tf) for asset in sorted(ASSETS) for tf in FRAMES
                       if (asset,tf)!=("ZEC","1W"))
+ENTRY_SCOPES = tuple((asset,tf) for asset,tf in ACTIVE_SCOPES if tf != "1M")
 
 def normalize_trade(row, asset, timeframe):
     if (asset,timeframe) not in ACTIVE_SCOPES:
