@@ -57,13 +57,16 @@ def signals(candles, config, atr_buffer=0.25, max_stop_pct=3.0, rr=2.0):
     for i in range(21,len(d)):
         if not np.isfinite(atr[i]): continue
         if pending:
-            j,side,level,anchor=pending
+            j,side,level,anchor,broken_at=pending
             if i-j>5 or (side==1 and l[i]<anchor) or (side==-1 and h[i]>anchor):
                 pending=None
             else:
                 hit=(c[i]>level if side==1 else c[i]<level)
+                if mode=="retest" and broken_at is None:
+                    if hit: pending=(j,side,level,anchor,i)
+                    continue
                 if mode=="retest":
-                    hit=hit and (l[i]<=level+0.25*atr[i] if side==1 else h[i]>=level-0.25*atr[i])
+                    hit=i>broken_at and hit and (l[i]<=level+0.25*atr[i] if side==1 else h[i]>=level-0.25*atr[i])
                 if hit:
                     stop=anchor-side*atr_buffer*atr[i]
                     risk=side*(c[i]-stop)
@@ -75,7 +78,7 @@ def signals(candles, config, atr_buffer=0.25, max_stop_pct=3.0, rr=2.0):
         side=1 if buy[i] else -1
         anchor=min(l[i],lo[i]) if side==1 else max(h[i],hi[i])
         if mode!="early":
-            pending=(i,side,h[i] if side==1 else l[i],anchor)
+            pending=(i,side,h[i] if side==1 else l[i],anchor,None)
             continue
         stop=anchor-side*atr_buffer*atr[i]
         risk=side*(c[i]-stop)
