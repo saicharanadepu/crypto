@@ -24,7 +24,9 @@ jobs:
       - run: pip install pytest 'psycopg[binary]'
       - run: |
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE ROLE anon; CREATE ROLE authenticated;'
-          for f in fresh_trade_store_v2.sql fresh_checkpoint_v2.sql futures_ledger_v3.sql futures_paper_configuration.sql futures_altcoin_scope.sql; do
+          for f in fresh_trade_store_v2.sql fresh_checkpoint_v2.sql futures_ledger_v3.sql futures_paper_configuration.sql futures_altcoin_scope.sql futures_timeframe_scope.sql; do
             psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f" || exit 1
           done
+      - run: |
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -c "BEGIN; INSERT INTO public.paper_scan_checkpoint_futures_v3 (asset,timeframe,activation_epoch,last_closed_epoch,revision) VALUES ('ADA','3M',180,180,0); ROLLBACK;"
       - run: python -m pytest -q test_futures_config_db.py
