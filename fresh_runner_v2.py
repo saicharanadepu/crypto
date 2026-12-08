@@ -15,14 +15,21 @@ def stop(*_):
 def main():
     if os.environ.get("PAPER_LEDGER_RUN") != "approved":
         raise RuntimeError("Set PAPER_LEDGER_RUN=approved only after checkpoint and credential verification")
+    group = os.environ.get("PAPER_HOST_GROUP", "all")
+    group_keys = {"btc_eth": LOCK_KEY+1, "gold_zec": LOCK_KEY+2, "altcoins": LOCK_KEY+3}
+    if group != "all" and group not in group_keys:
+        raise RuntimeError("Unknown worker group")
     dsn = os.environ["PAPER_LEDGER_WRITE_DSN"]
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     with psycopg.connect(dsn, connect_timeout=10, autocommit=True) as conn:
-        if not conn.execute("SELECT pg_try_advisory_lock(%s)", (LOCK_KEY,)).fetchone()[0]:
+        lock_function = "pg_try_advisory_lock" if group == "all" else "pg_try_advisory_lock_shared"
+        if not conn.execute(f"SELECT {lock_function}(%s)", (LOCK_KEY,)).fetchone()[0]:
             raise RuntimeError("Another V2 worker already holds the singleton lock")
+        if group != "all" and not conn.execute("SELECT pg_try_advisory_lock(%s)", (group_keys[group],)).fetchone()[0]:
+            raise RuntimeError("Another worker holds this group lock")
         try:
-            print("V2 worker started; singleton lock acquired", flush=True)
+            print(f"V2 worker started; group={group}", flush=True)
             while RUNNING:
                 started = time.monotonic()
                 try:
@@ -39,7 +46,10 @@ def main():
                 while RUNNING and time.monotonic() < deadline:
                     time.sleep(min(1, deadline - time.monotonic()))
         finally:
-            conn.execute("SELECT pg_advisory_unlock(%s)", (LOCK_KEY,))
+            if group != "all":
+                conn.execute("SELECT pg_advisory_unlock(%s)", (group_keys[group],))
+            unlock_function = "pg_advisory_unlock" if group == "all" else "pg_advisory_unlock_shared"
+            conn.execute(f"SELECT {unlock_function}(%s)", (LOCK_KEY,))
             print("V2 worker stopped; singleton lock released", flush=True)
 
 if __name__ == "__main__":
