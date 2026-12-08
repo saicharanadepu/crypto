@@ -2,7 +2,7 @@ import json, hashlib
 from pathlib import Path
 from datetime import datetime,timezone
 PATH=Path(__file__).resolve().parent/"data"/"strategy_configuration.json"
-FRAMES=["1M","5M","15M","30M","1H","4H","6H","12H","1D","1W"]
+FRAMES=["3M","5M","15M","30M","1H","4H","6H","12H","1D","1W"]
 def load():
     return json.loads(PATH.read_text()) if PATH.exists() else {"rules":{},"history":[]}
 def resolve(asset,sid,config=None):
