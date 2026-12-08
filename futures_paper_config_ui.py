@@ -1,6 +1,6 @@
 import os
 import streamlit as st
-from futures_paper_configuration import read_configuration, save_configuration
+from futures_paper_configuration import read_configuration, save_configuration, remove_configuration
 
 def render():
     st.subheader("Altcoin Paper Trading Configuration")
@@ -27,6 +27,17 @@ def render():
         if not rows:
             st.info("No configured coins. Add contracts to begin.")
             return
+        removable=[s for s,r in existing.items() if not r["enabled"]]
+        with st.expander("Remove disabled coin"):
+            if removable:
+                remove=st.selectbox("Coin to remove",removable)
+                confirm=st.checkbox("Remove configuration only; preserve trade history")
+                if st.button("Remove coin",disabled=not confirm):
+                    with psycopg.connect(os.environ["PAPER_CONFIG_DSN"],connect_timeout=5) as conn:
+                        remove_configuration(conn,remove,existing[remove]["revision"])
+                    st.rerun()
+            else:
+                st.caption("Disable a coin before removing it.")
         with st.form("paper_config_editor"):
             desired=st.multiselect("Enabled paper trading coins",sorted(existing),default=[s for s,r in existing.items() if r["enabled"]])
             action=st.radio("Bulk action",["Use selection","Enable all active","Disable all"],horizontal=True)
