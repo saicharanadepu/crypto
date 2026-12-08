@@ -7,6 +7,11 @@ from fresh_persistence_v2 import persist_scan
 def run_scope(conn,asset,tf,frame,contexts,peer,now_epoch, *, config_revision=None):
     checkpoint,rows=load_scope(conn,asset,tf)
     _,last,_=checkpoint
+    for row in rows:
+        if row.get("market") not in (None,"BINANCE_USDT_M_PERPETUAL"):
+            raise ValueError("Unexpected market in futures ledger")
+        row["market"]="BINANCE_USDT_M_PERPETUAL"
+        row["contract"]=asset+"USDT"
     # Persist verified exit progress before validating entry candle coverage.
     minute=contexts.get("1M")
     if minute is not None:
@@ -50,6 +55,9 @@ def run_scope(conn,asset,tf,frame,contexts,peer,now_epoch, *, config_revision=No
             raise ValueError("Unresolved minute coverage gap")
         scan(data[data.timestamp<=epoch],asset,tf,rows,"Forward paper",
              contexts=contexts,peer=peer,checkpoint=epoch-step)
+        for row in rows:
+            row["market"]="BINANCE_USDT_M_PERPETUAL"
+            row["contract"]=asset+"USDT"
 
     changed=[r for r in rows if before.get(r["setup_id"])!=r]
     commit_scope(conn,asset,tf,checkpoint,epochs,changed,config_revision=config_revision)
