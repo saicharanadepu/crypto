@@ -207,6 +207,9 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None,checkpoint=No
         # Opt-in BTC Notes paper experiment; disabled unless explicitly configured.
         if not replay and asset=="BTC" and mode=="Forward paper":
             import os
+            if os.getenv("BTC_PRICE_ACTION_ENABLED","0") == "1":
+                from btc_price_action_adapter import append_price_action
+                append_price_action(window,asset,tf,mode,step,rows,active,seen,existing,biases=biases)
             enabled=tuple(dict.fromkeys(x.strip() for x in os.getenv("BTC_NOTES_CONFIGS","").split(",") if x.strip()))
             if enabled:
                 from btc_notes.paper_adapter import append_confirmed
