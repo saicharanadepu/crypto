@@ -13,4 +13,4 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install pytest==8.3.5
       - run: python -m compileall -q futures_paper_configuration.py futures_paper_config_ui.py futures_config_worker_gate.py futures_checkpoint_init.py fresh_market_worker_v2.py fresh_worker_adapter_v2.py fresh_scan_loop_v2.py fresh_persistence_v2.py dashboard_state_v2.py
-      - run: python -m pytest -q test_futures_reporting.py
+      - run: python -m pytest -q test_futures_reporting.py test_worker_performance.py
