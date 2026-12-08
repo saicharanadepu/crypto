@@ -10,10 +10,33 @@ from fresh_worker_adapter_v2 import ACTIVE_SCOPES, ENTRY_SCOPES
 from fresh_scan_loop_v2 import run_scope
 
 def run_cycle(conn, fetch=candles, clock=time.time):
-    groups={"btc_eth":{"BTC","ETH"},"gold_zec":{"ZEC"},"altcoins":{"SOL"},"all":{"BTC","ETH","SOL","ZEC"}}
-    selected=groups[os.environ.get("PAPER_HOST_GROUP","all")]
+    from futures_config_worker_gate import enabled_contracts, exit_only_scopes
+    group=os.environ.get('PAPER_HOST_GROUP','all')
+    if group in ('altcoins','all'):
+        with conn.transaction():
+            enabled=enabled_contracts(conn)
+            exits=exit_only_scopes(conn)
+    else:
+        enabled,exits={},()
+    from futures_altcoin_registry import batches
+    results,failures={},{}
+    if group!='altcoins':
+        r,f=_run_selected(conn,fetch,clock,group,{},())
+        results.update(r); failures.update(f)
+    assets=sorted({s[:-4] for s in enabled}|{a for a,t in exits})
+    for batch in batches(assets,2):
+        r,f=_run_selected(conn,fetch,clock,'altcoins',{s:v for s,v in enabled.items() if s[:-4] in batch},tuple((a,t) for a,t in exits if a in batch))
+        results.update(r); failures.update(f)
+    return results,failures
+
+def _run_selected(conn,fetch,clock,group,enabled,exits):
+    groups={"btc_eth":{"BTC","ETH"},"gold_zec":{"ZEC"},"altcoins":set(),"all":{"BTC","ETH","ZEC"}}
+    selected=groups[group]
     exit_scopes=tuple((a,t) for a,t in ACTIVE_SCOPES if a in selected)
     entry_scopes=tuple((a,t) for a,t in ENTRY_SCOPES if a in selected)
+    if group=="altcoins":
+        entry_scopes=tuple((s[:-4],t) for s in sorted(enabled) for t in FRAMES if t!="1M")
+        exit_scopes=tuple(sorted(set(entry_scopes)|set(exits)))
     context_scopes=set(entry_scopes)|{("ETH" if a=="BTC" else "BTC",t) for a,t in entry_scopes}
     now=int(clock())
     cache={}
@@ -58,13 +81,13 @@ def run_cycle(conn, fetch=candles, clock=time.time):
         if (asset,tf) not in cache:
             continue
         contexts={k:v for (a,k),v in cache.items() if a==asset}
-        required={k for a,k in ACTIVE_SCOPES if a==asset and FRAMES[k]>FRAMES[tf]}
+        required={k for a,k in entry_scopes if a==asset and FRAMES[k]>FRAMES[tf]}
         peer=cache.get(("ETH" if asset=="BTC" else "BTC",tf))
         if not required.issubset(contexts) or peer is None:
             failures[asset,tf]="Missing strategy context"
             continue
         try:
-            results[asset,tf]=run_scope(conn,asset,tf,cache[asset,tf],contexts,peer,now)
+            results[asset,tf]=run_scope(conn,asset,tf,cache[asset,tf],contexts,peer,now,config_revision=enabled.get(asset+"USDT",(None,None))[0])
         except Exception as exc:
             failures[asset,tf]=type(exc).__name__
     return results,failures
