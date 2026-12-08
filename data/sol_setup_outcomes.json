@@ -10415,8 +10415,7 @@
     "risk": 4.226764642857141,
     "tp1_price": 64.07167214285714,
     "tp3_price": 72.52520142857142,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "1258aa188c90aaa7053311d7b070c84faee57cdd6527ecab22a3e0fc53d810a4",
@@ -10447,8 +10446,7 @@
     "risk": 1.4527646428571401,
     "tp1_price": 61.29767214285714,
     "tp3_price": 64.20320142857142,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "dda5e6f53df18d4cae0b2e9917c9ab6fbcd3b61913e25dc407439dc9dbde8b0e",
@@ -14304,8 +14302,7 @@
     "risk": 4.144182428571419,
     "tp1_price": 66.79749342857141,
     "tp3_price": 75.08585828571425,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "f21701c9eeef45f188df337175641c75e040c3cf9d48c4c08fe7a51e20592e93",
@@ -49300,8 +49297,7 @@
     "risk": 7.788992857142844,
     "tp1_price": 53.28045714285716,
     "tp3_price": 37.70247142857147,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "2bdbd20cd76f6448a0e3005f3d4d0cf52668b14ef6c192dc9b72fb17b1b7aa40",
@@ -49335,8 +49331,7 @@
     "risk": 7.788992857142844,
     "tp1_price": 53.28045714285716,
     "tp3_price": 37.70247142857147,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "1745a991dc4fa58d7a4f3c9cfd75b8202fafb28bd8b125ed8085843ab152ee27",
@@ -73657,8 +73652,7 @@
     "risk": 1.7712213571428492,
     "tp1_price": 59.55510014285716,
     "tp3_price": 56.01265742857146,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "9e7ac44ec82da8d4347e2ee35848d470f2ba6c5aa3c54c0d27762cb8ef9d389c",
@@ -129001,8 +128995,7 @@
     "entry": 61.23636650000001,
     "filled_at": 1796659200,
     "risk": 1.4535049285714194,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "18da3a5430c4258a3d3dfaf1148879b7495227ab6db0891aabbe69d6626ed72f",
@@ -129060,8 +129053,7 @@
     "entry": 61.23636650000001,
     "filled_at": 1796659200,
     "risk": 1.4535049285714194,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "bf4d4b4bf1b4809dd14c4b2d35e0e46f4337398344dd0ebc1aca6a7b223c5c67",
@@ -129098,8 +129090,7 @@
     "risk": 1.3492620714285621,
     "tp1_price": 59.88710442857145,
     "tp3_price": 57.18858028571432,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "797762ad8acee406e33cd50b6a3e563890d0669afb1a3895cfa0638d6136b570",
@@ -129136,8 +129127,7 @@
     "risk": 1.3492620714285621,
     "tp1_price": 59.88710442857145,
     "tp3_price": 57.18858028571432,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "c4b835ee808a68287c3620b6ecb698370476f2b620e59a775c723bb9bc70c588",
@@ -129174,8 +129164,7 @@
     "risk": 1.3492620714285621,
     "tp1_price": 59.88710442857145,
     "tp3_price": 57.18858028571432,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "951d6d699d77bb69fce1d8480373f7a2828df9846bc1cc5914d48c967c8cb76e",
@@ -129233,8 +129222,7 @@
     "entry": 60.908530500000005,
     "filled_at": 1796660100,
     "risk": 1.4731837857142764,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "eb04c63b5375937d0ec8114dc85285a7c3e69b5f418894b0b6e944330e88a219",
@@ -129271,8 +129259,7 @@
     "risk": 1.3688266428571367,
     "tp1_price": 59.53970385714287,
     "tp3_price": 56.802050571428595,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "7551eb055caecbfeac62c750774dff9c84314dcf3d2aae77522d9f9fc7f98f18",
@@ -129309,8 +129296,7 @@
     "risk": 1.3688266428571367,
     "tp1_price": 59.53970385714287,
     "tp3_price": 56.802050571428595,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "830333420852e3f9cb59a81594c672c7e1a31ca84e405b20beb2a2cfdf0aef57",
@@ -129368,8 +129354,7 @@
     "entry": 60.908530500000005,
     "filled_at": 1796660100,
     "risk": 1.4731837857142764,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "9c08622ccd263a8c163f0e35eb0db7c8aee767f2bf93eee582e39d2388dc4b41",
@@ -129406,8 +129391,7 @@
     "risk": 1.3688266428571367,
     "tp1_price": 59.53970385714287,
     "tp3_price": 56.802050571428595,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "eb616f4a46b37626fb2f5891c13908af0a55822c27e9af3815a9ce01c8c3465f",
@@ -129444,8 +129428,7 @@
     "risk": 1.3688266428571367,
     "tp1_price": 59.53970385714287,
     "tp3_price": 56.802050571428595,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "bfd47d5e678772ff37a3657c539fc5fb35044a7db4e962d5f3413bcc93a21ee3",
@@ -129503,8 +129486,7 @@
     "entry": 60.347811,
     "filled_at": 1796661000,
     "risk": 2.047103285714293,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "fb9ac9f0aded02ba412b79a2be24cb0c9dc1670b64f2199303ef80dd785db031",
@@ -129562,8 +129544,7 @@
     "entry": 60.347811,
     "filled_at": 1796661000,
     "risk": 2.047103285714293,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "10724f3b4c49e30adad1bef418a49e142cf7b3db97a26bae7143450aa82efa7d",
@@ -129600,8 +129581,7 @@
     "risk": 1.9361461428571474,
     "tp1_price": 58.41166485714285,
     "tp3_price": 54.53937257142856,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "5cf297bb5ca8dde968c32e1151a672f248fee3d40faa1267d92c52e7b604c5e5",
@@ -129638,8 +129618,7 @@
     "risk": 1.9361461428571474,
     "tp1_price": 58.41166485714285,
     "tp3_price": 54.53937257142856,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "6e4767fc7324a5b5533c636ddf632e60dda722ed1b61c061c063eb7a2e4f5e8c",
@@ -129697,8 +129676,7 @@
     "entry": 60.347811,
     "filled_at": 1796661000,
     "risk": 2.047103285714293,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "182acc2258ea09065a11fc738e983599e87401826ad2e8aaa25f50bb87690c1f",
@@ -129756,8 +129734,7 @@
     "entry": 60.347811,
     "filled_at": 1796661000,
     "risk": 2.047103285714293,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "54e70843ae13967d890bd20f7b9636d3a81b929873998b116bac0de5ed0f3dc0",
@@ -129794,8 +129771,7 @@
     "risk": 1.9361461428571474,
     "tp1_price": 58.41166485714285,
     "tp3_price": 54.53937257142856,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "3fc11a93ff16dece65b741da904482e6cafd504e57a822d715f53259b534071f",
@@ -129832,8 +129808,7 @@
     "risk": 1.9361461428571474,
     "tp1_price": 58.41166485714285,
     "tp3_price": 54.53937257142856,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "bbee26a4f52eafeeda4387ef02911317e86c1413aaca5acb1a5bd83f47df2eb9",
@@ -129870,8 +129845,7 @@
     "risk": 2.3639744999999976,
     "tp1_price": 57.555051000000006,
     "tp3_price": 52.82710200000001,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "f8a5275f190732b24724ef52bbc299cf27ea4a7f9c4f6f445ff6b632e0e198a2",
@@ -129908,8 +129882,7 @@
     "risk": 2.3639744999999976,
     "tp1_price": 57.555051000000006,
     "tp3_price": 52.82710200000001,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "130b7398af58565e7a7edeca8771fc7f078412ac8affdd89ed853a44ac0e8683",
@@ -129946,8 +129919,7 @@
     "risk": 2.3639744999999976,
     "tp1_price": 57.555051000000006,
     "tp3_price": 52.82710200000001,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "b64b49821995366bc4365fdd870731208d33f82fc2506381bedb0a7e0d8e102a",
@@ -129984,8 +129956,7 @@
     "risk": 2.3639744999999976,
     "tp1_price": 57.555051000000006,
     "tp3_price": 52.82710200000001,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "5a84419634252085dc5c72bd111f3727d14aed861f436aeaa07a31546b8bcf4a",
@@ -130022,8 +129993,7 @@
     "risk": 1.5677744999999987,
     "tp1_price": 58.351251000000005,
     "tp3_price": 55.21570200000001,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "a19499d3fa4627dab6ce91ad2957d786777059d7916391827e9cbdaf877a21f5",
@@ -130060,8 +130030,7 @@
     "risk": 1.5677744999999987,
     "tp1_price": 58.351251000000005,
     "tp3_price": 55.21570200000001,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "b0cfe4d3a200313ac2a0b3c50d76b2775ea877c23e518104251a4e29c4d64d76",
@@ -130098,8 +130067,7 @@
     "risk": 1.5677744999999987,
     "tp1_price": 58.351251000000005,
     "tp3_price": 55.21570200000001,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "219ca8193fbd231c0739d0014cfa510dd9148bc111818f7155dabeada6957bc7",
@@ -130136,8 +130104,7 @@
     "risk": 1.5677744999999987,
     "tp1_price": 58.351251000000005,
     "tp3_price": 55.21570200000001,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "3f24d035a776c17f5667bedafb2b2bc89e984bee0ba4228d8e2135ec1299b554",
@@ -130174,8 +130141,7 @@
     "risk": 1.5677744999999987,
     "tp1_price": 58.351251000000005,
     "tp3_price": 55.21570200000001,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "e90cbafc5d86ef2095106dcd5d80c16eaf9e2072c0db32729effd1c2caabe71b",
@@ -130212,8 +130178,7 @@
     "risk": 1.5677744999999987,
     "tp1_price": 58.351251000000005,
     "tp3_price": 55.21570200000001,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "de5a7a0c3ffc1d5e78d2bce3cddb12476228ced8b641fdd9dec704629d7345f0",
@@ -130250,8 +130215,7 @@
     "risk": 1.5677744999999987,
     "tp1_price": 58.351251000000005,
     "tp3_price": 55.21570200000001,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "37911806845d7a01533b979d9a79987a0758fd0462e2d1ebd9d001198c3cdbb3",
@@ -130288,8 +130252,7 @@
     "risk": 1.5677744999999987,
     "tp1_price": 58.351251000000005,
     "tp3_price": 55.21570200000001,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "14ceef6382ecbf7c57064b0a4394519001495244305f0c1c585fce8443b74a11",
@@ -130326,8 +130289,7 @@
     "risk": 1.5677744999999987,
     "tp1_price": 58.351251000000005,
     "tp3_price": 55.21570200000001,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "32c7fb0b451ec12a64a03010a68a425eacc208d6c1b06450232928d41c9bd46f",
@@ -130364,8 +130326,7 @@
     "risk": 1.5677744999999987,
     "tp1_price": 58.351251000000005,
     "tp3_price": 55.21570200000001,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "4c2d970616e246bc3aa8faec79595ade484f013550607ed9b267b8902b98a307",
@@ -130402,8 +130363,7 @@
     "risk": 1.5677744999999987,
     "tp1_price": 58.351251000000005,
     "tp3_price": 55.21570200000001,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "f05f83664a02ae9e951597f10732dbdc58367ccf14e14094bb2ecb678aa330fb",
@@ -130440,8 +130400,7 @@
     "risk": 1.5677744999999987,
     "tp1_price": 58.351251000000005,
     "tp3_price": 55.21570200000001,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "a6846e29a13acfe968e8609b2c6b0ba8e7e9517f76b4a90c3df4cb9669400e66",
@@ -130649,8 +130608,7 @@
     "entry": 61.434267500000004,
     "filled_at": 1796648400,
     "risk": 1.2735896428571394,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "272a8b8d63bbf2491d942538f9b694598228227f3152f093a9799284f16afb9b",
@@ -131087,8 +131045,7 @@
     "entry": 61.18539200000001,
     "filled_at": 1796650200,
     "risk": 1.2034651428571337,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "75af866eb25e6389048cb353d43cb45d4a25ee57c7dcd6ca2c5f15f2f878a402",
@@ -131124,8 +131081,7 @@
     "risk": 1.0944508571428457,
     "tp1_price": 60.09094114285716,
     "tp3_price": 57.90203942857147,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "2900629426ee53c5aebdf2b730fef8fa4482b4710a6678ef456f56d3edd3739e",
@@ -131161,8 +131117,7 @@
     "risk": 1.0944508571428457,
     "tp1_price": 60.09094114285716,
     "tp3_price": 57.90203942857147,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "c8fafb94bad70a6f16feb0f914568d62097f5972c94f79b8a0be6c10dd0b1856",
@@ -131466,8 +131421,7 @@
     "entry": 61.18539200000001,
     "filled_at": 1796650200,
     "risk": 1.5156365714285656,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "5487d11f607cd29833e33286a79dcd52a4a9334eca8909b0620b5dac4d22c383",
@@ -131524,8 +131478,7 @@
     "entry": 61.18539200000001,
     "filled_at": 1796650200,
     "risk": 1.5156365714285656,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "6d27014c841a71165c5bd8ccf57e1b4eb9396514a87df833d941ecf234ea8044",
@@ -131561,8 +131514,7 @@
     "risk": 1.4066222857142776,
     "tp1_price": 59.77876971428573,
     "tp3_price": 56.965525142857175,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "5ca8b24daa70b4326d4881642b36f948322f66f7c3c9ff791a3be6676955b580",
@@ -131598,8 +131550,7 @@
     "risk": 1.4066222857142776,
     "tp1_price": 59.77876971428573,
     "tp3_price": 56.965525142857175,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "1c12269114d3bbaf992ef3e9b82af62c4c71f51fc3b4b0f24c83366621a03955",
@@ -131635,8 +131586,7 @@
     "risk": 1.4066222857142776,
     "tp1_price": 59.77876971428573,
     "tp3_price": 56.965525142857175,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "e32aeb4e012a752bf92ed8474cfeceb416fec057723c86af54b6c434a855a409",
@@ -131693,8 +131643,7 @@
     "entry": 61.18539200000001,
     "filled_at": 1796650200,
     "risk": 1.5156365714285656,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "a5657d1f3cc47f429929285f43f0a2ac7e8187645cb9b9733c374fe1880bd79b",
@@ -131751,8 +131700,7 @@
     "entry": 61.18539200000001,
     "filled_at": 1796650200,
     "risk": 1.5156365714285656,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "5dc51852100d4e5f38c3a2345320f887360b51cd08ea9b5b1b44ddc17b95bfd3",
@@ -131788,8 +131736,7 @@
     "risk": 1.4066222857142776,
     "tp1_price": 59.77876971428573,
     "tp3_price": 56.965525142857175,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "eb014cda0e4d0d33a6f7425aa9a4ebeaeac2501e3eccdd3bdf6c02a65e7701ca",
@@ -131825,8 +131772,7 @@
     "risk": 1.4066222857142776,
     "tp1_price": 59.77876971428573,
     "tp3_price": 56.965525142857175,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "f767a7ae2ba5f1cd304297a2b89723ad92666acf6f4017560105d332c5524230",
@@ -131862,8 +131808,7 @@
     "risk": 1.4066222857142776,
     "tp1_price": 59.77876971428573,
     "tp3_price": 56.965525142857175,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "5cbe2cd1d94f45531da25aa7fa9c55e500850308f247f5694c691e5a02bdba72",
@@ -131920,8 +131865,7 @@
     "entry": 61.18539200000001,
     "filled_at": 1796650200,
     "risk": 1.5156365714285656,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "e64e7ef1abd971c7f8974378064b24c7ebe47d53444d7dfada08ae9e27bc62bb",
@@ -131978,8 +131922,7 @@
     "entry": 61.18539200000001,
     "filled_at": 1796650200,
     "risk": 1.5156365714285656,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "19d599cd8d1d8d387dc3858898edbaea1544c9434e528d178e988996239cd71b",
@@ -132015,8 +131958,7 @@
     "risk": 1.4066222857142776,
     "tp1_price": 59.77876971428573,
     "tp3_price": 56.965525142857175,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "d55794acb8a7da352ffc09d44edab0c3a47d4b0274765a5208a1c0e21b92a420",
@@ -132052,8 +131994,7 @@
     "risk": 1.4066222857142776,
     "tp1_price": 59.77876971428573,
     "tp3_price": 56.965525142857175,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "309c9e65e7e149fbea120fe824c90b284501d01c7b8e81de63dafd7035003582",
@@ -132089,8 +132030,7 @@
     "risk": 1.4066222857142776,
     "tp1_price": 59.77876971428573,
     "tp3_price": 56.965525142857175,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "27b90a9e62a2c78bf5b56322291f11ba09dcdb83e1541bd31bbc404993eba260",
@@ -132208,8 +132148,7 @@
     "risk": 1.1529318571428604,
     "tp1_price": 59.19487914285714,
     "tp3_price": 56.88901542857142,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "41add182896c99e3372172a06fcf70dabe101ae90d5ae2e500cc42470ff85dba",
@@ -132245,8 +132184,7 @@
     "risk": 1.1529318571428604,
     "tp1_price": 59.19487914285714,
     "tp3_price": 56.88901542857142,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "482a5fa17c351f0618398a91cccec513b7d7ddad3d87202425109c8e7566c815",
@@ -132282,8 +132220,7 @@
     "risk": 1.1529318571428604,
     "tp1_price": 59.19487914285714,
     "tp3_price": 56.88901542857142,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "9ce12ea4f9d45502a5f93e93b7a990f5fb8d121dc1a802c0a7caa6102fb70158",
@@ -132340,8 +132277,7 @@
     "entry": 60.347811,
     "filled_at": 1796661000,
     "risk": 2.092531857142852,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "157b87fe447fa57871b8f797348d25095d62c65f5ec38e6ec9cfebd97f8c1ce0",
@@ -132398,8 +132334,7 @@
     "entry": 60.347811,
     "filled_at": 1796661000,
     "risk": 2.092531857142852,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "9f25b4e0ffb3bc8e04222a7fd0bc7c693fe15e4897b9231b0281848e987b2812",
@@ -132435,8 +132370,7 @@
     "risk": 1.9588604285714268,
     "tp1_price": 58.38895057142857,
     "tp3_price": 54.47122971428572,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "4242e94c97f8f2fd8787c2fa393112f1f7a195681010f8ed50775247a36fdc83",
@@ -132472,8 +132406,7 @@
     "risk": 1.9588604285714268,
     "tp1_price": 58.38895057142857,
     "tp3_price": 54.47122971428572,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "ce340698fe51a4f0096001e9c640f751e1afc9e80c2aa656f97346b718633538",
@@ -132509,8 +132442,7 @@
     "risk": 1.9588604285714268,
     "tp1_price": 58.38895057142857,
     "tp3_price": 54.47122971428572,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "96223ced96677fb565d4a012ed51aa32d53c3e605d42dcf6ee964f1464b13173",
@@ -132567,8 +132499,7 @@
     "entry": 60.347811,
     "filled_at": 1796661000,
     "risk": 2.092531857142852,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "f75af7cc8a8d80ce29de7b5280e5973e72895a0044fd6dd695e38874ccddb519",
@@ -132625,8 +132556,7 @@
     "entry": 60.347811,
     "filled_at": 1796661000,
     "risk": 2.092531857142852,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "9a0c34b9dc9fab582053c597ecaa2b73f89d17bbd6e2070983eb9c5d1a0587f9",
@@ -132662,8 +132592,7 @@
     "risk": 1.9588604285714268,
     "tp1_price": 58.38895057142857,
     "tp3_price": 54.47122971428572,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "c32bdd72466449d35a4c915cda23423e67c690febc7bc8688606673de1ab65c1",
@@ -132699,8 +132628,7 @@
     "risk": 1.9588604285714268,
     "tp1_price": 58.38895057142857,
     "tp3_price": 54.47122971428572,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "0a0a994f97612e34dca3f21d1e7cf0dd68240e8677a8bafbaf2dac5c6107f4ad",
@@ -132736,8 +132664,7 @@
     "risk": 1.9588604285714268,
     "tp1_price": 58.38895057142857,
     "tp3_price": 54.47122971428572,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "1c1072f98e2f29fc82f33e14feabae241d72dc401901285d1cb96d410ca051c6",
@@ -132794,8 +132721,7 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 2.5293459285714306,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "02721e3a836ac804d39d3293b6341a4e64e719288240496025b82f1dbd4196e9",
@@ -132852,8 +132778,7 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 2.5293459285714306,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "f1c34c1138ca595bb5cbe50001edaf1e18b91c2ec01451c53d726103dc07553f",
@@ -132887,10 +132812,9 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 2.3916602142857144,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.52736528571429,
-    "tp3_price": 52.74404485714286,
-    "coverage_gap": true
+    "tp3_price": 52.74404485714286
   },
   {
     "setup_id": "c75300daa7f338e11f7955de40f83372a4e9b6504c52286713afd064596cbb77",
@@ -132924,10 +132848,9 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 2.3916602142857144,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.52736528571429,
-    "tp3_price": 52.74404485714286,
-    "coverage_gap": true
+    "tp3_price": 52.74404485714286
   },
   {
     "setup_id": "73e35725cd36b4e03ab52b4dcf6a3cd67729f896bea2c33e3225543eeca36b39",
@@ -132961,10 +132884,9 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 2.3916602142857144,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.52736528571429,
-    "tp3_price": 52.74404485714286,
-    "coverage_gap": true
+    "tp3_price": 52.74404485714286
   },
   {
     "setup_id": "6bbdead12714764c86d0afd7d4406b14eaebaae65aac88bea404bf8ff5011825",
@@ -133021,8 +132943,7 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 2.5293459285714306,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "736176948f02fdc4f07cfd80e2fe241953f1c62b909ef78ffdfe35ea95c92c65",
@@ -133079,8 +133000,7 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 2.5293459285714306,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "1899a97b8491e540fd3b53aba72026d5a0161f23ba7af1e92918ec1b938d012d",
@@ -133114,10 +133034,9 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 2.3916602142857144,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.52736528571429,
-    "tp3_price": 52.74404485714286,
-    "coverage_gap": true
+    "tp3_price": 52.74404485714286
   },
   {
     "setup_id": "206f340b638667fbed2b03ca6368a2fadfcefef89a8c764aa0e7cd71125bda2d",
@@ -133151,10 +133070,9 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 2.3916602142857144,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.52736528571429,
-    "tp3_price": 52.74404485714286,
-    "coverage_gap": true
+    "tp3_price": 52.74404485714286
   },
   {
     "setup_id": "a02dd71d1ccd6b08f8eab38982aa0862455e9aa8a9588997e02435c13ddc99f7",
@@ -133188,10 +133106,9 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 2.3916602142857144,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.52736528571429,
-    "tp3_price": 52.74404485714286,
-    "coverage_gap": true
+    "tp3_price": 52.74404485714286
   },
   {
     "setup_id": "717ed947ea765db4b416af45bdafe304e469a21a1f2cfd10b355e1407f1c0719",
@@ -133390,8 +133307,7 @@
     "entry": 60.837566,
     "filled_at": 1796655600,
     "risk": 1.5216911428571365,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "5b7c062282bdb141a33ba13c930c6de7512537e475f554f47f15e90685b77760",
@@ -133447,8 +133363,7 @@
     "entry": 60.837566,
     "filled_at": 1796655600,
     "risk": 1.5216911428571365,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "e6c60b180b1e4de541edcb0c78209ceabc06d482ef20fc6ddf492ee20deeab09",
@@ -133483,8 +133398,7 @@
     "risk": 1.347762571428568,
     "tp1_price": 59.489803428571435,
     "tp3_price": 56.7942782857143,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "cec3deff307a4fcb947a3a8321436db1b4e6903fccbce4b5e470ca131d89c010",
@@ -133519,8 +133433,7 @@
     "risk": 1.347762571428568,
     "tp1_price": 59.489803428571435,
     "tp3_price": 56.7942782857143,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "2868114141d9e795fe4f5f7a27ade29706375bea018d44cf26055f99b67d8f63",
@@ -134020,8 +133933,7 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 1.8290316428571387,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "3d28d309d41cbea016d582fee898a30ab0c12fe06be6856213d94f35bf5899eb",
@@ -134077,8 +133989,7 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 1.8290316428571387,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "4ebbcb2fcb7073e142d258d43223716b3d146b74a1540bdcf26a445e1931880e",
@@ -134111,10 +134022,9 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 1.6390602142857134,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 58.27996528571429,
-    "tp3_price": 55.00184485714286,
-    "coverage_gap": true
+    "tp3_price": 55.00184485714286
   },
   {
     "setup_id": "2d03ff11ce4db51eb9424cfdfcbace3f21e43d46c6bde96db36a7b42764fdd1f",
@@ -134147,10 +134057,9 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 1.6390602142857134,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 58.27996528571429,
-    "tp3_price": 55.00184485714286,
-    "coverage_gap": true
+    "tp3_price": 55.00184485714286
   },
   {
     "setup_id": "74e332d9e67a5c85ab1aaf06434037fd38a0cf0be9d47f70baaf0b9d350df68b",
@@ -134206,8 +134115,7 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 2.633917357142849,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "6a7360d0c786a53735881e767a53c1ff7de0f6e6746b010b82b5c6e2521b793e",
@@ -134263,8 +134171,7 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 2.633917357142849,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "6dd3695119dff7126d779e29a3ae3af12f7567ef08a06cdcd5954b2c23790fff",
@@ -134297,10 +134204,9 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 2.4439459285714236,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.47507957142858,
-    "tp3_price": 52.58718771428573,
-    "coverage_gap": true
+    "tp3_price": 52.58718771428573
   },
   {
     "setup_id": "81af64197b6575b663e4d9047415a43a2753cece6f4f9f866304c554aff76b4b",
@@ -134333,10 +134239,9 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 2.4439459285714236,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.47507957142858,
-    "tp3_price": 52.58718771428573,
-    "coverage_gap": true
+    "tp3_price": 52.58718771428573
   },
   {
     "setup_id": "e63d14eedf65276c36d730d09ee002f7109367366b16008b1dbb004864383e53",
@@ -134369,10 +134274,9 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 2.4439459285714236,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.47507957142858,
-    "tp3_price": 52.58718771428573,
-    "coverage_gap": true
+    "tp3_price": 52.58718771428573
   },
   {
     "setup_id": "9ad1180490786dcb5e2818ec750f3e00471256575cf005ad015ac42c32a901e3",
@@ -134428,8 +134332,7 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 2.633917357142849,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "abb1dc0bd10f5b2cf9896ab56eb2bd57ff8971b9d3edddf0d5df67069d067970",
@@ -134485,8 +134388,7 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 2.633917357142849,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "b530b660b01f961280fbe40eac20fdd5667fe31b5df897fbada003a38628fa3e",
@@ -134519,10 +134421,9 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 2.4439459285714236,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.47507957142858,
-    "tp3_price": 52.58718771428573,
-    "coverage_gap": true
+    "tp3_price": 52.58718771428573
   },
   {
     "setup_id": "9ca3dcae41be870e54a056d42b9da52f0ae3cd8f9a9d4f747cfcccbe6a9ec808",
@@ -134555,10 +134456,9 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 2.4439459285714236,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.47507957142858,
-    "tp3_price": 52.58718771428573,
-    "coverage_gap": true
+    "tp3_price": 52.58718771428573
   },
   {
     "setup_id": "4f9b1363878c916b61abad70a56cc82a8dd01b45ccd274b7c0a8ec10a8a3702a",
@@ -134591,10 +134491,9 @@
     "entry": 59.919025500000004,
     "filled_at": 1796662800,
     "risk": 2.4439459285714236,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.47507957142858,
-    "tp3_price": 52.58718771428573,
-    "coverage_gap": true
+    "tp3_price": 52.58718771428573
   },
   {
     "setup_id": "0e003c8063bf167ac4659c57e7dfc47f0863f2e21643137ea78388a3b9ca630d",
@@ -147806,8 +147705,7 @@
     "entry": 59.9829935,
     "filled_at": 1796666400,
     "risk": 2.427120785714287,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "7e8fab6b4f0b0e94bb5b617dbc50b0a0241d56770e698bdfc76156e2e74f8a8c",
@@ -147865,8 +147763,7 @@
     "entry": 59.9829935,
     "filled_at": 1796666400,
     "risk": 2.427120785714287,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "e61fe96aec233a74299e01bd174b5997be9572e33f6751788fb7c099773e5334",
@@ -148329,8 +148226,7 @@
     "entry": 59.5172265,
     "filled_at": 1796670900,
     "risk": 2.8651735000000045,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "d4167cec60495801f7d3db909d82eba6a7a24dd291d1de516dff948da0f5626b",
@@ -148388,8 +148284,7 @@
     "entry": 59.5172265,
     "filled_at": 1796670900,
     "risk": 1.7241449285714268,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "f65acd7f2a12403f69692ceb1db8c6d3b99fd929141280da302eb16a1f94a91c",
@@ -148447,8 +148342,7 @@
     "entry": 59.5172265,
     "filled_at": 1796670900,
     "risk": 1.7241449285714268,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "11dc1fc8313d56f7ba6fe7481fd7fb00b7aae4d7b8c31d907f9d5a06c22668c6",
@@ -148506,8 +148400,7 @@
     "entry": 59.5172265,
     "filled_at": 1796670900,
     "risk": 1.7241449285714268,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "8a6becd9a96899e2690d52d3936b712dffcae239d8ee242f11d963598b044048",
@@ -148565,8 +148458,7 @@
     "entry": 59.5172265,
     "filled_at": 1796670900,
     "risk": 1.7241449285714268,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "385cea9ccc3b128b3c78029657f7930174eeb7f785071008a885d7e5d602de19",
@@ -148624,8 +148516,7 @@
     "entry": 59.5172265,
     "filled_at": 1796670900,
     "risk": 1.7241449285714268,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "ad61321d9b84387db60c84a22044ce298bbf18a67fda98499344f6c8dcb3f0dd",
@@ -148683,8 +148574,7 @@
     "entry": 59.5172265,
     "filled_at": 1796670900,
     "risk": 1.7241449285714268,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "47df32caee3f5211e645d3b5390741db41852deb543e8eaa37baa1f4ee01bae3",
@@ -148742,8 +148632,7 @@
     "entry": 59.5172265,
     "filled_at": 1796670900,
     "risk": 1.7241449285714268,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "60520a37388eabfb45d00a90ccbd71a5b048205c47562e1ccd176e6766443ad2",
@@ -148801,8 +148690,7 @@
     "entry": 59.5172265,
     "filled_at": 1796670900,
     "risk": 1.7241449285714268,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "4bc4886c649bb22dbc73f0721c593345edba3800e15c5b5fd5e8e3576cb5ccd4",
@@ -148837,10 +148725,9 @@
     "entry": 59.5172265,
     "filled_at": 1796670900,
     "risk": 1.625459214285712,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.89176728571429,
-    "tp3_price": 54.64084885714286,
-    "coverage_gap": true
+    "tp3_price": 54.64084885714286
   },
   {
     "setup_id": "edcc805a463a2edd3fc7bdd2569bf728cbc2c7ad1b3e34fdd2ccd3ef3db04376",
@@ -148875,10 +148762,9 @@
     "entry": 59.5172265,
     "filled_at": 1796670900,
     "risk": 1.625459214285712,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.89176728571429,
-    "tp3_price": 54.64084885714286,
-    "coverage_gap": true
+    "tp3_price": 54.64084885714286
   },
   {
     "setup_id": "5951eeeaee3709a21cedccaaee7a0942a6d67e4e05f8ac0f6b3d6d1b131b002c",
@@ -148913,10 +148799,9 @@
     "entry": 59.5172265,
     "filled_at": 1796670900,
     "risk": 1.625459214285712,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.89176728571429,
-    "tp3_price": 54.64084885714286,
-    "coverage_gap": true
+    "tp3_price": 54.64084885714286
   },
   {
     "setup_id": "cb62567b834b7e72292f65ed9ee673d22e4292191b411752081bdefdc0a5d5af",
@@ -148973,8 +148858,7 @@
     "entry": 59.9829935,
     "filled_at": 1796666400,
     "risk": 2.4738636428571468,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "9caf2f79f539c54146855037af26bb9ac7c704fc9b4ebb36ab7c7205ce447906",
@@ -149031,8 +148915,7 @@
     "entry": 59.9829935,
     "filled_at": 1796666400,
     "risk": 2.4738636428571468,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "1cdae12f75b8217ea2b51c7503d97f0ee5806bd45a54a691563971214a6bdc36",
@@ -149066,10 +148949,9 @@
     "entry": 59.9829935,
     "filled_at": 1796666400,
     "risk": 2.3325636428571457,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.65042985714285,
-    "tp3_price": 52.98530257142856,
-    "coverage_gap": true
+    "tp3_price": 52.98530257142856
   },
   {
     "setup_id": "7c363cda54af100ff7edeccc8a4eacbfdde09043bdb33c76093ab7bca170afe3",
@@ -149103,10 +148985,9 @@
     "entry": 59.9829935,
     "filled_at": 1796666400,
     "risk": 2.3325636428571457,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.65042985714285,
-    "tp3_price": 52.98530257142856,
-    "coverage_gap": true
+    "tp3_price": 52.98530257142856
   },
   {
     "setup_id": "b7ac852113831a8ee69ce40c4f39a0bbe290278215924b5b469ae8dd87cfd9a3",
@@ -149183,10 +149064,9 @@
     "entry": 59.594188,
     "filled_at": 1796670000,
     "risk": 3.4829834285714227,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 56.11120457142858,
-    "tp3_price": 49.145237714285734,
-    "coverage_gap": true
+    "tp3_price": 49.145237714285734
   },
   {
     "setup_id": "456cf3eeda8d0574a0afdf426c6ef2ed60110bfbb3b51c371118ab6dde6a398d",
@@ -149220,10 +149100,9 @@
     "entry": 59.594188,
     "filled_at": 1796670000,
     "risk": 3.4829834285714227,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 56.11120457142858,
-    "tp3_price": 49.145237714285734,
-    "coverage_gap": true
+    "tp3_price": 49.145237714285734
   },
   {
     "setup_id": "8ec85083582d0761299dc19713b9ebc5e1ab0d2cac6f6ffcb6e4e55a8f1f30e9",
@@ -149257,10 +149136,9 @@
     "entry": 59.594188,
     "filled_at": 1796670000,
     "risk": 3.4829834285714227,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 56.11120457142858,
-    "tp3_price": 49.145237714285734,
-    "coverage_gap": true
+    "tp3_price": 49.145237714285734
   },
   {
     "setup_id": "0470cb01d0f052b55915691d7d3d06b12e8318c249636d371c7754cc49ce6d92",
@@ -149293,10 +149171,9 @@
     "entry": 59.594188,
     "filled_at": 1796670000,
     "risk": 3.524411999999991,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 56.06977600000001,
-    "tp3_price": 49.02095200000003,
-    "coverage_gap": true
+    "tp3_price": 49.02095200000003
   },
   {
     "setup_id": "cbc72499d8adc5cc92630098a9809d2ca2fa77be1eef571616f4276e5126d9ee",
@@ -149329,10 +149206,9 @@
     "entry": 59.594188,
     "filled_at": 1796670000,
     "risk": 3.524411999999991,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 56.06977600000001,
-    "tp3_price": 49.02095200000003,
-    "coverage_gap": true
+    "tp3_price": 49.02095200000003
   },
   {
     "setup_id": "ef19dc3aeff5bc79cff7ae95d44c09c8967dd9ddb01e78808575a15d0d7c02f0",
@@ -149365,10 +149241,9 @@
     "entry": 59.594188,
     "filled_at": 1796670000,
     "risk": 3.524411999999991,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 56.06977600000001,
-    "tp3_price": 49.02095200000003,
-    "coverage_gap": true
+    "tp3_price": 49.02095200000003
   },
   {
     "setup_id": "21ff0ed44229f1de0c97e723e662c584755f2cd9753b33ef2468b525302ff495",
@@ -149424,8 +149299,7 @@
     "entry": 59.594188,
     "filled_at": 1796670000,
     "risk": 2.9606262857142838,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "35f437da939e84db8401e541b2e439124aa319ea61e81ce2f336bf80accd8659",
@@ -149481,8 +149355,7 @@
     "entry": 59.594188,
     "filled_at": 1796670000,
     "risk": 2.9606262857142838,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "8cf02da03482f46af2d1c1aac9b7244341e1b882e2c6c2fdb353e5d48eb25170",
@@ -149515,10 +149388,9 @@
     "entry": 59.594188,
     "filled_at": 1796670000,
     "risk": 2.764026285714287,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 56.830161714285715,
-    "tp3_price": 51.30210914285714,
-    "coverage_gap": true
+    "tp3_price": 51.30210914285714
   },
   {
     "setup_id": "c4d567d7465c9a7d02c9a436c71951ffe31b3a8b1d99f8c9817d783ba9e516d7",
@@ -149551,10 +149423,9 @@
     "entry": 59.594188,
     "filled_at": 1796670000,
     "risk": 2.764026285714287,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 56.830161714285715,
-    "tp3_price": 51.30210914285714,
-    "coverage_gap": true
+    "tp3_price": 51.30210914285714
   },
   {
     "setup_id": "6767d3a345f4dd37d0fe37b36e8fa26b970c6a5dfecd6d0132fe75191b8d2e22",
@@ -149587,10 +149458,9 @@
     "entry": 59.594188,
     "filled_at": 1796670000,
     "risk": 2.764026285714287,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 56.830161714285715,
-    "tp3_price": 51.30210914285714,
-    "coverage_gap": true
+    "tp3_price": 51.30210914285714
   },
   {
     "setup_id": "96f1e435f7e90402e131e5de9dea6391aeb81bdd494f2a6f297279a82efabfab",
@@ -149646,8 +149516,7 @@
     "entry": 59.594188,
     "filled_at": 1796670000,
     "risk": 1.9036262857142816,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "a74acacc4aa6e35701f919a04e865c88db10beeae8b7716c21af0e6ae6636f79",
@@ -149703,8 +149572,7 @@
     "entry": 59.594188,
     "filled_at": 1796670000,
     "risk": 1.9036262857142816,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "eb9acda564f20ac2893699145ac170370ac691f2d1964e1a28a08dba31b2b846",
@@ -149737,10 +149605,9 @@
     "entry": 59.594188,
     "filled_at": 1796670000,
     "risk": 1.707026285714285,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.88716171428572,
-    "tp3_price": 54.47310914285715,
-    "coverage_gap": true
+    "tp3_price": 54.47310914285715
   },
   {
     "setup_id": "cb797d5f4193e1599ef44cfa126ab6923b7f44f23935e95db64bc1e5b498e561",
@@ -149773,10 +149640,9 @@
     "entry": 59.594188,
     "filled_at": 1796670000,
     "risk": 1.707026285714285,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.88716171428572,
-    "tp3_price": 54.47310914285715,
-    "coverage_gap": true
+    "tp3_price": 54.47310914285715
   },
   {
     "setup_id": "4ce9817ad5f73f6df87bdeba6bade2767ad2c48821d8015b411503c862d69b32",
@@ -149809,10 +149675,9 @@
     "entry": 59.594188,
     "filled_at": 1796670000,
     "risk": 1.707026285714285,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.88716171428572,
-    "tp3_price": 54.47310914285715,
-    "coverage_gap": true
+    "tp3_price": 54.47310914285715
   },
   {
     "setup_id": "cb36aea18652fe452346cc9cc76d94c77adb893b4b48562f3f67751434014e05",
@@ -149867,8 +149732,7 @@
     "entry": 59.49024000000001,
     "filled_at": 1796673600,
     "risk": 2.723959999999991,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "5de0d3e98f02b1edebe5dd9ffa60476a4210aa1a2c2dd0a41b29f6accefa1ec6",
@@ -149923,8 +149787,7 @@
     "entry": 59.49024000000001,
     "filled_at": 1796673600,
     "risk": 2.723959999999991,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "21ae5ef7a046ba86f280ac0478910388f52997345e3fe2800d97a3322ce8a82b",
@@ -149956,10 +149819,9 @@
     "entry": 59.49024000000001,
     "filled_at": 1796673600,
     "risk": 2.309845714285707,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.1803942857143,
-    "tp3_price": 52.560702857142886,
-    "coverage_gap": true
+    "tp3_price": 52.560702857142886
   },
   {
     "setup_id": "19f6ef1d12b1618fb9dafbdf0ce92be71d410051521d47454c2de6d4a902d0ef",
@@ -149991,10 +149853,9 @@
     "entry": 59.49024000000001,
     "filled_at": 1796673600,
     "risk": 2.309845714285707,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.1803942857143,
-    "tp3_price": 52.560702857142886,
-    "coverage_gap": true
+    "tp3_price": 52.560702857142886
   },
   {
     "setup_id": "7a8af08ea711b7b2bb5e7ce4198da37b84b9949f7ee22313de9bcbbe7e273235",
@@ -150026,10 +149887,9 @@
     "entry": 59.49024000000001,
     "filled_at": 1796673600,
     "risk": 2.309845714285707,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.1803942857143,
-    "tp3_price": 52.560702857142886,
-    "coverage_gap": true
+    "tp3_price": 52.560702857142886
   },
   {
     "setup_id": "71a17f2d4b385c9b51a92e5aacd7a1fa6e00023d11a55dbc9ce33dad8fbf0278",
@@ -150061,10 +149921,9 @@
     "entry": 59.49024000000001,
     "filled_at": 1796673600,
     "risk": 2.309845714285707,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.1803942857143,
-    "tp3_price": 52.560702857142886,
-    "coverage_gap": true
+    "tp3_price": 52.560702857142886
   },
   {
     "setup_id": "6dd9035e1a0e4aa42bba10582e529d828802c1fc6b9c57bbc876dca9ffa4edd2",
@@ -150095,10 +149954,9 @@
     "entry": 59.9829935,
     "filled_at": 1796666400,
     "risk": 2.9428922142857203,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.04010128571428,
-    "tp3_price": 51.15431685714284,
-    "coverage_gap": true
+    "tp3_price": 51.15431685714284
   },
   {
     "setup_id": "37fd665c37cf9fe48e4c462aae53c5d84be0df2a2e623302fc56fcef02dc4b8d",
@@ -150129,10 +149987,9 @@
     "entry": 59.9829935,
     "filled_at": 1796666400,
     "risk": 2.9428922142857203,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.04010128571428,
-    "tp3_price": 51.15431685714284,
-    "coverage_gap": true
+    "tp3_price": 51.15431685714284
   },
   {
     "setup_id": "b13bb0973ee338adfa994a25acacc3516819d9dd2bd50fa8e939c24c795b8834",
@@ -178377,10 +178234,9 @@
     "entry": 59.240605499999994,
     "filled_at": 1796694300,
     "risk": 0.36640549999999195,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.607010999999986,
-    "tp3_price": 60.33982199999997,
-    "coverage_gap": true
+    "tp3_price": 60.33982199999997
   },
   {
     "setup_id": "eea5878548fee61c703901cb25437759abf087338e471232db0bfa527641eaf0",
@@ -178416,10 +178272,9 @@
     "entry": 59.240605499999994,
     "filled_at": 1796694300,
     "risk": 0.36640549999999195,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.607010999999986,
-    "tp3_price": 60.33982199999997,
-    "coverage_gap": true
+    "tp3_price": 60.33982199999997
   },
   {
     "setup_id": "766c7fee580b47f3c53e6b47a93d3d4ac6333611c780584b9aaf5e1b5a8cae1b",
@@ -178455,10 +178310,9 @@
     "entry": 59.240605499999994,
     "filled_at": 1796694300,
     "risk": 0.36640549999999195,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.607010999999986,
-    "tp3_price": 60.33982199999997,
-    "coverage_gap": true
+    "tp3_price": 60.33982199999997
   },
   {
     "setup_id": "292a868aa3ce2686300454c320d772edb04efe47280cd61a57a64fd792a2e6dc",
@@ -178494,10 +178348,9 @@
     "entry": 59.240605499999994,
     "filled_at": 1796694300,
     "risk": 0.36640549999999195,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.607010999999986,
-    "tp3_price": 60.33982199999997,
-    "coverage_gap": true
+    "tp3_price": 60.33982199999997
   },
   {
     "setup_id": "f2b65eb96565706e4912519bae63d3564719a9eae6618512b08574e683757b16",
@@ -178960,10 +178813,9 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.5054121428571321,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.045167142857125,
-    "tp3_price": 61.05599142857139,
-    "coverage_gap": true
+    "tp3_price": 61.05599142857139
   },
   {
     "setup_id": "727b300bfd362c88173661fe7b3eddf7cf0a99a6bd551ee9d4ef749f90df21e0",
@@ -178999,10 +178851,9 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.5054121428571321,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.045167142857125,
-    "tp3_price": 61.05599142857139,
-    "coverage_gap": true
+    "tp3_price": 61.05599142857139
   },
   {
     "setup_id": "d571d6bdb5561c7dc2c4f0af2aba3c2c6fc53adf3fd18b271c7a0742c83f51d2",
@@ -179038,10 +178889,9 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.5054121428571321,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.045167142857125,
-    "tp3_price": 61.05599142857139,
-    "coverage_gap": true
+    "tp3_price": 61.05599142857139
   },
   {
     "setup_id": "d924b08ac70a73f515d2639cdf071e42af562603398f76be0914d36abcfd733c",
@@ -179100,8 +178950,7 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6615835714285581,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "03fd32f3a1473f2412e941937a39eff8aae7eaffcef67d09fcc6da835cc34d9a",
@@ -179160,8 +179009,7 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6615835714285581,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "ab5a6e5030dafd488e94767a215a01f3e2dcf94f3c5bc7c2e19ebee0e4c5c134",
@@ -179197,10 +179045,9 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6181692857142735,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.157924285714266,
-    "tp3_price": 61.39426285714281,
-    "coverage_gap": true
+    "tp3_price": 61.39426285714281
   },
   {
     "setup_id": "6d740d7950065bb7f53b00fc1c710f3f63ed317759b5f509f70479572e7f428f",
@@ -179236,10 +179083,9 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6181692857142735,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.157924285714266,
-    "tp3_price": 61.39426285714281,
-    "coverage_gap": true
+    "tp3_price": 61.39426285714281
   },
   {
     "setup_id": "6e117d11ea80d189f9e4b81106db67a798de1315ae0fb28b8e81910d3825b06c",
@@ -179275,10 +179121,9 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6181692857142735,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.157924285714266,
-    "tp3_price": 61.39426285714281,
-    "coverage_gap": true
+    "tp3_price": 61.39426285714281
   },
   {
     "setup_id": "f319f2724d2804f0db87b8c0502b92a8dd3471a2d656877436be173a41f32320",
@@ -179337,8 +179182,7 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6615835714285581,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "a65d6eb5ba03a3a66c87133dcb86a7908075d43698a0da2af7514ef3cd17fc9f",
@@ -179397,8 +179241,7 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6615835714285581,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "2d5f1ffcaea298c95b8f03384663c962a3cdd4247b999c0adc9dc47f89792a75",
@@ -179434,10 +179277,9 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6181692857142735,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.157924285714266,
-    "tp3_price": 61.39426285714281,
-    "coverage_gap": true
+    "tp3_price": 61.39426285714281
   },
   {
     "setup_id": "6a4e1d692893aff7f3322c09cb32ef494ce34c71d19836684ac672895c998e34",
@@ -179473,10 +179315,9 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6181692857142735,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.157924285714266,
-    "tp3_price": 61.39426285714281,
-    "coverage_gap": true
+    "tp3_price": 61.39426285714281
   },
   {
     "setup_id": "49ac3b448d734ac692279db8db2379818bedfa18f5b511c9edce52eb7443b847",
@@ -179512,10 +179353,9 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6181692857142735,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.157924285714266,
-    "tp3_price": 61.39426285714281,
-    "coverage_gap": true
+    "tp3_price": 61.39426285714281
   },
   {
     "setup_id": "5e7cf09f64566911ddc6026e63a96e465a9d95150f3eb495129497a34c881b68",
@@ -179574,8 +179414,7 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6615835714285581,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "d3d8278f03e8d9198a0d7ed72754f4ac6b6b04992a5a5a9cb397c47176fef02b",
@@ -179611,10 +179450,9 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6181692857142735,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.157924285714266,
-    "tp3_price": 61.39426285714281,
-    "coverage_gap": true
+    "tp3_price": 61.39426285714281
   },
   {
     "setup_id": "f1d503d9856fd61f4abeb6606c5ba67bf7dc393c1e2974807b47378bae400b81",
@@ -179673,8 +179511,7 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6615835714285581,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "747c9656ce86d1a7183302a283fe9f1c12f53d167a34f7ca8f11f2341e55d11e",
@@ -179733,8 +179570,7 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6615835714285581,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "938c5738cf44cdb8dce57eede66b8561364b336047885434dc783f00dea8e1f2",
@@ -179770,10 +179606,9 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6181692857142735,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.157924285714266,
-    "tp3_price": 61.39426285714281,
-    "coverage_gap": true
+    "tp3_price": 61.39426285714281
   },
   {
     "setup_id": "51bb34e190be61c98df507e28e2302cce747ddd0d36b06483894eb5ff5287fbf",
@@ -179832,8 +179667,7 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6615835714285581,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "05e12b2370acc2f559e7f9ddac81d7a125d014c737fa645dd3a91d4dae70e66f",
@@ -179869,10 +179703,9 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6181692857142735,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.157924285714266,
-    "tp3_price": 61.39426285714281,
-    "coverage_gap": true
+    "tp3_price": 61.39426285714281
   },
   {
     "setup_id": "bc617cc4080899f4625791c973acb8a1bbe21b2e1de8b02c5f43f3538e62168b",
@@ -179931,8 +179764,7 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6615835714285581,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "6b6a9ab0507c74f66444f4cbcb20aaf33f320ec8502af0413d4e262328c6d30b",
@@ -179991,8 +179823,7 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6615835714285581,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "1b121c157b1a2ba617d4a65be1fb9f9503774c2f1b056cf4d7275f30272e356a",
@@ -180028,10 +179859,9 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6181692857142735,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.157924285714266,
-    "tp3_price": 61.39426285714281,
-    "coverage_gap": true
+    "tp3_price": 61.39426285714281
   },
   {
     "setup_id": "e995952001856a95a3611105f32b3025b5b0604325e342a37a36a60380c0fcf4",
@@ -180090,8 +179920,7 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6615835714285581,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "1ec91a2bb19aac731acf78d23dded03c2fb07c72bc59f3e82fe470a3b99e9871",
@@ -180150,8 +179979,7 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6615835714285581,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "e16d85bd26866822babac85a65389743812d4b7d2642508bcb928f4456a02c30",
@@ -180187,10 +180015,9 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6181692857142735,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.157924285714266,
-    "tp3_price": 61.39426285714281,
-    "coverage_gap": true
+    "tp3_price": 61.39426285714281
   },
   {
     "setup_id": "2312e499f735afa44711df5d36a858a4e08bcb313e434f7a94d13dfdfa8dde04",
@@ -180226,10 +180053,9 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6181692857142735,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.157924285714266,
-    "tp3_price": 61.39426285714281,
-    "coverage_gap": true
+    "tp3_price": 61.39426285714281
   },
   {
     "setup_id": "3eb69c77feb2487fc1006107f47519e8b61bbca72d4e948b8a66d0462a40b946",
@@ -180265,10 +180091,9 @@
     "entry": 59.53975499999999,
     "filled_at": 1796695800,
     "risk": 0.6181692857142735,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.157924285714266,
-    "tp3_price": 61.39426285714281,
-    "coverage_gap": true
+    "tp3_price": 61.39426285714281
   },
   {
     "setup_id": "33cd6cbb35fb60709b8bdb76a185c4e6528e9e0b3ea03caee4dc8eb7af2333b8",
@@ -180303,10 +180128,9 @@
     "entry": 59.514228,
     "filled_at": 1796675400,
     "risk": 1.0040719999999936,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 58.51015600000001,
-    "tp3_price": 56.50201200000002,
-    "coverage_gap": true
+    "tp3_price": 56.50201200000002
   },
   {
     "setup_id": "ad664218c8dced8c6dd39a01c3d4d7cef39aaa60404aa615ef807bea6e94aef3",
@@ -180341,10 +180165,9 @@
     "entry": 59.514228,
     "filled_at": 1796675400,
     "risk": 1.0040719999999936,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 58.51015600000001,
-    "tp3_price": 56.50201200000002,
-    "coverage_gap": true
+    "tp3_price": 56.50201200000002
   },
   {
     "setup_id": "bbcd6bc4398f935339276635dd4fca7b3979235c96982022008977d52594ae1c",
@@ -180446,8 +180269,7 @@
     "entry": 59.498236,
     "filled_at": 1796677200,
     "risk": 1.0885211428571466,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "81d87df2a0187c30ee5febc1cd5c7dea4743df4cb44b6f2e80c753d6c1352e13",
@@ -180876,8 +180698,7 @@
     "entry": 59.240605499999994,
     "filled_at": 1796694300,
     "risk": 0.45699121428570777,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "ef17ae51321135950154a0715e52f7a1a5dec57374dd966c07127965cfdc5715",
@@ -180912,10 +180733,9 @@
     "entry": 59.240605499999994,
     "filled_at": 1796694300,
     "risk": 0.39220549999999577,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.63281099999999,
-    "tp3_price": 60.41722199999998,
-    "coverage_gap": true
+    "tp3_price": 60.41722199999998
   },
   {
     "setup_id": "fc366bca1f57a62c96a4b61d19db40997cfa01ff4aad541af64cf784d8313838",
@@ -181038,10 +180858,9 @@
     "entry": 59.615793,
     "filled_at": 1796697000,
     "risk": 0.7198501428571333,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.33564314285713,
-    "tp3_price": 61.7753434285714,
-    "coverage_gap": true
+    "tp3_price": 61.7753434285714
   },
   {
     "setup_id": "ccdf53516a4b115058cb9c0d199ad06ced495926bdacf3468bd7f5e00b860c7c",
@@ -181076,10 +180895,9 @@
     "entry": 59.615793,
     "filled_at": 1796697000,
     "risk": 0.7198501428571333,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.33564314285713,
-    "tp3_price": 61.7753434285714,
-    "coverage_gap": true
+    "tp3_price": 61.7753434285714
   },
   {
     "setup_id": "bed3ba044f34c4b2706b1f1abfe6605a977c62f0bb135dc5f8402ac029e8c69d",
@@ -181909,10 +181727,9 @@
     "entry": 59.0494605,
     "filled_at": 1796688000,
     "risk": 2.660168071428565,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 56.38929242857144,
-    "tp3_price": 51.06895628571431,
-    "coverage_gap": true
+    "tp3_price": 51.06895628571431
   },
   {
     "setup_id": "eb390d0eba1d18964ec509d1498545b9a67390abf200ed7db74366868b0b1aa9",
@@ -181943,10 +181760,9 @@
     "entry": 59.0494605,
     "filled_at": 1796688000,
     "risk": 2.660168071428565,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 56.38929242857144,
-    "tp3_price": 51.06895628571431,
-    "coverage_gap": true
+    "tp3_price": 51.06895628571431
   },
   {
     "setup_id": "87223d415af8a961a1f1199795915f7977cf7864c47b6502eae6c09ad69ff8f8",
@@ -181977,10 +181793,9 @@
     "entry": 59.0494605,
     "filled_at": 1796688000,
     "risk": 2.660168071428565,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 56.38929242857144,
-    "tp3_price": 51.06895628571431,
-    "coverage_gap": true
+    "tp3_price": 51.06895628571431
   },
   {
     "setup_id": "ca4a1aa8433b7e0d65013543e7cd5f87f42333961fd5ab0d8c342a3faf56860b",
@@ -182011,10 +181826,9 @@
     "entry": 59.0494605,
     "filled_at": 1796688000,
     "risk": 2.660168071428565,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 56.38929242857144,
-    "tp3_price": 51.06895628571431,
-    "coverage_gap": true
+    "tp3_price": 51.06895628571431
   },
   {
     "setup_id": "8ffbc123f1e2d086ff161255622eb6a35ebe9fb54625b036d5c0440fd5f7c5b9",
@@ -190734,14 +190548,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.665818,
     "filled_at": 1796706540,
     "risk": 0.11880371428571834,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.78462171428572,
-    "tp3_price": 60.02222914285716,
-    "coverage_gap": true
+    "tp3_price": 60.02222914285716
   },
   {
     "setup_id": "07143346314f382a4a18fc54bdcee85812193fd64332f575a68663ab9f778306",
@@ -190774,14 +190587,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.665818,
     "filled_at": 1796706540,
     "risk": 0.11880371428571834,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.78462171428572,
-    "tp3_price": 60.02222914285716,
-    "coverage_gap": true
+    "tp3_price": 60.02222914285716
   },
   {
     "setup_id": "57ff86f07ca99382d78168e6321a2580a2ba4f624f2842487863df42ba844179",
@@ -190814,14 +190626,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.665818,
     "filled_at": 1796706540,
     "risk": 0.11880371428571834,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.78462171428572,
-    "tp3_price": 60.02222914285716,
-    "coverage_gap": true
+    "tp3_price": 60.02222914285716
   },
   {
     "setup_id": "5530ff6a5c0e9fc722b880331c247d6ed3ab172327bd46b0ced2c0728671a9bc",
@@ -190854,14 +190665,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.665818,
     "filled_at": 1796706540,
     "risk": 0.11880371428571834,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.78462171428572,
-    "tp3_price": 60.02222914285716,
-    "coverage_gap": true
+    "tp3_price": 60.02222914285716
   },
   {
     "setup_id": "01a47f841909375dbdc5459dc5c21ce860f78fcaa38a49d066509f806f5e2a69",
@@ -190894,14 +190704,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.7388545,
     "filled_at": 1796706780,
     "risk": 0.18161164285714193,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.920466142857144,
-    "tp3_price": 60.28368942857143,
-    "coverage_gap": true
+    "tp3_price": 60.28368942857143
   },
   {
     "setup_id": "7e328240b895373a88de97e7ea73b513d5b3ba1cfea83401caddcac4b5276a15",
@@ -190934,14 +190743,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.7388545,
     "filled_at": 1796706780,
     "risk": 0.18161164285714193,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.920466142857144,
-    "tp3_price": 60.28368942857143,
-    "coverage_gap": true
+    "tp3_price": 60.28368942857143
   },
   {
     "setup_id": "695455934b7b23525d9026cf0250bca9e3b324280fabafe23a0e01b50efe6c7b",
@@ -190974,14 +190782,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.6908305,
     "filled_at": 1796707680,
     "risk": 0.13628764285714112,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.82711814285714,
-    "tp3_price": 60.09969342857142,
-    "coverage_gap": true
+    "tp3_price": 60.09969342857142
   },
   {
     "setup_id": "383ef7ebf7de75e99c40df2b4d24581c6b0e7e1369cb04292487a7363193770a",
@@ -191014,14 +190821,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.6908305,
     "filled_at": 1796707680,
     "risk": 0.13628764285714112,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.82711814285714,
-    "tp3_price": 60.09969342857142,
-    "coverage_gap": true
+    "tp3_price": 60.09969342857142
   },
   {
     "setup_id": "fecf153f74ec0c456bce85dcd1541d0e1960b3114fdb02c2bb2bf612c5111a40",
@@ -191054,14 +190860,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.706838499999996,
     "filled_at": 1796707860,
     "risk": 0.15156707142857329,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.85840557142857,
-    "tp3_price": 60.161539714285716,
-    "coverage_gap": true
+    "tp3_price": 60.161539714285716
   },
   {
     "setup_id": "24cc6ddeea9523faf23905668985282bb515b21af9ea49f3421ae209348ad8a3",
@@ -191094,14 +190899,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.706838499999996,
     "filled_at": 1796707860,
     "risk": 0.15156707142857329,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.85840557142857,
-    "tp3_price": 60.161539714285716,
-    "coverage_gap": true
+    "tp3_price": 60.161539714285716
   },
   {
     "setup_id": "728ffec1328be8b7b41b1c85f42096cf1b8539e301a04dbf539bed74e0e7fbed",
@@ -191134,14 +190938,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.706838499999996,
     "filled_at": 1796707860,
     "risk": 0.15156707142857329,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.85840557142857,
-    "tp3_price": 60.161539714285716,
-    "coverage_gap": true
+    "tp3_price": 60.161539714285716
   },
   {
     "setup_id": "bf358fa82678960ae6c243dc18da715f6b6ad3b16011a3fb93fd4d70722bf0a5",
@@ -191174,14 +190977,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.706838499999996,
     "filled_at": 1796707860,
     "risk": 0.15156707142857329,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.85840557142857,
-    "tp3_price": 60.161539714285716,
-    "coverage_gap": true
+    "tp3_price": 60.161539714285716
   },
   {
     "setup_id": "e4764da3982d3e7252030049b8b44ad4b9b4f539414eee0e27dc5e909e9b557d",
@@ -191214,14 +191016,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.706838499999996,
     "filled_at": 1796707860,
     "risk": 0.13256707142856783,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.839405571428564,
-    "tp3_price": 60.1045397142857,
-    "coverage_gap": true
+    "tp3_price": 60.1045397142857
   },
   {
     "setup_id": "db622c24a453d78f568c9dc9e449b4d7a2eb7123fd2878f33c88cc47f99c950d",
@@ -191254,14 +191055,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.706838499999996,
     "filled_at": 1796707860,
     "risk": 0.13256707142856783,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.839405571428564,
-    "tp3_price": 60.1045397142857,
-    "coverage_gap": true
+    "tp3_price": 60.1045397142857
   },
   {
     "setup_id": "feb7b58f4e316b9ea04d57c2a073fb8d37a0741271e83a8fdfceb1f29f3ebcbc",
@@ -191294,14 +191094,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.706838499999996,
     "filled_at": 1796707860,
     "risk": 0.13256707142856783,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.839405571428564,
-    "tp3_price": 60.1045397142857,
-    "coverage_gap": true
+    "tp3_price": 60.1045397142857
   },
   {
     "setup_id": "ecb7165eced000f5e0fdea3337f2923f097c562b8e2b1c0355971f5706d8bbae",
@@ -191334,14 +191133,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.706838499999996,
     "filled_at": 1796707860,
     "risk": 0.13256707142856783,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.839405571428564,
-    "tp3_price": 60.1045397142857,
-    "coverage_gap": true
+    "tp3_price": 60.1045397142857
   },
   {
     "setup_id": "043a3cdfafcf4639246fe1fc34155961bb0390b7ca42e8125ac436e97e964615",
@@ -191374,14 +191172,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.706838499999996,
     "filled_at": 1796707860,
     "risk": 0.13256707142856783,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.839405571428564,
-    "tp3_price": 60.1045397142857,
-    "coverage_gap": true
+    "tp3_price": 60.1045397142857
   },
   {
     "setup_id": "1d2f81657d86234f6c3b901a3d9412fdfc087920324e418aba41c43580b8cb38",
@@ -191414,14 +191211,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.706838499999996,
     "filled_at": 1796707860,
     "risk": 0.13256707142856783,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.839405571428564,
-    "tp3_price": 60.1045397142857,
-    "coverage_gap": true
+    "tp3_price": 60.1045397142857
   },
   {
     "setup_id": "f271c3a069cd4b947ab5cad43053afaf770bdc31563a0fda7846bceeaf8fdef2",
@@ -191454,14 +191250,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.75386199999999,
     "filled_at": 1796708100,
     "risk": 0.11619057142856093,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.87005257142855,
-    "tp3_price": 60.102433714285674,
-    "coverage_gap": true
+    "tp3_price": 60.102433714285674
   },
   {
     "setup_id": "c2f89eb177f57d3c92e9171ee4a9f54e6b548b694b7daa2f3919820f5699fc45",
@@ -191494,14 +191289,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.75386199999999,
     "filled_at": 1796708100,
     "risk": 0.08719057142856457,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.841052571428555,
-    "tp3_price": 60.015433714285685,
-    "coverage_gap": true
+    "tp3_price": 60.015433714285685
   },
   {
     "setup_id": "f81939c2f590e82b6272fd99d9ed149592f23abeedd28c3d7dae06d32f29c660",
@@ -191534,14 +191328,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.8629165,
     "filled_at": 1796708520,
     "risk": 0.19233078571428308,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.05524728571428,
-    "tp3_price": 60.439908857142846,
-    "coverage_gap": true
+    "tp3_price": 60.439908857142846
   },
   {
     "setup_id": "f807c19551f8d6f50805589b634ec1e61e4c07e3b89d03fbfc9c1859497706af",
@@ -191574,14 +191367,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.8629165,
     "filled_at": 1796708520,
     "risk": 0.19233078571428308,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.05524728571428,
-    "tp3_price": 60.439908857142846,
-    "coverage_gap": true
+    "tp3_price": 60.439908857142846
   },
   {
     "setup_id": "8886d53fabc9611707aa009ccfecd33a4690bde8e557b132a3a1044663bc5a22",
@@ -192212,14 +192004,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.903937,
     "filled_at": 1796709780,
     "risk": 0.23733699999999658,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.141273999999996,
-    "tp3_price": 60.61594799999999,
-    "coverage_gap": true
+    "tp3_price": 60.61594799999999
   },
   {
     "setup_id": "7744a27297aa61e997a606738277d7764220d4514b6c1569d8391f249d873283",
@@ -192252,14 +192043,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.903937,
     "filled_at": 1796709780,
     "risk": 0.23733699999999658,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.141273999999996,
-    "tp3_price": 60.61594799999999,
-    "coverage_gap": true
+    "tp3_price": 60.61594799999999
   },
   {
     "setup_id": "d6056f7ff665730cf8b73a83f23c291c57ca995c8d300283323058ef287f9f4c",
@@ -192292,14 +192082,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.903937,
     "filled_at": 1796709780,
     "risk": 0.23733699999999658,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.141273999999996,
-    "tp3_price": 60.61594799999999,
-    "coverage_gap": true
+    "tp3_price": 60.61594799999999
   },
   {
     "setup_id": "a92549ea8b7b09a74dce1da975e2aae22443c08b84e6a62cd94668e639ebd9ff",
@@ -192330,16 +192119,22 @@
     "tp1": false,
     "tp2": false,
     "tp3": false,
-    "sl": false,
-    "status": "PENDING",
+    "sl": true,
+    "status": "SL",
     "last_bar": 1796710800,
     "entry": 59.69014,
     "filled_at": 1796710260,
     "risk": 0.20937428571428995,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796710920,
     "tp1_price": 59.48076571428571,
     "tp3_price": 59.06201714285713,
-    "coverage_gap": true
+    "exit_reason": "SL",
+    "exit_price": 59.92946404285714,
+    "resolved_at": 1796710920,
+    "net_r": -1.7143635651123355,
+    "same_bar_conflict": false,
+    "execution_source": "Bitstamp closed 1m reconciliation",
+    "sl_at": 1796710920
   },
   {
     "setup_id": "fc5467d923eeb8be8e42fd3d847c3de14b35d6451aa8e044919bcc0cffb0e9eb",
@@ -192370,16 +192165,22 @@
     "tp1": false,
     "tp2": false,
     "tp3": false,
-    "sl": false,
-    "status": "PENDING",
+    "sl": true,
+    "status": "SL",
     "last_bar": 1796710800,
     "entry": 59.69014,
     "filled_at": 1796710260,
     "risk": 0.20937428571428995,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796710920,
     "tp1_price": 59.48076571428571,
     "tp3_price": 59.06201714285713,
-    "coverage_gap": true
+    "exit_reason": "SL",
+    "exit_price": 59.92946404285714,
+    "resolved_at": 1796710920,
+    "net_r": -1.7143635651123355,
+    "same_bar_conflict": false,
+    "execution_source": "Bitstamp closed 1m reconciliation",
+    "sl_at": 1796710920
   },
   {
     "setup_id": "68f2e989950287d0c1a5e2a136dbc20fa9c31990809937d258f2687b532f98ca",
@@ -192410,16 +192211,22 @@
     "tp1": false,
     "tp2": false,
     "tp3": false,
-    "sl": false,
-    "status": "PENDING",
+    "sl": true,
+    "status": "SL",
     "last_bar": 1796710800,
     "entry": 59.69014,
     "filled_at": 1796710260,
     "risk": 0.20937428571428995,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796710920,
     "tp1_price": 59.48076571428571,
     "tp3_price": 59.06201714285713,
-    "coverage_gap": true
+    "exit_reason": "SL",
+    "exit_price": 59.92946404285714,
+    "resolved_at": 1796710920,
+    "net_r": -1.7143635651123355,
+    "same_bar_conflict": false,
+    "execution_source": "Bitstamp closed 1m reconciliation",
+    "sl_at": 1796710920
   },
   {
     "setup_id": "3a58016be3835b973e1919386c593feaab1a1f46063729d09a261c4180e513e2",
@@ -192450,16 +192257,22 @@
     "tp1": false,
     "tp2": false,
     "tp3": false,
-    "sl": false,
-    "status": "PENDING",
+    "sl": true,
+    "status": "SL",
     "last_bar": 1796710800,
     "entry": 59.69014,
     "filled_at": 1796710260,
     "risk": 0.20937428571428995,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796710920,
     "tp1_price": 59.48076571428571,
     "tp3_price": 59.06201714285713,
-    "coverage_gap": true
+    "exit_reason": "SL",
+    "exit_price": 59.92946404285714,
+    "resolved_at": 1796710920,
+    "net_r": -1.7143635651123355,
+    "same_bar_conflict": false,
+    "execution_source": "Bitstamp closed 1m reconciliation",
+    "sl_at": 1796710920
   },
   {
     "setup_id": "b4d99ca884e929646ea71f6976966605422d9605a23d5b092714bba12a10c5fa",
@@ -192490,16 +192303,22 @@
     "tp1": false,
     "tp2": false,
     "tp3": false,
-    "sl": false,
-    "status": "PENDING",
+    "sl": true,
+    "status": "SL",
     "last_bar": 1796710800,
     "entry": 59.69014,
     "filled_at": 1796710260,
     "risk": 0.20937428571428995,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796710920,
     "tp1_price": 59.48076571428571,
     "tp3_price": 59.06201714285713,
-    "coverage_gap": true
+    "exit_reason": "SL",
+    "exit_price": 59.92946404285714,
+    "resolved_at": 1796710920,
+    "net_r": -1.7143635651123355,
+    "same_bar_conflict": false,
+    "execution_source": "Bitstamp closed 1m reconciliation",
+    "sl_at": 1796710920
   },
   {
     "setup_id": "dd3f17068da0cbfb26d6bbac040e85aead6882fc5ca937e1ee8d385fd098ec9b",
@@ -192530,16 +192349,22 @@
     "tp1": false,
     "tp2": false,
     "tp3": false,
-    "sl": false,
-    "status": "PENDING",
+    "sl": true,
+    "status": "SL",
     "last_bar": 1796710800,
     "entry": 59.69014,
     "filled_at": 1796710260,
     "risk": 0.20937428571428995,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796710920,
     "tp1_price": 59.48076571428571,
     "tp3_price": 59.06201714285713,
-    "coverage_gap": true
+    "exit_reason": "SL",
+    "exit_price": 59.92946404285714,
+    "resolved_at": 1796710920,
+    "net_r": -1.7143635651123355,
+    "same_bar_conflict": false,
+    "execution_source": "Bitstamp closed 1m reconciliation",
+    "sl_at": 1796710920
   },
   {
     "setup_id": "58942837f539e839acfaeb384914c9561837b40e5e78dd2ad49ae89d17ea5719",
@@ -192570,16 +192395,22 @@
     "tp1": false,
     "tp2": false,
     "tp3": false,
-    "sl": false,
-    "status": "PENDING",
+    "sl": true,
+    "status": "SL",
     "last_bar": 1796710800,
     "entry": 59.69014,
     "filled_at": 1796710260,
     "risk": 0.20937428571428995,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796710920,
     "tp1_price": 59.48076571428571,
     "tp3_price": 59.06201714285713,
-    "coverage_gap": true
+    "exit_reason": "SL",
+    "exit_price": 59.92946404285714,
+    "resolved_at": 1796710920,
+    "net_r": -1.7143635651123355,
+    "same_bar_conflict": false,
+    "execution_source": "Bitstamp closed 1m reconciliation",
+    "sl_at": 1796710920
   },
   {
     "setup_id": "62f1d0324b3407c6980b44e9fe2e0112ffbf790cecc32104a8dce5f2840fd27f",
@@ -192610,16 +192441,22 @@
     "tp1": false,
     "tp2": false,
     "tp3": false,
-    "sl": false,
-    "status": "PENDING",
+    "sl": true,
+    "status": "SL",
     "last_bar": 1796710800,
     "entry": 59.69014,
     "filled_at": 1796710260,
     "risk": 0.20937428571428995,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796710920,
     "tp1_price": 59.48076571428571,
     "tp3_price": 59.06201714285713,
-    "coverage_gap": true
+    "exit_reason": "SL",
+    "exit_price": 59.92946404285714,
+    "resolved_at": 1796710920,
+    "net_r": -1.7143635651123355,
+    "same_bar_conflict": false,
+    "execution_source": "Bitstamp closed 1m reconciliation",
+    "sl_at": 1796710920
   },
   {
     "setup_id": "464a6b7b0bb066590e2df9236ee93fd7967990764c32ecfb31d42795fd03693b",
@@ -192652,14 +192489,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.8689195,
     "filled_at": 1796710560,
     "risk": 0.08299092857142654,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.95191042857142,
-    "tp3_price": 60.11789228571428,
-    "coverage_gap": true
+    "tp3_price": 60.11789228571428
   },
   {
     "setup_id": "151201742f8932e064645c62998f6e68d133a55bec0d6030542dbe0b957eec7b",
@@ -192692,14 +192528,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.8689195,
     "filled_at": 1796710560,
     "risk": 0.06799092857142597,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.93691042857142,
-    "tp3_price": 60.072892285714275,
-    "coverage_gap": true
+    "tp3_price": 60.072892285714275
   },
   {
     "setup_id": "56c90cedc2a30ceb0b70e61d50df4b05289285f52411eac3f4e21e8b02c18b79",
@@ -192732,14 +192567,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.8589145,
     "filled_at": 1796710680,
     "risk": 0.11771449999999817,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.976628999999996,
-    "tp3_price": 60.21205799999999,
-    "coverage_gap": true
+    "tp3_price": 60.21205799999999
   },
   {
     "setup_id": "01ca9a15264fe94d97f7d6996c5daa6b8155937cedc88bf4e6053bb65c236579",
@@ -192772,14 +192606,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.8589145,
     "filled_at": 1796710680,
     "risk": 0.11771449999999817,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.976628999999996,
-    "tp3_price": 60.21205799999999,
-    "coverage_gap": true
+    "tp3_price": 60.21205799999999
   },
   {
     "setup_id": "34c3b6f7507560e0ae8df41a40f197ec367ff6614b5d50c4b34a2b8df8e68895",
@@ -192812,14 +192645,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.8589145,
     "filled_at": 1796710680,
     "risk": 0.12771449999999618,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.98662899999999,
-    "tp3_price": 60.242057999999986,
-    "coverage_gap": true
+    "tp3_price": 60.242057999999986
   },
   {
     "setup_id": "c524fd6b3ee51a7ec1ac7ebf5a29787bf4b6578b9042543ec1cfeaa988657425",
@@ -192852,14 +192684,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.8589145,
     "filled_at": 1796710680,
     "risk": 0.12771449999999618,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.98662899999999,
-    "tp3_price": 60.242057999999986,
-    "coverage_gap": true
+    "tp3_price": 60.242057999999986
   },
   {
     "setup_id": "04be9187041860bb175b9d5bd07ebb1e8d1a32238c881d5063ac6cb5deb38050",
@@ -192892,14 +192723,13 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING",
-    "last_bar": 1796710800,
+    "last_bar": 1796710980,
     "entry": 59.8589145,
     "filled_at": 1796710680,
     "risk": 0.07071450000000112,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.929629,
-    "tp3_price": 60.071058,
-    "coverage_gap": true
+    "tp3_price": 60.071058
   },
   {
     "setup_id": "2bfbb9f86dfec8a8fc27f5a60c71d36d41993d1411e020633c28f363050608fe",
@@ -192935,10 +192765,9 @@
     "entry": 59.3446575,
     "filled_at": 1796698200,
     "risk": 0.465971785714288,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.810629285714285,
-    "tp3_price": 60.74257285714286,
-    "coverage_gap": true
+    "tp3_price": 60.74257285714286
   },
   {
     "setup_id": "3f170d12d90843d6f2bac7e0d022826f352bd401f47c35e4bcf5e6e3e4ae9cfd",
@@ -193042,8 +192871,7 @@
     "entry": 59.3126415,
     "filled_at": 1796699100,
     "risk": 0.47462721428571797,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "50e09ad5174c4d221b8d65652868eb8996f914f0fe7919a5fc2e4fb81cff784f",
@@ -193079,10 +192907,9 @@
     "entry": 59.3126415,
     "filled_at": 1796699100,
     "risk": 0.30115578571428614,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.613797285714284,
-    "tp3_price": 60.216108857142856,
-    "coverage_gap": true
+    "tp3_price": 60.216108857142856
   },
   {
     "setup_id": "63b878b706c2e634e579e74503304e65c25dddd99d342c0a7bddc91e773d93ed",
@@ -193118,10 +192945,9 @@
     "entry": 59.3126415,
     "filled_at": 1796699100,
     "risk": 0.30115578571428614,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.613797285714284,
-    "tp3_price": 60.216108857142856,
-    "coverage_gap": true
+    "tp3_price": 60.216108857142856
   },
   {
     "setup_id": "e26d19c39e194d049fe8070bdb6938c85f35c1dd0653665f456940b7ebf2060d",
@@ -193180,8 +193006,7 @@
     "entry": 59.3126415,
     "filled_at": 1796699100,
     "risk": 0.3446272142857154,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "e56c6c73a0ab7076421bb25239dc6b25f3e11fa6e4ff1d82519b01b4c6390182",
@@ -193217,10 +193042,9 @@
     "entry": 59.3126415,
     "filled_at": 1796699100,
     "risk": 0.3041129285714277,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.616754428571426,
-    "tp3_price": 60.22498028571428,
-    "coverage_gap": true
+    "tp3_price": 60.22498028571428
   },
   {
     "setup_id": "56d57c7446a93f763b5e47f5b0cff0f2701b88928099f726fe95b73446d7f6c0",
@@ -193256,10 +193080,9 @@
     "entry": 59.3126415,
     "filled_at": 1796699100,
     "risk": 0.3041129285714277,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.616754428571426,
-    "tp3_price": 60.22498028571428,
-    "coverage_gap": true
+    "tp3_price": 60.22498028571428
   },
   {
     "setup_id": "b02fb66cb2db9732feecd0961755818d3f51d2b0f821b21344da52369bad0746",
@@ -193295,10 +193118,9 @@
     "entry": 59.3126415,
     "filled_at": 1796699100,
     "risk": 0.3041129285714277,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.616754428571426,
-    "tp3_price": 60.22498028571428,
-    "coverage_gap": true
+    "tp3_price": 60.22498028571428
   },
   {
     "setup_id": "433059460ce415193d7955736179005a4fdaaa4a41816299bf677027b7d93e81",
@@ -193334,10 +193156,9 @@
     "entry": 59.3126415,
     "filled_at": 1796699100,
     "risk": 0.3041129285714277,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.616754428571426,
-    "tp3_price": 60.22498028571428,
-    "coverage_gap": true
+    "tp3_price": 60.22498028571428
   },
   {
     "setup_id": "33d8add72f9df918bd5171ec99b9322ede6f3b5cab82bf53c10a0ba35b2e8530",
@@ -193396,8 +193217,7 @@
     "entry": 59.3126415,
     "filled_at": 1796699100,
     "risk": 0.34758435714285696,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "565bf6abc4010db0eecf0b01de37c64ebc97dbe07858ac76fc9605e535d62952",
@@ -193433,10 +193253,9 @@
     "entry": 59.3126415,
     "filled_at": 1796699100,
     "risk": 0.3041129285714277,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.616754428571426,
-    "tp3_price": 60.22498028571428,
-    "coverage_gap": true
+    "tp3_price": 60.22498028571428
   },
   {
     "setup_id": "707df434f6839c72641c46123079126880c4f7be6604e72bcea37cc0d7890cfe",
@@ -193472,10 +193291,9 @@
     "entry": 59.3126415,
     "filled_at": 1796699100,
     "risk": 0.3041129285714277,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.616754428571426,
-    "tp3_price": 60.22498028571428,
-    "coverage_gap": true
+    "tp3_price": 60.22498028571428
   },
   {
     "setup_id": "c1f5763561a7a014cc9263da2f3111cbbaa61edd44a1001d1ba25a4e43034f32",
@@ -193534,8 +193352,7 @@
     "entry": 59.4647175,
     "filled_at": 1796700600,
     "risk": 0.5169889285714291,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "ea70bdb6ecc70690a8c646e43d72acb8494d5bb19b7c4ec9c483ee0d4b719a52",
@@ -193571,10 +193388,9 @@
     "entry": 59.4647175,
     "filled_at": 1796700600,
     "risk": 0.4727175000000017,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.937435,
-    "tp3_price": 60.882870000000004,
-    "coverage_gap": true
+    "tp3_price": 60.882870000000004
   },
   {
     "setup_id": "e9801cc0b411af1d1f32b15e30c5c00b46e800cbc3bdea43d0ffdc36eda64aef",
@@ -193610,10 +193426,9 @@
     "entry": 59.4647175,
     "filled_at": 1796700600,
     "risk": 0.4727175000000017,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.937435,
-    "tp3_price": 60.882870000000004,
-    "coverage_gap": true
+    "tp3_price": 60.882870000000004
   },
   {
     "setup_id": "c8cf747368149a7db498c0493d8164b8c9433122bae5093fe5613958ed902f7e",
@@ -193649,10 +193464,9 @@
     "entry": 59.4647175,
     "filled_at": 1796700600,
     "risk": 0.4727175000000017,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.937435,
-    "tp3_price": 60.882870000000004,
-    "coverage_gap": true
+    "tp3_price": 60.882870000000004
   },
   {
     "setup_id": "4e7acc0490b2e31abc8f2f58f1990198029fba462fa9025eb1b920895e808611",
@@ -193711,8 +193525,7 @@
     "entry": 59.4647175,
     "filled_at": 1796700600,
     "risk": 0.29298892857142533,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "9eaad8a2baba1a5e7674e1e682c6f41a216d460a261fe9083ed2c0bd3fc063d4",
@@ -193793,10 +193606,9 @@
     "entry": 59.411691,
     "filled_at": 1796701200,
     "risk": 0.36430528571428056,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.77599628571428,
-    "tp3_price": 60.50460685714284,
-    "coverage_gap": true
+    "tp3_price": 60.50460685714284
   },
   {
     "setup_id": "5d45b2e4882e737b27d03d73407da86cfcfc6b7fd9976d20bfd82ddd947cf2b2",
@@ -193922,10 +193734,9 @@
     "entry": 59.597784,
     "filled_at": 1796704500,
     "risk": 0.3251125714285692,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.922896571428566,
-    "tp3_price": 60.573121714285705,
-    "coverage_gap": true
+    "tp3_price": 60.573121714285705
   },
   {
     "setup_id": "0faee2361c4d99bb79a024ff91bcd945871356e21c0f87eae22c6e1c830a68f6",
@@ -193961,10 +193772,9 @@
     "entry": 59.597784,
     "filled_at": 1796704500,
     "risk": 0.3251125714285692,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.922896571428566,
-    "tp3_price": 60.573121714285705,
-    "coverage_gap": true
+    "tp3_price": 60.573121714285705
   },
   {
     "setup_id": "df028c576ba1ebbf4f75edc1887fecb880ff6acd49b38c9ae7b2aca9f3d459b1",
@@ -194000,10 +193810,9 @@
     "entry": 59.6728215,
     "filled_at": 1796706000,
     "risk": 0.5136500714285717,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.18647157142857,
-    "tp3_price": 61.21377171428571,
-    "coverage_gap": true
+    "tp3_price": 61.21377171428571
   },
   {
     "setup_id": "2f479479b9b11a664444b19a1ed5c9d22239a8a189f63b187984890016af0764",
@@ -194039,10 +193848,9 @@
     "entry": 59.6728215,
     "filled_at": 1796706000,
     "risk": 0.5136500714285717,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.18647157142857,
-    "tp3_price": 61.21377171428571,
-    "coverage_gap": true
+    "tp3_price": 61.21377171428571
   },
   {
     "setup_id": "b4d62fb6cfd3861afb84e9116c36ceb366618d84849230b12670c0eb92d9f17d",
@@ -194078,10 +193886,9 @@
     "entry": 59.6728215,
     "filled_at": 1796706000,
     "risk": 0.5136500714285717,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.18647157142857,
-    "tp3_price": 61.21377171428571,
-    "coverage_gap": true
+    "tp3_price": 61.21377171428571
   },
   {
     "setup_id": "63ff6f2f683f98be413570984ac26e2ebfb3375baa56c313f43346049a1f9edd",
@@ -194117,10 +193924,9 @@
     "entry": 59.6728215,
     "filled_at": 1796706000,
     "risk": 0.23190721428570527,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.9047287142857,
-    "tp3_price": 60.36854314285711,
-    "coverage_gap": true
+    "tp3_price": 60.36854314285711
   },
   {
     "setup_id": "1047e0cd015d5ad302e70f976d99e349d9498380a3d7d4f5ee20f6a669eff82f",
@@ -194179,8 +193985,7 @@
     "entry": 59.8709205,
     "filled_at": 1796706300,
     "risk": 0.4530633571428524,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "265d92c86bc40596997915fa7110339350422fbd7985e779a8051eae8cf414fb",
@@ -194239,8 +194044,7 @@
     "entry": 59.8709205,
     "filled_at": 1796706300,
     "risk": 0.4530633571428524,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "c5876eef1d7808dab0217d469fb5807e4ddfa0b8c69418da10687721c50d4c1d",
@@ -194299,8 +194103,7 @@
     "entry": 59.8709205,
     "filled_at": 1796706300,
     "risk": 0.4530633571428524,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "fa25a1d47e6e0a422dfbb944ec0e42c3e968e41f0f0de974cad6b2163e4a952b",
@@ -194359,8 +194162,7 @@
     "entry": 59.8709205,
     "filled_at": 1796706300,
     "risk": 0.4530633571428524,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "d121beea9264fd37804f412e3620213d2087064fb8cf051a56f9e644d465c1a2",
@@ -194396,10 +194198,9 @@
     "entry": 59.771871,
     "filled_at": 1796706900,
     "risk": 0.61771385714286,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.38958485714286,
-    "tp3_price": 61.62501257142858,
-    "coverage_gap": true
+    "tp3_price": 61.62501257142858
   },
   {
     "setup_id": "13a817355a6d07b80f4befc5b4cab2ad5008a5ea3d141acee23acd86d1ba1ca8",
@@ -194435,10 +194236,9 @@
     "entry": 59.771871,
     "filled_at": 1796706900,
     "risk": 0.61771385714286,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.38958485714286,
-    "tp3_price": 61.62501257142858,
-    "coverage_gap": true
+    "tp3_price": 61.62501257142858
   },
   {
     "setup_id": "ce3e6935eb29879991176182e6b6a0a07155c1f8d1e0e4c45d50f0432e35ee47",
@@ -194474,10 +194274,9 @@
     "entry": 59.771871,
     "filled_at": 1796706900,
     "risk": 0.61771385714286,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.38958485714286,
-    "tp3_price": 61.62501257142858,
-    "coverage_gap": true
+    "tp3_price": 61.62501257142858
   },
   {
     "setup_id": "aed57832f3aa58894daea1af976bac6b36ecbe0a0f8e4a4ca15850eec8b2a280",
@@ -194536,8 +194335,7 @@
     "entry": 59.629799999999996,
     "filled_at": 1796707800,
     "risk": 0.22094285714285178,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "d24a23df27f7b90aa8584fbc8582bdd881b2c77607a0165f97edbf5ef5d61bb4",
@@ -194573,10 +194371,9 @@
     "entry": 59.629799999999996,
     "filled_at": 1796707800,
     "risk": 0.19372857142856503,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.82352857142856,
-    "tp3_price": 60.21098571428569,
-    "coverage_gap": true
+    "tp3_price": 60.21098571428569
   },
   {
     "setup_id": "312f8717d06cd79f4d5e00c29ffc0952f80a8e0fcd51eb133c0d1ef2229ff6b8",
@@ -194612,10 +194409,9 @@
     "entry": 59.629799999999996,
     "filled_at": 1796707800,
     "risk": 0.19372857142856503,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.82352857142856,
-    "tp3_price": 60.21098571428569,
-    "coverage_gap": true
+    "tp3_price": 60.21098571428569
   },
   {
     "setup_id": "47b5e038a568c2ce5a6d69c5826b1f1c4fbe4878050dd69e18424da2275507f9",
@@ -194674,8 +194470,7 @@
     "entry": 60.089029499999995,
     "filled_at": 1796709300,
     "risk": 0.5659294999999886,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "39d42b9dd234e8689e6cd8d0c16c0c05108852307fff4d36e1c80a9802a7f031",
@@ -194734,8 +194529,7 @@
     "entry": 60.089029499999995,
     "filled_at": 1796709300,
     "risk": 0.5659294999999886,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "28f762808932e98ddad0251624fc48d3ae564f5a60ae7394c9aba5b0bdbacb0b",
@@ -194827,10 +194621,9 @@
     "entry": 59.778096000000005,
     "filled_at": 1796710200,
     "risk": 0.14956114285713795,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.62853485714287,
-    "tp3_price": 59.32941257142859,
-    "coverage_gap": true
+    "tp3_price": 59.32941257142859
   },
   {
     "setup_id": "8d7926f5d5f825b02436f0743f4983d51bd928bf67043496768912a2164657b3",
@@ -195072,8 +194865,7 @@
     "entry": 59.4647175,
     "filled_at": 1796700600,
     "risk": 0.36220321428571367,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "ac8d22653a8b3065ff31e6ee31411480e2cf1ce02762f55c2f28c06c64044528",
@@ -195108,10 +194900,9 @@
     "entry": 59.4647175,
     "filled_at": 1796700600,
     "risk": 0.2965175000000002,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.761235,
-    "tp3_price": 60.35427,
-    "coverage_gap": true
+    "tp3_price": 60.35427
   },
   {
     "setup_id": "8286fd7167ae893e6a15b9ed459d856b041d71c82293ec900e13c2c41d0e0bd5",
@@ -195146,10 +194937,9 @@
     "entry": 59.4647175,
     "filled_at": 1796700600,
     "risk": 0.2965175000000002,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 59.761235,
-    "tp3_price": 60.35427,
-    "coverage_gap": true
+    "tp3_price": 60.35427
   },
   {
     "setup_id": "0892ecf639a544193a4047a1a5e093727e9bca0a5a417bfd540c435296170170",
@@ -195207,8 +194997,7 @@
     "entry": 59.771871,
     "filled_at": 1796706900,
     "risk": 0.5879852857142751,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "c33ff908913d6cfe0c8e1af80533d7aa40d5c39076503f060575f02ac079a538",
@@ -195266,8 +195055,7 @@
     "entry": 59.771871,
     "filled_at": 1796706900,
     "risk": 0.5879852857142751,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "18647a63ee8e288d8f56ccd1b99d995dba02f3ee82d2f83e812fe848027c009d",
@@ -195325,8 +195113,7 @@
     "entry": 59.771871,
     "filled_at": 1796706900,
     "risk": 0.5879852857142751,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "28804f62f563a6f7967683349921b7053c5aeddac81f03aa0392248dae100147",
@@ -195361,10 +195148,9 @@
     "entry": 59.771871,
     "filled_at": 1796706900,
     "risk": 0.5309281428571353,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.30279914285713,
-    "tp3_price": 61.3646554285714,
-    "coverage_gap": true
+    "tp3_price": 61.3646554285714
   },
   {
     "setup_id": "5cfdad15a75ae6b8728729a7f5bdfdb96dd189bf9932f8d551cdc122ddf91255",
@@ -195422,8 +195208,7 @@
     "entry": 59.771871,
     "filled_at": 1796706900,
     "risk": 0.5879852857142751,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "231eae2a92ceede5d6ce41a18cd4bf8008983e78389b3117f9bbdbfdad118622",
@@ -195481,8 +195266,7 @@
     "entry": 59.771871,
     "filled_at": 1796706900,
     "risk": 0.5879852857142751,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "b176df677e7d94f238f501b5bc3081e8b461c1fda1f9544578fbe2d859a6e013",
@@ -195540,8 +195324,7 @@
     "entry": 59.771871,
     "filled_at": 1796706900,
     "risk": 0.5879852857142751,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "623051d05a467d55ed956a7bb77eecff1938fcce73c5f9f45da6bb0be22a06a6",
@@ -195576,10 +195359,9 @@
     "entry": 59.771871,
     "filled_at": 1796706900,
     "risk": 0.5309281428571353,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.30279914285713,
-    "tp3_price": 61.3646554285714,
-    "coverage_gap": true
+    "tp3_price": 61.3646554285714
   },
   {
     "setup_id": "49a50a0c46d127dd76d4f677a3d92dacd1409562fcd9967c789614a6ee9ba390",
@@ -195614,10 +195396,9 @@
     "entry": 59.771871,
     "filled_at": 1796706900,
     "risk": 0.5309281428571353,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.30279914285713,
-    "tp3_price": 61.3646554285714,
-    "coverage_gap": true
+    "tp3_price": 61.3646554285714
   },
   {
     "setup_id": "154d81e33878f7683c78e4c93a897a824781562c7c38450a00ef04b7b06356f9",
@@ -195652,10 +195433,9 @@
     "entry": 59.771871,
     "filled_at": 1796706900,
     "risk": 0.5309281428571353,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.30279914285713,
-    "tp3_price": 61.3646554285714,
-    "coverage_gap": true
+    "tp3_price": 61.3646554285714
   },
   {
     "setup_id": "0ac8862b82eeb33910b9a6ed18876b83503e8a26d8192b87be1778c710e07ebc",
@@ -195734,10 +195514,9 @@
     "entry": 59.825897999999995,
     "filled_at": 1796708700,
     "risk": 1.244498,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 61.070395999999995,
-    "tp3_price": 63.559391999999995,
-    "coverage_gap": true
+    "tp3_price": 63.559391999999995
   },
   {
     "setup_id": "ff0f80196c3ca112bb7453edc6732d868000002a773fa39da16471b1e4488866",
@@ -195772,10 +195551,9 @@
     "entry": 59.825897999999995,
     "filled_at": 1796708700,
     "risk": 1.244498,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 61.070395999999995,
-    "tp3_price": 63.559391999999995,
-    "coverage_gap": true
+    "tp3_price": 63.559391999999995
   },
   {
     "setup_id": "c756e2dc9012122d2c1c7d9a24b93f0b48ca9549567bc93aa3dcdf18898d2901",
@@ -195810,10 +195588,9 @@
     "entry": 59.825897999999995,
     "filled_at": 1796708700,
     "risk": 1.244498,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 61.070395999999995,
-    "tp3_price": 63.559391999999995,
-    "coverage_gap": true
+    "tp3_price": 63.559391999999995
   },
   {
     "setup_id": "c2a00824c9578f6c6dc41af8c6d9c0294967f647753a918c9bf58c76665962d6",
@@ -195870,8 +195647,7 @@
     "entry": 59.05145950000001,
     "filled_at": 1796698800,
     "risk": 1.556540499999997,
-    "minute_checked_until": 1796710860,
-    "coverage_gap": true
+    "minute_checked_until": 1796711040
   },
   {
     "setup_id": "137d5905cc283083709f31840bdca49b64bfbbe73f69f99142f64e0ef54e01de",
@@ -195905,10 +195681,9 @@
     "entry": 59.05145950000001,
     "filled_at": 1796698800,
     "risk": 1.4661262142857083,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 57.5853332857143,
-    "tp3_price": 54.65308085714288,
-    "coverage_gap": true
+    "tp3_price": 54.65308085714288
   },
   {
     "setup_id": "b148b7e5c4cb0b7097c125cf92fa3ea0e9cc3bea9d2b508718b33fb818be7023",
@@ -196178,9 +195953,437 @@
     "entry": 59.6728215,
     "filled_at": 1796706000,
     "risk": 0.6493786428571369,
-    "minute_checked_until": 1796710860,
+    "minute_checked_until": 1796711040,
     "tp1_price": 60.322200142857135,
-    "tp3_price": 61.62095742857141,
-    "coverage_gap": true
+    "tp3_price": 61.62095742857141
+  },
+  {
+    "setup_id": "ee5e12bf20b2fb2bbd4cc0f9e6eda9af91eae7703847407a6fb4de428846bb7e",
+    "pair": "SOLUSD",
+    "timeframe": "1M",
+    "strategy": "DOW02:RSI-MOM-v1 Dow trend reversal",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "5M": "Bullish",
+      "15M": "Bullish",
+      "30M": "Bullish",
+      "1H": "Bearish",
+      "4H": "Mixed",
+      "6H": "Mixed",
+      "12H": "Mixed",
+      "1D": "Mixed",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796710920,
+    "reference_entry": 59.891,
+    "stop": 59.80871428571429,
+    "tp2_price": 60.58938187433484,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796710980,
+    "entry": 59.9189445,
+    "filled_at": 1796710920,
+    "risk": 0.11023021428571411,
+    "minute_checked_until": 1796711040,
+    "tp1_price": 60.029174714285716,
+    "tp3_price": 60.249635142857144
+  },
+  {
+    "setup_id": "e9473cd47c914f2bef317dbf28f2607a110dee36170be4406799fa25e3ca6f82",
+    "pair": "SOLUSD",
+    "timeframe": "1M",
+    "strategy": "DOW02:RSI-VOL-v1 Dow trend reversal",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "5M": "Bullish",
+      "15M": "Bullish",
+      "30M": "Bullish",
+      "1H": "Bearish",
+      "4H": "Mixed",
+      "6H": "Mixed",
+      "12H": "Mixed",
+      "1D": "Mixed",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796710920,
+    "reference_entry": 59.891,
+    "stop": 59.80871428571429,
+    "tp2_price": 60.58938187433484,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796710980,
+    "entry": 59.9189445,
+    "filled_at": 1796710920,
+    "risk": 0.11023021428571411,
+    "minute_checked_until": 1796711040,
+    "tp1_price": 60.029174714285716,
+    "tp3_price": 60.249635142857144
+  },
+  {
+    "setup_id": "15cd42dbcf2a2c6eabb9dd7a3967d80e8009e6eb75d828cfa5fa351bd1e18f5f",
+    "pair": "SOLUSD",
+    "timeframe": "1M",
+    "strategy": "DOW02 Dow trend reversal",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "5M": "Bullish",
+      "15M": "Bullish",
+      "30M": "Bullish",
+      "1H": "Bearish",
+      "4H": "Mixed",
+      "6H": "Mixed",
+      "12H": "Mixed",
+      "1D": "Mixed",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796710920,
+    "reference_entry": 59.891,
+    "stop": 59.80871428571429,
+    "tp2_price": 60.58938187433484,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796710980,
+    "entry": 59.9189445,
+    "filled_at": 1796710920,
+    "risk": 0.11023021428571411,
+    "minute_checked_until": 1796711040,
+    "tp1_price": 60.029174714285716,
+    "tp3_price": 60.249635142857144
+  },
+  {
+    "setup_id": "dbc6051edff1d51b571a6ce3c3595a0cda9b63e71bf728020d67f01351d15f4c",
+    "pair": "SOLUSD",
+    "timeframe": "1M",
+    "strategy": "DOW04:RSI-MOM-v1 Dow volume confirmation",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "5M": "Bullish",
+      "15M": "Bullish",
+      "30M": "Bullish",
+      "1H": "Bearish",
+      "4H": "Mixed",
+      "6H": "Mixed",
+      "12H": "Mixed",
+      "1D": "Mixed",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796710920,
+    "reference_entry": 59.891,
+    "stop": 59.80871428571429,
+    "tp2_price": 60.58938187433484,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796710980,
+    "entry": 59.9189445,
+    "filled_at": 1796710920,
+    "risk": 0.11023021428571411,
+    "minute_checked_until": 1796711040,
+    "tp1_price": 60.029174714285716,
+    "tp3_price": 60.249635142857144
+  },
+  {
+    "setup_id": "b4d1a834e83d3f9b1d5116131e124579dd7563677401b06ad5eb55e4bd500a36",
+    "pair": "SOLUSD",
+    "timeframe": "1M",
+    "strategy": "DOW04:RSI-VOL-v1 Dow volume confirmation",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "5M": "Bullish",
+      "15M": "Bullish",
+      "30M": "Bullish",
+      "1H": "Bearish",
+      "4H": "Mixed",
+      "6H": "Mixed",
+      "12H": "Mixed",
+      "1D": "Mixed",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796710920,
+    "reference_entry": 59.891,
+    "stop": 59.80871428571429,
+    "tp2_price": 60.58938187433484,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796710980,
+    "entry": 59.9189445,
+    "filled_at": 1796710920,
+    "risk": 0.11023021428571411,
+    "minute_checked_until": 1796711040,
+    "tp1_price": 60.029174714285716,
+    "tp3_price": 60.249635142857144
+  },
+  {
+    "setup_id": "4b912afe0feddfed8a3899e43f823869d685f991418eb90a7916756c38649c45",
+    "pair": "SOLUSD",
+    "timeframe": "1M",
+    "strategy": "DOW04 Dow volume confirmation",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "5M": "Bullish",
+      "15M": "Bullish",
+      "30M": "Bullish",
+      "1H": "Bearish",
+      "4H": "Mixed",
+      "6H": "Mixed",
+      "12H": "Mixed",
+      "1D": "Mixed",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796710920,
+    "reference_entry": 59.891,
+    "stop": 59.80871428571429,
+    "tp2_price": 60.58938187433484,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796710980,
+    "entry": 59.9189445,
+    "filled_at": 1796710920,
+    "risk": 0.11023021428571411,
+    "minute_checked_until": 1796711040,
+    "tp1_price": 60.029174714285716,
+    "tp3_price": 60.249635142857144
+  },
+  {
+    "setup_id": "f5ad295b364f337f85eff43d3f51839ae2891c87fc26f73ee7837222e366c472",
+    "pair": "SOLUSD",
+    "timeframe": "1M",
+    "strategy": "DOW03:RSI-HID-v1 Dow trend continuation",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "5M": "Bullish",
+      "15M": "Bullish",
+      "30M": "Bullish",
+      "1H": "Bearish",
+      "4H": "Mixed",
+      "6H": "Mixed",
+      "12H": "Mixed",
+      "1D": "Mixed",
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1796710980,
+    "reference_entry": 59.879,
+    "stop": 59.92614285714286,
+    "tp2_price": 59.19277246741266,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796710980,
+    "entry": 59.8310695,
+    "filled_at": 1796710980,
+    "risk": 0.09507335714285858,
+    "minute_checked_until": 1796711040,
+    "tp1_price": 59.73599614285714,
+    "tp3_price": 59.54584942857142
+  },
+  {
+    "setup_id": "6035f9a67d9e035e139a6c93b62ee0c6de51a8871ef58b5b7f18d78baa912e0d",
+    "pair": "SOLUSD",
+    "timeframe": "1M",
+    "strategy": "DOW05:RSI-HID-v1 Dow secondary pullback",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "5M": "Bullish",
+      "15M": "Bullish",
+      "30M": "Bullish",
+      "1H": "Bearish",
+      "4H": "Mixed",
+      "6H": "Mixed",
+      "12H": "Mixed",
+      "1D": "Mixed",
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1796710980,
+    "reference_entry": 59.879,
+    "stop": 59.92614285714286,
+    "tp2_price": 59.19277246741266,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796710980,
+    "entry": 59.8310695,
+    "filled_at": 1796710980,
+    "risk": 0.09507335714285858,
+    "minute_checked_until": 1796711040,
+    "tp1_price": 59.73599614285714,
+    "tp3_price": 59.54584942857142
+  },
+  {
+    "setup_id": "7ad5b697b79f30456853c19848f98b592796a2d02c7280051edff9ec5c4cd79e",
+    "pair": "SOLUSD",
+    "timeframe": "1M",
+    "strategy": "DOW10:RSI-HID-v1 Dow liquidity sweep hybrid",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "5M": "Bullish",
+      "15M": "Bullish",
+      "30M": "Bullish",
+      "1H": "Bearish",
+      "4H": "Mixed",
+      "6H": "Mixed",
+      "12H": "Mixed",
+      "1D": "Mixed",
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1796710980,
+    "reference_entry": 59.879,
+    "stop": 59.92614285714286,
+    "tp2_price": 59.19277246741266,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796710980,
+    "entry": 59.8310695,
+    "filled_at": 1796710980,
+    "risk": 0.09507335714285858,
+    "minute_checked_until": 1796711040,
+    "tp1_price": 59.73599614285714,
+    "tp3_price": 59.54584942857142
+  },
+  {
+    "setup_id": "f2907a7064f3d345319b3b2a16823bd6ea21ea587a7328c809fcc29e49ff5304",
+    "pair": "SOLUSD",
+    "timeframe": "1M",
+    "strategy": "DOW10:RSI-VOL-v1 Dow liquidity sweep hybrid",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "5M": "Bullish",
+      "15M": "Bullish",
+      "30M": "Bullish",
+      "1H": "Bearish",
+      "4H": "Mixed",
+      "6H": "Mixed",
+      "12H": "Mixed",
+      "1D": "Mixed",
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1796710980,
+    "reference_entry": 59.879,
+    "stop": 59.92614285714286,
+    "tp2_price": 59.19277246741266,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796710980,
+    "entry": 59.8310695,
+    "filled_at": 1796710980,
+    "risk": 0.09507335714285858,
+    "minute_checked_until": 1796711040,
+    "tp1_price": 59.73599614285714,
+    "tp3_price": 59.54584942857142
+  },
+  {
+    "setup_id": "fcfde6162f4f01fe73c72f4765c3425055f2dce07842d36ab8b11423caec20f5",
+    "pair": "SOLUSD",
+    "timeframe": "1M",
+    "strategy": "DOW10 Dow liquidity sweep hybrid",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "5M": "Bullish",
+      "15M": "Bullish",
+      "30M": "Bullish",
+      "1H": "Bearish",
+      "4H": "Mixed",
+      "6H": "Mixed",
+      "12H": "Mixed",
+      "1D": "Mixed",
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1796710980,
+    "reference_entry": 59.879,
+    "stop": 59.92614285714286,
+    "tp2_price": 59.19277246741266,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796710980,
+    "entry": 59.8310695,
+    "filled_at": 1796710980,
+    "risk": 0.09507335714285858,
+    "minute_checked_until": 1796711040,
+    "tp1_price": 59.73599614285714,
+    "tp3_price": 59.54584942857142
   }
 ]
