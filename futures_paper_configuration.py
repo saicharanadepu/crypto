@@ -24,6 +24,10 @@ def save_configuration(conn, changes, active_contracts):
                     if enabled:
                         raise ValueError("New coins must be added disabled")
                 else:
+                    cur.execute("SELECT enabled FROM public.futures_paper_configuration WHERE symbol=%s AND revision=%s FOR UPDATE",(symbol,revision))
+                    previous=cur.fetchone()
+                    if previous is None:
+                        raise RuntimeError("Configuration changed; reload and retry")
                     cur.execute("""UPDATE public.futures_paper_configuration SET enabled=%s,
                         enabled_at=CASE WHEN %s AND NOT enabled THEN now() ELSE enabled_at END,
                         revision=revision+1,updated_at=now()
@@ -38,3 +42,8 @@ def save_configuration(conn, changes, active_contracts):
                         payload=payload || jsonb_build_object('status','CANCELLED','cancel_reason','coin_disabled')
                         WHERE asset=%s AND status='PENDING' AND NOT filled
                         AND mode='Forward paper'""",(symbol[:-4],))
+                if enabled and revision is not None and not previous[0]:
+                    # Mark existing checkpoints for forward-only resumption by worker.
+                    cur.execute("""UPDATE public.paper_scan_checkpoint_futures_v3
+                        SET revision=revision+1,updated_at=now()
+                        WHERE asset=%s""",(symbol[:-4],))
