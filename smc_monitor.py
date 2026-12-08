@@ -388,7 +388,17 @@ def main():
         for asset in ([args.asset] if args.asset else ASSETS):
             path,rows=load(asset)
             contexts={}
+            if asset == "BTC":
+                try:
+                    contexts["1M"]=candles(FRAMES["1M"],asset)
+                    reconcile_gap_rows(rows,asset,contexts["1M"])
+                    reconcile_filled(rows,asset,contexts["1M"])
+                    save(path,rows)
+                except Exception as e:
+                    errors.append(f"{asset} early exit reconciliation: {e}")
             for tf,step in FRAMES.items():
+                if asset == "BTC" and tf == "1M" and tf in contexts:
+                    continue
                 if asset == 'ZEC' and tf == '1W':
                     continue
                 try: contexts[tf]=candles(step,asset)
