@@ -34,8 +34,10 @@ def advance(row,bar,step,*,minute_owned=False):
     if not row["filled"]:
         e=float(bar.open)*(1+sign*.0005); s=row["stop"]
         if sign*(e-s)<=0: row["status"]="EXPIRED"; return
-        adjusted=cost_target(e,s,sign) if row.get("version") in ("2.1","2.2") else None
-        if row.get("version") in ("2.1","2.2") and adjusted is None:
+        if row.get("version")=="notes-v1" and (e<=0 or abs(e-s)>e*.03):
+            row.update(status="EXPIRED",exit_reason="NOTES_MAX_STOP_AT_FILL"); return
+        adjusted=cost_target(e,s,sign) if row.get("version") in ("2.1","2.2","notes-v1") else None
+        if row.get("version") in ("2.1","2.2","notes-v1") and adjusted is None:
             row.update(status="EXPIRED",exit_reason="INVALID_COST_TARGET"); return
         if row.get("version")=="liquidity-v1":
             target=row["tp2_price"]*(1-sign*.0005)
