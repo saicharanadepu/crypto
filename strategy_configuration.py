@@ -20,6 +20,11 @@ def render():
     import streamlit as st
     from smc_strategy_registry import STRATEGIES
     from altcoin_asset_intelligence import universe
+    section=st.radio("Configuration workspace",["Strategy rules","Paper trading coins"],horizontal=True)
+    if section=="Paper trading coins":
+        from futures_paper_config_ui import render as render_paper
+        render_paper()
+        return
     st.subheader("Strategy Configuration")
     st.caption("Global defaults and per-coin overrides. Existing trades retain their original settings.")
     config=load()
