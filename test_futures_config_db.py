@@ -27,3 +27,27 @@ def test_configuration_lifecycle():
         assert read_configuration(conn)==[]
         with conn.transaction():
             assert conn.execute("SELECT count(*) FROM paper_trade_futures_v3").fetchone()[0]==2
+
+def test_concurrent_disable_rejects_stale_entry():
+    from futures_config_worker_gate import require_entry_permission
+    from concurrent.futures import ThreadPoolExecutor
+    import time
+    dsn=os.environ["TEST_DATABASE_URL"]
+    active={"LINKUSDT"}
+    with psycopg.connect(dsn) as conn:
+        save_configuration(conn,[dict(symbol="LINKUSDT",enabled=False,revision=None)],active)
+        save_configuration(conn,[dict(symbol="LINKUSDT",enabled=True,revision=0)],active)
+    def stale_worker():
+        with psycopg.connect(dsn) as worker:
+            with worker.transaction():
+                with worker.cursor() as cur:
+                    with pytest.raises(RuntimeError):
+                        require_entry_permission(cur,"LINK",1,int(time.time())+60)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with psycopg.connect(dsn) as admin:
+            with admin.transaction():
+                save_configuration(admin,[dict(symbol="LINKUSDT",enabled=False,revision=1)],active)
+                future=pool.submit(stale_worker)
+        future.result(timeout=10)
+    with psycopg.connect(dsn) as conn:
+        remove_configuration(conn,"LINKUSDT",2)
