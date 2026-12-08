@@ -3,16 +3,18 @@ import requests
 import threading
 _http=threading.local()
 import pandas as pd
-BASES={'Binance.US':'https://api.binance.us','Binance public data (where permitted)':'https://data-api.binance.vision'}
+BASES={'Binance USDT-M Futures':'https://fapi.binance.com'}
 def get(base,path,**params):
+    if base not in BASES.values() or not path.startswith('/fapi/v1/'):
+        raise ValueError('Only configured USDT-M futures endpoints are allowed')
     if not hasattr(_http,'session'): _http.session=requests.Session()
     r=_http.session.get(base+path,params=params,timeout=(4,10))
     r.raise_for_status()
     return r.json()
 def markets(base):
-    return {x['symbol'] for x in get(base,'/api/v3/exchangeInfo')['symbols'] if x['status']=='TRADING' and x.get('isSpotTradingAllowed') and x['quoteAsset']=='USDT'}
+    return {x['symbol'] for x in get(base,'/fapi/v1/exchangeInfo')['symbols'] if x['status']=='TRADING' and x.get('contractType')=='PERPETUAL' and x['quoteAsset']=='USDT' and x.get('marginAsset')=='USDT'}
 def candles(base,pair,interval):
-    raw=get(base,'/api/v3/klines',symbol=pair,interval=interval,limit=100)
+    raw=get(base,'/fapi/v1/klines',symbol=pair,interval=interval,limit=100)
     d=pd.DataFrame([x[:7] for x in raw],columns=['time','open','high','low','close','volume','end']).astype(float)
     d=d[d.end<time.time()*1000].reset_index(drop=True)
     step={'1d':86400000,'4h':14400000}[interval]
