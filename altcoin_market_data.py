@@ -4,12 +4,11 @@ import requests
 import pandas as pd
 import streamlit as st
 
-HOSTS=("https://data-api.binance.vision","https://api.binance.com","https://api.binance.us")
 FUTURES_HOST="https://fapi.binance.com"
 def endpoints():
-    return [(h,"/api/v3","spot") for h in HOSTS]+[(FUTURES_HOST,"/fapi/v1","futures")]
+    return [(FUTURES_HOST,"/fapi/v1","futures")]
 
-INTERVALS={60:"1m",300:"5m",900:"15m",1800:"30m",3600:"1h",14400:"4h",21600:"6h",43200:"12h",86400:"1d",604800:"1w"}
+INTERVALS={60:"1m",180:"3m",300:"5m",900:"15m",1800:"30m",3600:"1h",14400:"4h",21600:"6h",43200:"12h",86400:"1d",604800:"1w"}
 
 @st.cache_data(ttl=60,show_spinner=False,max_entries=256)
 def candles(symbol,step):
@@ -24,7 +23,7 @@ def candles(symbol,step):
                 d.attrs.update(market=market,host=host)
                 return d
         except (requests.RequestException,ValueError,TypeError,KeyError,IndexError): pass
-    raise ValueError("Exact fresh spot or futures candles unavailable")
+    raise ValueError("Exact fresh USDT-M futures candles unavailable")
 
 @st.cache_data(ttl=5,show_spinner=False,max_entries=256)
 def quote(symbol):
