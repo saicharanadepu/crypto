@@ -10,6 +10,14 @@ from fresh_worker_adapter_v2 import ACTIVE_SCOPES, ENTRY_SCOPES
 from fresh_scan_loop_v2 import run_scope
 
 def run_cycle(conn, fetch=candles, clock=time.time):
+    original_fetch=fetch
+    reference_cache={}
+    def fetch(step,asset):
+        if asset!="BTC":
+            return original_fetch(step,asset)
+        if step not in reference_cache:
+            reference_cache[step]=original_fetch(step,asset)
+        return reference_cache[step].copy(deep=True)
     from futures_config_worker_gate import enabled_contracts, exit_only_scopes
     group=os.environ.get('PAPER_HOST_GROUP','all')
     if group in ('altcoins','all'):
