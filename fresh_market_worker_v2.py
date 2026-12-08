@@ -54,6 +54,12 @@ def _run_selected(conn,fetch,clock,group,enabled,exits):
             if a!=asset:
                 continue
             try:
+                if group=="altcoins" and (asset,tf) in entry_scopes and (asset,tf) not in exits:
+                    with conn.transaction():
+                        with conn.cursor() as cur:
+                            cur.execute("SELECT 1 FROM public.paper_scan_checkpoint_futures_v3 WHERE asset=%s AND timeframe=%s",(asset,tf))
+                            if cur.fetchone() is None:
+                                continue
                 checkpoint,rows=load_scope(conn,asset,tf)
                 before={r["setup_id"]:deepcopy(r) for r in rows}
                 reconcile_filled(rows,asset,minute,closed_before=now)
