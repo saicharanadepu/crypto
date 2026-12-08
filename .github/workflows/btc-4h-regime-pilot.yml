@@ -1,4 +1,4 @@
-name: BTC 4H regime pilot
+name: BTC 5M regime pilot
 on:
   push:
     branches: [research-btc-4h-regime-pilot]
@@ -8,7 +8,7 @@ permissions:
 jobs:
   pilot:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/setup-python@v5
         with:
@@ -18,11 +18,19 @@ jobs:
           import urllib.request,json,csv,datetime,statistics
           end=int(datetime.datetime(2026,12,8,tzinfo=datetime.timezone.utc).timestamp()*1000)
           start=int(datetime.datetime(2026,10,8,tzinfo=datetime.timezone.utc).timestamp()*1000)
-          step=14400000
-          url='https://api.binance.us/api/v3/klines?symbol=BTCUSDT&interval=4h&limit=1000&startTime='+str(start-100*step)+'&endTime='+str(end-1)
-          rows=json.load(urllib.request.urlopen(url,timeout=30))
-          assert [r[0] for r in rows]==list(range(start-100*step,end,step)), 'Incomplete data'
-          with open('btc_4h.csv','w') as f:
+          step=300000
+          warm=start-4800*step
+          rows=[]
+          for cursor in range(warm,end,1000*step):
+              boundary=min(end,cursor+1000*step)
+              url='https://api.binance.us/api/v3/klines?symbol=BTCUSDT&interval=5m&limit=1000&startTime='+str(cursor)+'&endTime='+str(boundary-1)
+              page=json.load(urllib.request.urlopen(url,timeout=30))
+              assert [r[0] for r in page]==list(range(cursor,boundary,step)), 'Incomplete page'
+              rows.extend(page)
+              count=sum(r[0]>=start for r in rows)
+              print(f'Download: {count}/{(end-start)//step} ({100*count/((end-start)//step):.2f}%)',flush=True)
+          assert [r[0] for r in rows]==list(range(warm,end,step)), 'Incomplete data'
+          with open('btc_5m.csv','w') as f:
               w=csv.writer(f);w.writerow(['timestamp_ms','open','high','low','close','volume']);w.writerows(r[:6] for r in rows)
           bars=[[float(x) for x in r[1:5]] for r in rows]
           closes=[r[3] for r in bars]
@@ -30,16 +38,22 @@ jobs:
               out=[closes[0]]
               for c in closes[1:]:out.append(out[-1]+2/(n+1)*(c-out[-1]))
               return out
-          fast,slow=ema(20),ema(50)
+          fast=ema(20)
+          four=closes[47::48]
+          def htf(n):
+              out=[four[0]]
+              for c in four[1:]:out.append(out[-1]+2/(n+1)*(c-out[-1]))
+              return out
+          hf,hs=htf(20),htf(50)
           tr=[bars[0][1]-bars[0][2]]+[max(h-l,abs(h-closes[i-1]),abs(l-closes[i-1])) for i,(o,h,l,c) in enumerate(bars) if i]
           def run(filtered):
               trades=[];pos=None;equity=peak=dd=0
-              for i in range(100,len(bars)):
+              for i in range(4800,len(bars)):
                   o,h,l,c=bars[i]
                   if pos is None:
                       j=i-1
                       side=1 if closes[j-1]<=fast[j-1] and closes[j]>fast[j] else -1 if closes[j-1]>=fast[j-1] and closes[j]<fast[j] else 0
-                      if filtered and side*(fast[j]-slow[j])<=0:side=0
+                      if filtered and side*(hf[(j+1)//48-1]-hs[(j+1)//48-1])<=0:side=0
                       if side:
                           risk=statistics.mean(tr[j-13:j+1])*1.5
                           pos=(side,o,risk)
@@ -61,7 +75,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: btc-4h-regime-pilot
+          name: btc-5m-regime-pilot
           path: |
-            btc_4h.csv
+            btc_5m.csv
             report.json
