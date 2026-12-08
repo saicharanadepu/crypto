@@ -1,4 +1,4 @@
-"""Closed-candle BTC reversal research; spot reference, no execution."""
+"""Closed-candle BTC reversal research; USDT-M futures reference, no execution."""
 import pandas as pd
 import requests
 import time
@@ -8,46 +8,11 @@ from smc_strategy_registry import strategy_id, STRATEGIES
 from smc_advanced import advanced
 import streamlit as st
 
-@st.cache_data(ttl=30,show_spinner=False)
+@st.cache_data(ttl=30,show_spinner=False,max_entries=128)
 def candles(step, asset='BTC'):
-    if asset.endswith("USDT"):
-        from altcoin_market_data import candles as alt_candles
-        return alt_candles(asset,step)
-    if asset not in ('BTC','ETH','SOL','ZEC'): raise ValueError('Unsupported asset')
-    now=int(time.time())
-    if step in (180,21600,43200,604800):
-        base=60 if step==180 else 14400 if step==43200 else 7200 if step==21600 else 86400
-        # Fetch enough native candles for at least 100 complete aggregate bars.
-        parts=[]
-        end=now
-        for _ in range(3):
-            for attempt in range(3):
-                try:
-                    response=requests.get(f"https://www.bitstamp.net/api/v2/ohlc/{asset.lower()}usd/",params={"step":base,"limit":1000,"end":end,"exclude_current_candle":"true"},timeout=12)
-                    response.raise_for_status()
-                    break
-                except requests.RequestException:
-                    if attempt == 2: raise
-                    time.sleep(2**attempt)
-            part=pd.DataFrame(response.json()["data"]["ohlc"]).astype(float)
-            if part.empty: break
-            parts.append(part)
-            end=int(part.timestamp.min())-1
-            if sum(len(p) for p in parts)>=500*(step//base): break
-        if not parts: raise ValueError("No native candles")
-        return aggregate_closed(pd.concat(parts),base,step,now)
-    r=requests.get(f"https://www.bitstamp.net/api/v2/ohlc/{asset.lower()}usd/",params={"step":step,"limit":500,"exclude_current_candle":"true"},timeout=12)
-    r.raise_for_status()
-    d=pd.DataFrame(r.json()["data"]["ohlc"]).astype(float).sort_values("timestamp").drop_duplicates("timestamp")
-    d=d[d.timestamp+step<=now].reset_index(drop=True)
-    if asset!="BTC" and not d.empty:
-        # Use only the latest contiguous segment; never fabricate missing bars.
-        gaps=d.index[d.timestamp.diff().ne(step)]
-        if len(gaps): d=d.loc[gaps[-1]:].reset_index(drop=True)
-    if len(d)<100: raise ValueError(f"Only {len(d)} contiguous closed candles; need 100")
-    if not d.timestamp.diff().dropna().eq(step).all(): raise ValueError("Candle gaps detected")
-    if now-d.timestamp.iloc[-1]>2*step: raise ValueError("Latest closed candle is stale")
-    return d
+    from altcoin_market_data import candles as futures_candles
+    symbol=asset if asset.endswith("USDT") else asset+"USDT"
+    return futures_candles(symbol,step)
 
 def aggregate_closed(d,base,step,now):
     d=d.sort_values("timestamp").drop_duplicates("timestamp").copy()
@@ -236,25 +201,14 @@ def render_signal_cards(rows, selected, readiness, current_price=None, asset="BT
     header=f'<div class="v8-shared" style="display:flex;align-items:center;flex-wrap:wrap;gap:16px"><div><small>{escape(asset)}/USD · Current price</small><strong>{current_text}</strong></div><div style="flex:1;min-width:180px" class="v8-summary-grid">{summary_html}</div></div>'
     st.html(css+'<section class="v8-unified">'+header+'<div class="v8-signals">'+''.join(cards)+'</div></section>')
     with st.expander("Signal methodology and data source"):
-        st.caption(f"Bitstamp {asset}USD spot reference. Causal closed-candle structure proxies, not validated SMC or executable futures quotes.")
+        st.caption(f"{asset} USDT-M futures reference. Closed-candle structure proxies; actual fills are not guaranteed.")
         st.caption("Animation is decorative; progress reflects detected stages, not probability or live tick activity.")
 
 @st.cache_data(ttl=5,show_spinner=False)
 def spot_quote(asset):
-    if asset.endswith("USDT"):
-        from altcoin_market_data import quote
-        return quote(asset)
-    if asset not in ("BTC","ETH","SOL","ZEC"): return None
-    try:
-        response=requests.get(f"https://www.bitstamp.net/api/v2/ticker/{asset.lower()}usd/",timeout=5)
-        response.raise_for_status()
-        data=response.json()
-        price=float(data["last"])
-        if math.isfinite(price) and price>0 and -60<=time.time()-float(data["timestamp"])<=120:
-            return price
-    except (requests.RequestException,ValueError,KeyError,TypeError):
-        pass
-    return None
+    # Compatibility name; all quotes are USDT-M futures last prices.
+    from altcoin_market_data import quote
+    return quote(asset if asset.endswith("USDT") else asset+"USDT")
 
 def paper_history_counts(records, sid, direction, timeframe):
     """Lifetime retained forward-paper fills for one configuration, side and timeframe."""
