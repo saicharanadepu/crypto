@@ -30,3 +30,8 @@ jobs:
       - run: |
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -c "BEGIN; INSERT INTO public.paper_scan_checkpoint_futures_v3 (asset,timeframe,activation_epoch,last_closed_epoch,revision) VALUES ('ADA','3M',180,180,0); ROLLBACK;"
       - run: python -m pytest -q test_futures_config_db.py
+      - run: |
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f futures_access_roles.sql
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF has_table_privilege('futures_dashboard','public.paper_trade_futures_v3','UPDATE') OR has_table_privilege('futures_worker','public.paper_trade_futures_v3','DELETE') OR NOT has_table_privilege('futures_worker','public.paper_trade_futures_v3','INSERT') OR has_table_privilege('futures_config_admin','public.paper_trade_futures_v3','DELETE') THEN RAISE EXCEPTION 'Invalid role permissions'; END IF; END \$\$;"
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE futures_dashboard; SELECT count(*) FROM public.paper_trade_futures_v3;"
+          if psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE futures_dashboard; DELETE FROM public.paper_trade_futures_v3;"; then exit 1; fi
