@@ -1,0 +1,33 @@
+"""Server-side configuration access; caller must authenticate administrator."""
+def read_configuration(conn):
+    with conn.transaction():
+        with conn.cursor() as cur:
+            cur.execute("SELECT symbol,enabled,revision,enabled_at FROM public.futures_paper_configuration ORDER BY symbol")
+            return [dict(zip(("symbol","enabled","revision","enabled_at"),r)) for r in cur.fetchall()]
+
+def save_configuration(conn, changes, active_contracts):
+    """Atomic compare-and-swap. Disable existing contracts even if delisted."""
+    changes=list(changes)
+    if len({c["symbol"] for c in changes})!=len(changes):
+        raise ValueError("Duplicate configuration symbol")
+    with conn.transaction():
+        with conn.cursor() as cur:
+            for c in sorted(changes,key=lambda c:c["symbol"]):
+                symbol,enabled,revision=c["symbol"],c["enabled"],c["revision"]
+                if type(enabled) is not bool:
+                    raise ValueError("Invalid enabled flag")
+                if (enabled or revision is None) and symbol not in active_contracts:
+                    raise ValueError("Contract is not verified active")
+                if revision is None:
+                    cur.execute("""INSERT INTO public.futures_paper_configuration(symbol,enabled)
+                        VALUES (%s,false) ON CONFLICT DO NOTHING RETURNING revision""",(symbol,))
+                    if enabled:
+                        raise ValueError("New coins must be added disabled")
+                else:
+                    cur.execute("""UPDATE public.futures_paper_configuration SET enabled=%s,
+                        enabled_at=CASE WHEN %s AND NOT enabled THEN now() ELSE enabled_at END,
+                        revision=revision+1,updated_at=now()
+                        WHERE symbol=%s AND revision=%s RETURNING revision""",
+                        (enabled,enabled,symbol,revision))
+                if cur.fetchone() is None:
+                    raise RuntimeError("Configuration changed; reload and retry")
