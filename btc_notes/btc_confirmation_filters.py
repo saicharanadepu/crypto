@@ -31,7 +31,7 @@ def filter_signals(candles, candidates, *, rsi=False, liquidity=False,
         bias=np.where((close>ema)&(ema>ema.shift()),1,np.where((close<ema)&(ema<ema.shift()),-1,0))
         prepared.append((ts.to_numpy()+seconds,bias))
     keep=[]
-    for s in candidates.itertuples():
+    for pos,s in enumerate(candidates.itertuples()):
         i=int(s.index)
         if not 0<=i<len(d) or s.side not in ("BUY","SELL"): raise ValueError("Invalid signal")
         side=1 if s.side=="BUY" else -1
@@ -42,8 +42,8 @@ def filter_signals(candles, candidates, *, rsi=False, liquidity=False,
         for times,bias in prepared:
             j=np.searchsorted(times,close_time,side="right")-1
             if j<0 or bias[j]!=side: aligned=False; break
-        if aligned: keep.append(i)
-    return candidates[candidates["index"].isin(keep)].copy()
+        if aligned: keep.append(pos)
+    return candidates.iloc[keep].copy()
 
 def confirmation_variants():
     from itertools import product
