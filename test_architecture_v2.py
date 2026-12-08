@@ -99,14 +99,15 @@ def test_fresh_worker_scope(asset,tf,monkeypatch):
     if (asset,tf)==("ZEC","1W"):
         with pytest.raises(ValueError):
             worker.normalize_trade(trade,asset,tf)
-        assert len(worker.ACTIVE_SCOPES)==39
+        assert set(worker.ACTIVE_SCOPES)=={(a,t) for a in ('BTC','ETH','SOL','ZEC') for t in FRAMES if (a,t)!=('ZEC','1W')}
         return
     writes=[]
-    monkeypatch.setattr(worker,"persist_scan",lambda *args:writes.append(args))
+    monkeypatch.setattr(worker,"persist_scan",lambda *args, **kwargs:writes.append(args))
     checkpoint=(step,step,7)
     worker.commit_scope(None,asset,tf,checkpoint,[2*step],[trade])
     assert writes[0][1:5]==(asset,tf,7,2*step)
     assert writes[0][5][0]["asset"]==asset
+    assert writes[0][5][0]["market"]=="BINANCE_USDT_M_PERPETUAL"
     assert "asset" not in trade
     for epochs in ([],[3*step],[2*step,4*step],[2*step,2*step]):
         with pytest.raises(ValueError):
