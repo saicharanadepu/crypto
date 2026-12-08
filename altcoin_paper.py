@@ -3,7 +3,7 @@ import math
 FEE=.001
 SLIP=.0005
 
-def advance(item, frame, tf, signals, source):
+def advance(item, frame, tf, signals, source, *, allow_entries=True):
     active=item.setdefault("active",[])
     completed=item.setdefault("completed",[])
     cursors=item.setdefault("cursors",{})
@@ -32,7 +32,7 @@ def advance(item, frame, tf, signals, source):
                 completed.append(dict(p,exit=exitprice,pnl=pnl,exit_candle=int(bar.timestamp),outcome="stop" if stop else "target"))
                 active.remove(p); break
             p["unrealized_pnl"]=p["qty"]*(bar.close-p["entry"]-FEE*(bar.close+p["entry"]))
-    for r in signals:
+    for r in signals if allow_entries else ():
         if r["side"]!=1 or any(p["strategy"]==r["strategy"] and p["timeframe"]==tf for p in active): continue
         e,s,t=(r.get(k) for k in ("entry","stop","target"))
         if not all(isinstance(x,(int,float)) and math.isfinite(x) for x in (e,s,t)) or not 0<s<e<t: continue

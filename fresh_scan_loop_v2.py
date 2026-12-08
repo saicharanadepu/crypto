@@ -41,7 +41,13 @@ def run_scope(conn,asset,tf,frame,contexts,peer,now_epoch, *, config_revision=No
             persist_scan(conn,asset,tf,checkpoint[2],last,changed,reconcile_only=True)
         return 0
     if epochs[0]!=last+step or stamps.index(epochs[0])<99:
-        raise ValueError("Missing checkpoint continuity or strategy warmup")
+        from altcoin_market_data import checkpoint_history
+        data=checkpoint_history(asset+"USDT",step,last,now_epoch,data)
+        stamps=[int(t) for t in data.timestamp]
+        epochs=[t for t in stamps if t>last]
+        if (not epochs or epochs[0]!=last+step or stamps.index(epochs[0])<99
+                or any(b-a!=step for a,b in zip(stamps,stamps[1:]))):
+            raise ValueError("Missing checkpoint continuity or strategy warmup")
     before={r["setup_id"]:deepcopy(r) for r in rows}
     minute=contexts.get("1M")
     if minute is None:
@@ -59,6 +65,8 @@ def run_scope(conn,asset,tf,frame,contexts,peer,now_epoch, *, config_revision=No
             row["market"]="BINANCE_USDT_M_PERPETUAL"
             row["contract"]=asset+"USDT"
 
+    # A fill created by the final signal candle can already have a minute exit.
+    reconcile_filled(rows,asset,minute,closed_before=now_epoch)
     changed=[r for r in rows if before.get(r["setup_id"])!=r]
     commit_scope(conn,asset,tf,checkpoint,epochs,changed,config_revision=config_revision)
     return len(epochs)

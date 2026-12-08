@@ -102,7 +102,7 @@ def _run_selected(conn,fetch,clock,group,enabled,exits):
         contexts={k:v for (a,k),v in cache.items() if a==asset}
         required={k for a,k in entry_scopes if a==asset and FRAMES[k]>FRAMES[tf]}
         peer=cache.get(("ETH" if asset=="BTC" else "BTC",tf))
-        if not required.issubset(contexts) or peer is None:
+        if not required.issubset(contexts):
             failures[asset,tf]="Missing strategy context"
             continue
         try:

@@ -1,3 +1,4 @@
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -37,7 +38,7 @@ class LocalRegression(unittest.TestCase):
         import sqlite3,json
         with tempfile.TemporaryDirectory() as tmp:
             db=Path(tmp)/"test.sqlite"
-            with sqlite3.connect(db) as conn:
+            with closing(sqlite3.connect(db)) as conn, conn:
                 conn.execute("CREATE TABLE state(scope TEXT PRIMARY KEY,payload TEXT NOT NULL)")
                 conn.execute("INSERT INTO state VALUES (?,?)",("BTC:1M:SMC01:30000:72000:warm-v4",json.dumps(dict(cursor=30000,active=None,trades=[dict(status="SL")]*500,batches=[]))))
             with patch("backtesting_lab.runner.detect") as detector:
@@ -58,14 +59,14 @@ class LocalRegression(unittest.TestCase):
             args=dict(start=30000,end=72000,limit=50)
             with self.assertRaisesRegex(RuntimeError,"Simulated interruption"):
                 run_batch(history(),"Strict",db=a,progress=interrupt,**args)
-            with sqlite3.connect(a) as conn:
+            with closing(sqlite3.connect(a)) as conn, conn:
                 saved=json.loads(conn.execute("SELECT payload FROM state").fetchone()[0])
             self.assertIn("pending_batch",saved)
             self.assertGreater(saved["cursor"],args["start"])
             resumed=run_batch(history(),"Strict",db=a,**args)
             baseline=run_batch(history(),"Strict",db=b,**args)
             self.assertEqual(resumed,baseline)
-            with sqlite3.connect(a) as conn:
+            with closing(sqlite3.connect(a)) as conn, conn:
                 final=json.loads(conn.execute("SELECT payload FROM state").fetchone()[0])
             self.assertNotIn("pending_batch",final)
             self.assertEqual(len(final["batches"]),1)
@@ -97,7 +98,7 @@ class LocalRegression(unittest.TestCase):
             self.assertEqual(five["resolved"],2)
             self.assertEqual(minute["resolved"],2)
             self.assertTrue(all(x["timeframe"]=="5M" and x["signal_close"]%300==0 for x in five["batch"]))
-            with sqlite3.connect(db) as conn:
+            with closing(sqlite3.connect(db)) as conn, conn:
                 scopes=[x[0] for x in conn.execute("SELECT scope FROM state")]
             self.assertEqual(len(scopes),2)
             self.assertTrue(any(x.startswith("BTC:5M:") for x in scopes))

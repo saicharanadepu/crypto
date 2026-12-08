@@ -3,6 +3,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 from altcoin_asset_intelligence import universe
+from smc_monitor import FRAMES
 
 def render():
     st.subheader("Altcoin Performance")
@@ -24,7 +25,7 @@ def render():
                 if not math.isfinite(entry) or entry<=0: continue
                 status=r.get("status")
                 x=r.get("exit_price")
-                closed=status in ("TP2","SL","EXPIRED") and x is not None and r.get("resolved_at") is not None
+                closed=status in ("TP2","TP3","SL","EXPIRED") and x is not None and r.get("resolved_at") is not None
                 gross=net=None
                 if closed:
                     x=float(x)
@@ -49,7 +50,7 @@ def render():
     coin=b.selectbox("Coin",["All"]+sorted(d.Coin.unique()))
     family=c.selectbox("Family",["All","SMC","Dow","Other"])
     side=e.selectbox("Direction",["All","Long","Short"])
-    frames=st.multiselect("Timeframes",["1M","5M","15M","30M","1H","4H","6H","12H","1D","1W"],default=["1M","5M","15M","30M","1H","4H","6H","12H","1D","1W"])
+    frames=st.multiselect("Timeframes",list(FRAMES),default=list(FRAMES))
     d=d[d.Timeframe.isin(frames)]
     for col,value in [("Coin",coin),("Family",family),("Side",side)]:
         if value!="All": d=d[d[col]==value]
@@ -58,10 +59,10 @@ def render():
     def stats(g):
         q=g[g.Closed].sort_values("Resolved")
         p=q.Net.astype(float)
-        wins=int((p>0).sum()); losses=int((p<0).sum())
+        wins=int(g.Status.isin(("TP2", "TP3")).sum()); losses=int(g.Status.eq("SL").sum())
         equity=pd.concat([pd.Series([0.]),p.cumsum().reset_index(drop=True)],ignore_index=True)
         loss=-p[p<0].sum()
-        return {"Executed":len(g),"Open":int(g.Open.sum()),"Closed":len(q),"TP":int((q.Status=="TP2").sum()),"SL":int((q.Status=="SL").sum()),"Wins":wins,"Losses":losses,"Win rate %":round(100*wins/len(q),2) if len(q) else None,"Gross USDT":round(q.Gross.sum(),4) if len(q) else None,"Net USDT":round(p.sum(),4) if len(q) else None,"Profit factor":round(p[p>0].sum()/loss,3) if loss else None,"Max drawdown USDT":round((equity.cummax()-equity).max(),4) if len(q) else None}
+        return {"Executed":len(g),"Open":int(g.Open.sum()),"Closed":len(q),"TP":wins,"SL":losses,"Wins":wins,"Losses":losses,"Win rate %":round(100*wins/(wins+losses),2) if wins+losses else None,"Gross USDT":round(q.Gross.sum(),4) if len(q) else None,"Net USDT":round(p.sum(),4) if len(q) else None,"Profit factor":round(p[p>0].sum()/loss,3) if loss else None,"Max drawdown USDT":round((equity.cummax()-equity).max(),4) if len(q) else None}
     s=stats(d)
     for cols,keys in [(st.columns(3),["Executed","Open","Closed"]),(st.columns(3),["Win rate %","Net USDT","Profit factor"])]:
         for col,key in zip(cols,keys): col.metric(key,s[key] if s[key] is not None else "—")

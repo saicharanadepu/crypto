@@ -1,5 +1,6 @@
 """Local BTC 1M baseline runner; no production ledger writes."""
 import json
+from contextlib import closing
 import sqlite3
 from pathlib import Path
 from smc_monitor import advance, MODELS, detect, strategy_id
@@ -49,7 +50,7 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
     sid=strategy_id(model)+(":"+variant if variant else "")+(":LIQ" if liquidity else "")
     suffix="warm-v5:"+",".join(confirmation_frames) if confirmation_frames else "warm-v4"
     key=f"BTC:{timeframe}:{sid}:{start}:{end}:{suffix}"
-    with sqlite3.connect(db,timeout=30) as conn:
+    with closing(sqlite3.connect(db,timeout=30)) as conn, conn:
         conn.execute("CREATE TABLE IF NOT EXISTS state (scope TEXT PRIMARY KEY, payload TEXT NOT NULL)")
         saved=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
         expected_payload=saved[0] if saved else None

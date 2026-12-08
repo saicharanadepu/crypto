@@ -4,6 +4,7 @@ on:
     - cron: '13 * * * *'
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - '.github/workflows/altcoin-intelligence.yml'
       - 'altcoin_research_worker.py'
@@ -33,7 +34,6 @@ jobs:
           git config user.name 'altcoin-research'
           git config user.email 'altcoin-research@users.noreply.github.com'
           git add data/altcoin_intelligence.json
-          git add --ignore-errors data/*usdt_setup_outcomes.json data/altcoin_smc_scan_cursors.json || true
           if ! git diff --cached --quiet; then
             git commit -m 'Record altcoin research snapshot'
             git pull --rebase

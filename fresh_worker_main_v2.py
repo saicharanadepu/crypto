@@ -15,8 +15,8 @@ def main():
         started=time.monotonic()
         try:
             with psycopg.connect(dsn,autocommit=True,connect_timeout=10) as conn:
-                scopes=set(conn.execute("SELECT asset,timeframe FROM public.paper_scan_checkpoint_fresh_v2").fetchall())
-                if scopes!=set(ACTIVE_SCOPES):
+                scopes=set(conn.execute("SELECT asset,timeframe FROM public.paper_scan_checkpoint_futures_v3").fetchall())
+                if not {scope for scope in ACTIVE_SCOPES if scope[0] != "SOL"}.issubset(scopes):
                     raise RuntimeError("Fresh checkpoints not initialized")
                 results,failures=run_cycle(conn)
                 logging.info("Completed scopes=%d failures=%s",len(results),failures)

@@ -4,6 +4,8 @@ import psycopg
 from futures_paper_configuration import save_configuration, read_configuration, remove_configuration
 from futures_config_worker_gate import exit_only_scopes
 
+pytestmark = pytest.mark.skipif(not os.environ.get("TEST_DATABASE_URL"), reason="PostgreSQL integration service not configured")
+
 def test_configuration_lifecycle():
     with psycopg.connect(os.environ["TEST_DATABASE_URL"]) as conn:
         active={"SOLUSDT"}

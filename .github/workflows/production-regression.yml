@@ -1,7 +1,7 @@
 name: Production Regression
 on:
   push:
-    branches: [main]
+    branches: [main, optimization-memory-isolation]
     paths: ['**.py','requirements.txt','.github/workflows/**']
   workflow_dispatch:
 permissions:
@@ -9,12 +9,31 @@ permissions:
 jobs:
   regression:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci_only
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:ci_only@localhost:5432/futures_test
+      FRESH_TEST_DSN: postgresql://postgres:ci_only@localhost:5432/fresh_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - run: pip install -r requirements.txt pytest
+      - name: Prepare isolated PostgreSQL test databases
+        run: |
+          psql postgresql://postgres:ci_only@localhost:5432/postgres -v ON_ERROR_STOP=1 \
+            -c 'CREATE ROLE anon' -c 'CREATE ROLE authenticated' \
+            -c 'CREATE DATABASE futures_test' -c 'CREATE DATABASE fresh_test'
+          for schema in fresh_trade_store_v2.sql fresh_checkpoint_v2.sql futures_ledger_v3.sql futures_paper_configuration.sql futures_altcoin_scope.sql futures_timeframe_scope.sql; do
+            psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$schema" || exit 1
+          done
       - run: python -m compileall -q .
       - run: python -m pytest -q --junitxml=regression-results.xml
       - uses: actions/upload-artifact@v4

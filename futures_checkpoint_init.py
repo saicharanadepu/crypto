@@ -1,4 +1,5 @@
 """Initialize new futures scopes only; never reset existing checkpoints."""
+import math
 import os
 import time
 from smc_monitor import FRAMES
@@ -38,9 +39,12 @@ def resume_if_needed(conn,asset,timeframe,frame,now,config_revision):
             require_entry_permission(cur,asset,config_revision,now)
             cur.execute("""SELECT EXTRACT(EPOCH FROM enabled_at) FROM public.futures_paper_configuration WHERE symbol=%s""",(asset+"USDT",))
             enabled_at=cur.fetchone()[0]
+            # Align to this market's candle grid, including Monday-open weekly candles.
+            # Retain closed candles at or after reactivation for normal catch-up.
+            skip_to = stamps[-1] - max(0,math.floor((stamps[-1]+step-enabled_at)/step)+1)*step
             cur.execute("""UPDATE public.paper_scan_checkpoint_futures_v3
                 SET last_closed_epoch=%s,revision=revision+1,updated_at=now()
                 WHERE asset=%s AND timeframe=%s AND last_closed_epoch+%s<%s
                 AND last_closed_epoch<%s RETURNING asset""",
-                (stamps[-1],asset,timeframe,step,enabled_at,stamps[-1]))
+                (skip_to,asset,timeframe,step,enabled_at,skip_to))
             return cur.fetchone() is not None

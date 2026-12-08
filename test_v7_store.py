@@ -1,3 +1,4 @@
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -37,7 +38,7 @@ class EvidenceTests(unittest.TestCase):
     def test_legacy_migration(self):
         import sqlite3
         path = Path(self.tmp.name)/"legacy.db"
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db, db:
             db.execute("CREATE TABLE evidence (series TEXT NOT NULL, source TEXT NOT NULL, observed INTEGER NOT NULL, received INTEGER NOT NULL, value TEXT NOT NULL, unit TEXT NOT NULL, PRIMARY KEY(series,source,observed,received))")
             db.execute("INSERT INTO evidence VALUES (?,?,?,?,?,?)",("rate","FRED",100,110,"4","percent"))
         store = EvidenceStore(path)
@@ -55,7 +56,7 @@ class EvidenceTests(unittest.TestCase):
         history = EvidenceStore(self.path).history("rate","FRED",110)
         self.assertEqual([r["status"] for r in history],["ok","unavailable","ok"])
         self.assertEqual(self.store.history("rate","FRED",109),[])
-        with self.store.connect() as db:
+        with closing(self.store.connect()) as db, db:
             for sql in ("DELETE FROM attempts","UPDATE attempts SET detail='changed'"):
                 with self.assertRaises(sqlite3.IntegrityError):
                     db.execute(sql)
@@ -63,7 +64,7 @@ class EvidenceTests(unittest.TestCase):
     def test_attempt_migration(self):
         import sqlite3
         path = Path(self.tmp.name)/"attempt_legacy.db"
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db, db:
             db.execute("CREATE TABLE attempts (series TEXT NOT NULL, source TEXT NOT NULL, received INTEGER NOT NULL, status TEXT NOT NULL, detail TEXT NOT NULL, PRIMARY KEY(series,source,received))")
             db.execute("INSERT INTO attempts VALUES (?,?,?,?,?)",("rate","FRED",110,"unavailable","offline"))
         store = EvidenceStore(path)

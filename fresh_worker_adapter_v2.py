@@ -34,7 +34,9 @@ def load_scope(conn, asset, timeframe):
             if checkpoint is None:
                 raise RuntimeError("Fresh worker not activated")
             cur.execute("""SELECT payload,revision FROM public.paper_trade_futures_v3
-                WHERE asset=%s AND timeframe=%s""",(asset,timeframe))
+                WHERE asset=%s AND timeframe=%s
+                AND (status='PENDING' OR signal_close > %s)""",
+                (asset,timeframe,checkpoint[1]+FRAMES[timeframe]))
             rows=[dict(payload,revision=revision) for payload,revision in cur.fetchall()]
     return checkpoint,rows
 

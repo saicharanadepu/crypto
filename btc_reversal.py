@@ -8,7 +8,6 @@ from smc_strategy_registry import strategy_id, STRATEGIES
 from smc_advanced import advanced
 import streamlit as st
 
-@st.cache_data(ttl=30,show_spinner=False,max_entries=128)
 def candles(step, asset='BTC'):
     from altcoin_market_data import candles as futures_candles
     symbol=asset if asset.endswith("USDT") else asset+"USDT"
@@ -204,11 +203,35 @@ def render_signal_cards(rows, selected, readiness, current_price=None, asset="BT
         st.caption(f"{asset} USDT-M futures reference. Closed-candle structure proxies; actual fills are not guaranteed.")
         st.caption("Animation is decorative; progress reflects detected stages, not probability or live tick activity.")
 
-@st.cache_data(ttl=5,show_spinner=False)
 def spot_quote(asset):
     # Compatibility name; all quotes are USDT-M futures last prices.
     from altcoin_market_data import quote
     return quote(asset if asset.endswith("USDT") else asset+"USDT")
+
+@st.cache_data(ttl=5, show_spinner=False, max_entries=32)
+def legacy_paper_quote(asset):
+    try:
+        response = requests.get(
+            f"https://www.bitstamp.net/api/v2/ticker/{asset.lower()}usd/", timeout=3
+        )
+        response.raise_for_status()
+        ticker = response.json()
+        price = float(ticker["last"])
+        if math.isfinite(price) and price > 0 and abs(time.time()-float(ticker["timestamp"])) <= 120:
+            return price
+    except (requests.RequestException, KeyError, TypeError, ValueError):
+        pass
+    return None
+
+
+def paper_position_quote(trade, asset):
+    if trade.get("market") == "BINANCE_USDT_M_PERPETUAL":
+        if trade.get("contract") == asset.removesuffix("USDT")+"USDT":
+            return spot_quote(asset)
+    elif trade.get("market") in (None, "legacy") and trade.get("pair") == asset+"USD":
+        return legacy_paper_quote(asset)
+    return None
+
 
 def paper_history_counts(records, sid, direction, timeframe):
     """Lifetime retained forward-paper fills for one configuration, side and timeframe."""
@@ -276,8 +299,6 @@ def cached_signal_groups(frame,htf,peer):
     return {"Long" if side==1 else "Short":[detect(frame,side,model,htf,peer) for model in MODELS] for side in (1,-1)}
 
 def render(daily, current_price=None, asset="BTC"):
-    if current_price is None:
-        current_price=spot_quote(asset)
     with st.container(border=True,key=f"reversal_unified_frame_{asset}"):
         import json
         st.markdown(f"**{asset} Reversal & Entry Intelligence**")
@@ -373,8 +394,10 @@ def render(daily, current_price=None, asset="BTC"):
                 locked_ids={str(x.get("strategy","")).split(" ",1)[0] for x in active}
                 ready=[]  # Reference observations are not executed positions.
                 positions=[x for x in active if x.get("side")==direction]
-                awaiting=sum(paper_quote_state(x,quote,direction) in ("STOP_CROSSED","TARGET_CROSSED") for x in positions)
-                unavailable=sum(paper_quote_state(x,quote,direction)=="QUOTE_UNAVAILABLE" for x in positions)
+                marks = {trade["setup_id"]: paper_position_quote(trade, asset) for trade in positions}
+                states = [paper_quote_state(x,marks[x["setup_id"]],direction) for x in positions]
+                awaiting = sum(state in ("STOP_CROSSED", "TARGET_CROSSED") for state in states)
+                unavailable = states.count("QUOTE_UNAVAILABLE")
                 confirmed_ids=({strategy_id(m) for m,c in ready} | {str(x.get("strategy","")).split(" ",1)[0] for x in positions}) & registered
                 tiles=[]
                 def rank(sid):
@@ -390,7 +413,7 @@ def render(daily, current_price=None, asset="BTC"):
                     stamp=pd.to_datetime(x.get("filled_at"),unit="s",utc=True).tz_convert("America/Chicago")
                     meta=f'OPEN PAPER TRADE · {stamp:%m/%d %H:%M %Z} · {x.get("htf_alignment","Not classified")} · v{x.get("version","Unknown")}'
                     if extra: meta+=f" · {extra} additional legacy open trade(s) in Performance"
-                    tiles.append((rank(sid), f'<div class="auto-trade"><div class="auto-trade-head"><b>{escape(str(x["strategy"]))}</b>{paper_history_stats(records, sid, direction, selected)}</div><small>{escape(meta)}</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(x[key]):,.2f}</b></span>' for label,key in (("ENTRY","entry"),("SL","stop"),("TARGET","tp2_price")))+'</div>'+paper_pnl_meter(x, quote, direction, asset)+'</div>'))
+                    tiles.append((rank(sid), f'<div class="auto-trade"><div class="auto-trade-head"><b>{escape(str(x["strategy"]))}</b>{paper_history_stats(records, sid, direction, selected)}</div><small>{escape(meta)}</small><div class="auto-levels">'+''.join(f'<span><small>{label}</small><b>{float(x[key]):,.2f}</b></span>' for label,key in (("ENTRY","entry"),("SL","stop"),("TARGET","tp2_price")))+'</div>'+paper_pnl_meter(x, marks[x["setup_id"]], direction, asset)+'</div>'))
                 for m,c in ready:
                     c=dict(c)
                     c["TP2"]=cost_target(float(c["Reference entry"]),float(c["Stop"]),1 if direction=="Long" else -1) or float("nan")
@@ -502,29 +525,12 @@ def render(daily, current_price=None, asset="BTC"):
                             native_levels.extend([p for p in sorted(levels,key=lambda p:p["distance_pct"]) if p["side"]==side and p["status"]=="Unswept" and (p["level"]>price if side=="BSL" else p["level"]<price)][:3])
                     from smc_strategy_registry import STRATEGIES, configuration_ids
                     chart_trades=[]
-                    try:
-                        chart_quote=float(spot_quote(asset))
-                    except (TypeError,ValueError):
-                        chart_quote=float("nan")
-                    try:
-                        chart_records=read_records(asset)
-                    except Exception:
-                        st.warning("Paper chart ledger unavailable")
-                        chart_records=[]
-                    for trade in chart_records:
+                    for trade in records:
                         if trade.get("timeframe")!=selected or trade.get("mode")!="Forward paper" or not trade.get("filled") or trade.get("status")!="PENDING": continue
                         try:
                             vals=[float(trade[k]) for k in ("entry","stop","tp2_price")]
-                            if not all(math.isfinite(v) for v in vals+[chart_quote]): continue
-                            if trade["side"]=="Long":
-                                if not vals[1]<chart_quote<vals[2]: continue
-                            elif trade["side"]=="Short":
-                                if not vals[2]<chart_quote<vals[1]: continue
-                            else: continue
-                            after=frames[selected][frames[selected].timestamp>=int(trade["filled_at"])]
-                            if len(after):
-                                if trade["side"]=="Long" and (after.low.min()<=vals[1] or after.high.max()>=vals[2]): continue
-                                if trade["side"]=="Short" and (after.high.max()>=vals[1] or after.low.min()<=vals[2]): continue
+                            if trade.get("market") != "BINANCE_USDT_M_PERPETUAL": continue
+                            if not all(math.isfinite(v) and v > 0 for v in vals): continue
                             chart_trades.append(dict(id=str(trade["strategy"]).split(" ",1)[0],side=trade["side"],status=trade["status"],time=int(trade["filled_at"]),entry=vals[0],stop=vals[1],target=vals[2]))
                         except (KeyError,TypeError,ValueError): continue
                     active_ids={t["id"] for t in chart_trades}

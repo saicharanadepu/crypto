@@ -29,3 +29,29 @@ def test_gap_never_advances_minute_cursor(monkeypatch):
     assert row["status"]=="PENDING"
     assert row["coverage_gap"]
     assert row["minute_checked_until"]==t
+
+
+def test_legacy_monitor_only_updates_existing_bitstamp_positions(monkeypatch):
+    t = 1700000040
+    legacy = dict(mode="Forward paper", status="PENDING", filled=True,
+                  filled_at=t, last_bar=t, minute_checked_until=t,
+                  timeframe="15M", side="Short", entry=100, stop=105,
+                  risk=5, tp2_price=90, signal_close=t)
+    futures = dict(legacy, market="BINANCE_USDT_M_PERPETUAL")
+    old = dict(legacy, status="EXPIRED")
+    before = [dict(futures), dict(old)]
+    frame = pd.DataFrame([dict(timestamp=t, open=100, high=101, low=89, close=91)])
+    calls = []
+
+    def recover(asset, start, source):
+        calls.append((asset, start, source.empty))
+        return frame
+
+    monkeypatch.setattr(monitor, "recover_minutes", recover)
+    rows = [legacy, futures, old]
+    monitor.reconcile_legacy_positions(rows, "BTC")
+    assert calls[0] == ("BTC", t, True)
+    assert len(rows) == 3
+    assert rows[1:] == before
+    assert legacy["status"] == "TP2"
+    assert legacy["execution_source"] == "Bitstamp closed 1m reconciliation"

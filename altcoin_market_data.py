@@ -36,3 +36,30 @@ def quote(symbol):
             if math.isfinite(p) and p>0 and abs(time.time()-float(d["closeTime"])/1000)<=120: return p
         except (requests.RequestException,ValueError,TypeError,KeyError): pass
     return None
+
+
+def checkpoint_history(symbol, step, last, cutoff, recent):
+    """Prepend closed Binance candles needed to resume a persisted checkpoint."""
+    cursor = last - 98 * step
+    end = min(int(recent.timestamp.iloc[0]), cutoff - step + 1)
+    if end - cursor > 4000 * step:
+        raise ValueError("Checkpoint exceeds the futures recovery window")
+    chunks = []
+    while cursor < end:
+        boundary = min(end, cursor + 1000 * step)
+        response = requests.get(
+            FUTURES_HOST + "/fapi/v1/klines",
+            params={"symbol": symbol, "interval": INTERVALS[step], "limit": 1000,
+                    "startTime": cursor * 1000, "endTime": boundary * 1000 - 1},
+            timeout=12,
+        )
+        response.raise_for_status()
+        page = pd.DataFrame(
+            [row[:6] for row in response.json()], columns=recent.columns
+        ).astype(float)
+        page.timestamp /= 1000
+        if page.timestamp.tolist() != list(range(cursor, boundary, step)):
+            raise ValueError("Incomplete futures checkpoint history")
+        chunks.append(page)
+        cursor = boundary
+    return pd.concat([*chunks, recent], ignore_index=True)

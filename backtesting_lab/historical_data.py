@@ -1,5 +1,6 @@
 """Local-only Bitstamp minute history. Never writes production ledger."""
 import os
+from contextlib import closing
 import sqlite3
 import time
 from pathlib import Path
@@ -18,7 +19,7 @@ def download(asset, start, end, db=DEFAULT_DB, progress=None, session=None):
     db = Path(db)
     db.parent.mkdir(parents=True, exist_ok=True)
     http = session or requests.Session()
-    with sqlite3.connect(db) as conn:
+    with closing(sqlite3.connect(db)) as conn, conn:
         conn.execute("CREATE TABLE IF NOT EXISTS candles(asset TEXT, timestamp INTEGER, open REAL, high REAL, low REAL, close REAL, volume REAL, PRIMARY KEY(asset,timestamp))")
         # Count cached rows before allocating per-page timestamp sets or issuing requests.
         cached=conn.execute("SELECT count(*) FROM candles WHERE asset=? AND timestamp>=? AND timestamp<?",(asset,start,end)).fetchone()[0]
@@ -71,7 +72,7 @@ def download(asset, start, end, db=DEFAULT_DB, progress=None, session=None):
 def load(asset,start,end,db=DEFAULT_DB):
     db = Path(db)
     db.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(db, timeout=30) as conn:
+    with closing(sqlite3.connect(db, timeout=30)) as conn, conn:
         conn.execute("CREATE TABLE IF NOT EXISTS candles(asset TEXT, timestamp INTEGER, open REAL, high REAL, low REAL, close REAL, volume REAL, PRIMARY KEY(asset,timestamp))")
         data=pd.read_sql_query("SELECT timestamp,open,high,low,close,volume FROM candles WHERE asset=? AND timestamp>=? AND timestamp<? ORDER BY timestamp",conn,params=(asset,start,end))
     if len(data)!=(end-start)//60 or not (data.timestamp.to_numpy()==range(start,end,60)).all():

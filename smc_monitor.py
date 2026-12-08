@@ -2,7 +2,7 @@
 import argparse, json, hashlib, os, time
 from pathlib import Path
 import pandas as pd
-from btc_reversal import MODELS, detect, candles
+from btc_reversal import MODELS, detect
 from smc_strategy_registry import strategy_id
 from adaptive_smc_rsi import confirmations
 from liquidity_exits import plan_exits
@@ -137,7 +137,7 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None,checkpoint=No
     for i in indices:
         bar=d.iloc[i]
         for row in active:
-            advance(row,bar,step,minute_owned=not replay and checkpoint is None and mode=="Forward paper")
+            advance(row,bar,step,minute_owned=not replay and mode=="Forward paper")
         if not replay and mode=="Forward paper" and checkpoint is None:
             minute=(contexts or {}).get("1M")
             if minute is None:
@@ -158,9 +158,13 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None,checkpoint=No
             frame=contexts[key]
             htf=frame[frame.timestamp+seconds<=stamp]
         peer_closed=None if peer is None else peer[peer.timestamp+step<=stamp]
+        active_ids = {str(row["strategy"]).split(" ", 1)[0] for row in active}
         for model in MODELS:
+            sid = strategy_id(model)
             for side in (1,-1):
-                if not allowed(asset,strategy_id(model),tf,side,config): continue
+                if not replay and not filters and sid in active_ids:
+                    continue
+                if not allowed(asset,sid,tf,side,config): continue
                 out=detect(window,side,model,htf,peer_closed)
                 if "Reference entry" not in out: continue
                 signal=pd.to_datetime(out.get("Signal UTC"),utc=True,errors="coerce")
@@ -197,13 +201,13 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None,checkpoint=No
                     rows.append(row_a); active.append(row_a); seen.add(akey); existing.add(identity_a)
                 if not replay and any(str(x.get("strategy","")).split(" ",1)[0]==sid for x in active): continue
                 version="2.0" if replay else "2.2"
-                biases={k:structure_bias(v[v.timestamp+FRAMES[k]<=stamp]) for k,v in (contexts or {}).items() if FRAMES[k]>step}
                 classification=alignment(tf,direction,biases)
                 key=hashlib.sha256(f"{asset}:{tf}:{sid}:{version}:{direction}:{stamp}:{mode}".encode()).hexdigest()
                 identity=(sid+" "+model,direction,stamp)
                 if key in seen or identity in existing or (not replay and stamp<experiment_start): continue
                 row=dict(setup_id=key,pair=asset+"USD",timeframe=tf,strategy=sid+" "+model,version=version,recovered=bool(recovering),htf_alignment=classification,htf_biases=biases,side=direction,mode=mode,signal_close=stamp,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
                 rows.append(row); active.append(row); seen.add(key); existing.add(identity)
+                active_ids.add(sid)
         # Opt-in BTC Notes paper experiment; disabled unless explicitly configured.
         if not replay and asset=="BTC" and mode=="Forward paper":
             import os
@@ -409,6 +413,38 @@ def reconcile_gap_rows(rows, asset, minute_data, *, closed_before=None):
         row.update(candidate)
     return {"replayed":replayed,"still_gapped":still_gapped,"resolved":resolved}
 
+def reconcile_legacy_positions(rows, asset, *, timeframe=None):
+    """Continue existing Bitstamp setups from verified minutes."""
+    active = [
+        row for row in rows
+        if row.get("mode") == "Forward paper"
+        and row.get("market") in (None, "legacy")
+        and row.get("status") in ("PENDING", "GAP")
+        and (timeframe is None or row["timeframe"] == timeframe)
+    ]
+    if not active:
+        return
+    start = min(
+        minute_exit_start(row) if row.get("filled") else int(row["signal_close"])
+        for row in active
+    )
+    now = int(time.time())
+    empty = pd.DataFrame(columns=["timestamp", "open", "high", "low", "close"])
+    minutes = recover_minutes(asset, start, empty)
+    minutes = minutes[minutes.timestamp + 60 <= now]
+    by_timestamp = {int(bar.timestamp): bar for bar in minutes.itertuples()}
+    for row in active:
+        if row["status"] == "PENDING" and not row.get("filled"):
+            bar = by_timestamp.get(int(row["signal_close"]))
+            if bar is not None:
+                advance(row, bar, FRAMES[row["timeframe"]], minute_owned=True)
+    reconcile_gap_rows(
+        [row for row in active if row["timeframe"] == "1M"],
+        asset, minutes, closed_before=now,
+    )
+    reconcile_filled(active, asset, minutes, closed_before=now)
+
+
 def main():
     p=argparse.ArgumentParser(); p.add_argument("--asset",choices=ASSETS); p.add_argument("--tf",choices=FRAMES); p.add_argument("--csv"); args=p.parse_args()
     if args.csv:
@@ -419,36 +455,15 @@ def main():
         rows=[r for r in rows if not (r["mode"]=="Historical replay" and r["timeframe"]==args.tf)]
         scan(d,args.asset,args.tf,rows,"Historical replay",True); save(path,rows)
     else:
-        errors=[]
+        errors = []
         for asset in ([args.asset] if args.asset else ASSETS):
-            path,rows=load(asset)
-            contexts={}
-            for tf,step in FRAMES.items():
-                if asset == 'ZEC' and tf == '1W':
-                    continue
-                try: contexts[tf]=candles(step,asset)
-                except Exception as e: errors.append(f"{asset} {tf}: {e}")
-                save(path,rows)
-            if "1M" in contexts:
-                gap_result=reconcile_gap_rows(rows,asset,contexts["1M"])
-                print(f"{asset} GAP reconciliation: {gap_result}",flush=True)
-            for tf in ([args.tf] if args.tf else FRAMES):
-                if tf == "1M":
-                    continue
-                if asset == 'ZEC' and tf == '1W':
-                    continue
-                if tf not in contexts:
-                    print(f"Skipping {asset} {tf}: validated candles unavailable; cursor and trades retained")
-                    continue
-                peer=None
-                try: peer=candles(FRAMES[tf],"ETH" if asset=="BTC" else "BTC")
-                except Exception as e: print(f"Peer confirmation unavailable: {asset} {tf}: {e}")
-                try: scan(contexts[tf],asset,tf,rows,"Forward paper",contexts=contexts,peer=peer)
-                except Exception as e: errors.append(f"{asset} {tf}: {e}")
-            if "1M" in contexts:
-                gap_result=reconcile_gap_rows(rows,asset,contexts["1M"])
-                print(f"{asset} post-scan GAP reconciliation: {gap_result}",flush=True)
-                reconcile_filled(rows,asset,contexts["1M"])
-            save(path,rows)
-        if errors: print("\n".join(errors)); raise SystemExit(1)
+            path, rows = load(asset)
+            try:
+                reconcile_legacy_positions(rows, asset, timeframe=args.tf)
+                save(path, rows)
+            except Exception as exc:
+                errors.append(f"{asset}: {exc}")
+        if errors:
+            print("\n".join(errors))
+            raise SystemExit(1)
 if __name__=="__main__": main()

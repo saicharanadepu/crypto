@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import datetime as dt
+from contextlib import closing
 import sqlite3
 import json
 import pandas as pd
@@ -124,7 +125,7 @@ def render():
     def cached_coverage(asset, begin):
         expected=(end-begin)//60
         if not DEFAULT_DB.exists(): return 0,expected
-        with sqlite3.connect(DEFAULT_DB,timeout=30) as conn:
+        with closing(sqlite3.connect(DEFAULT_DB,timeout=30)) as conn, conn:
             if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='candles'").fetchone(): return 0,expected
             n=conn.execute("SELECT count(*) FROM candles WHERE asset=? AND timestamp>=? AND timestamp<?",(asset,begin,end)).fetchone()[0]
         return n,expected
@@ -156,7 +157,7 @@ def render():
             params=(delete_asset,) if delete_scope.startswith("All") else (delete_asset,delete_begin,end)
             count=0
             if DEFAULT_DB.exists():
-                with sqlite3.connect(DEFAULT_DB,timeout=30) as conn:
+                with closing(sqlite3.connect(DEFAULT_DB,timeout=30)) as conn, conn:
                     if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='candles'").fetchone():
                         count=conn.execute("SELECT count(*) FROM candles WHERE "+clause,params).fetchone()[0]
             st.write(f"{count:,} cached candles selected for deletion")
@@ -164,7 +165,7 @@ def render():
                 st.caption(f"UTC: {pd.Timestamp(delete_begin,unit='s',tz='UTC')} to {pd.Timestamp(end,unit='s',tz='UTC')} (exclusive)")
             confirmed=st.checkbox("Confirm deletion; missing candles must be downloaded again before execution.",key=f"bt_cache_confirm_{delete_asset}_{delete_scope}_{delete_begin}_{end}_{count}")
             if st.button("Delete downloaded candles",disabled=not confirmed or count==0,key="bt_delete_candles"):
-                with sqlite3.connect(DEFAULT_DB,timeout=30) as conn:
+                with closing(sqlite3.connect(DEFAULT_DB,timeout=30)) as conn, conn:
                     conn.execute("BEGIN IMMEDIATE")
                     current=conn.execute("SELECT count(*) FROM candles WHERE "+clause,params).fetchone()[0]
                     if current==0: conn.rollback()
@@ -183,7 +184,7 @@ def render():
         def hydrate_live(only_index=None):
             if not DEFAULT_RESULTS.exists():
                 return
-            with sqlite3.connect(DEFAULT_RESULTS,timeout=30) as conn:
+            with closing(sqlite3.connect(DEFAULT_RESULTS,timeout=30)) as conn, conn:
                 if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='state'").fetchone():
                     return
                 ordered=sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))
@@ -306,7 +307,7 @@ def render():
             return {"Resolved":n,"Pass":wins,"Fail":losses,"Win rate %":round(100*wins/n,2) if n else None,"Expired":sum(r["status"]=="EXPIRED" for r in rows),"Net R":round(sum(returns),3),"Profit factor":round(gross_win/gross_loss,3) if gross_loss else None,"Max drawdown R":round(float((equity.cummax()-equity).max()),3)}
         latest=[]; cumulative=[]; trades=[]; curves=[]
         if DEFAULT_RESULTS.exists():
-            with sqlite3.connect(DEFAULT_RESULTS) as conn:
+            with closing(sqlite3.connect(DEFAULT_RESULTS)) as conn, conn:
                 for sid,frames in plans:
                     key=scope_key(sid,frames)
                     row=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
@@ -386,7 +387,7 @@ def render():
             import zipfile
             scope_choice=st.radio("Execution data scope",["Selected strategies and dates","All local execution results"],key="cleanup_scope")
             selected_keys={scope_key(sid,frames) for sid,frames in plans}
-            with sqlite3.connect(DEFAULT_RESULTS,timeout=30) as conn:
+            with closing(sqlite3.connect(DEFAULT_RESULTS,timeout=30)) as conn, conn:
                 stored=conn.execute("SELECT scope,payload FROM state ORDER BY scope").fetchall()
             snapshot={key:payload for key,payload in stored if scope_choice=="All local execution results" or key in selected_keys}
             states={key:json.loads(payload) for key,payload in snapshot.items()}
@@ -415,7 +416,7 @@ def render():
                 confirmed=st.checkbox("I confirm permanent deletion of the displayed execution data",key="cleanup_confirm")
                 if st.button("Delete execution data",disabled=not confirmed):
                     try:
-                        with sqlite3.connect(DEFAULT_RESULTS,timeout=30) as conn:
+                        with closing(sqlite3.connect(DEFAULT_RESULTS,timeout=30)) as conn, conn:
                             conn.execute("BEGIN IMMEDIATE")
                             for key,payload in snapshot.items():
                                 current=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
@@ -423,7 +424,7 @@ def render():
                                     raise RuntimeError("Execution data changed; refresh and review before deleting.")
                             conn.executemany("DELETE FROM state WHERE scope=?",[(key,) for key in snapshot])
                         try:
-                            with sqlite3.connect(DEFAULT_RESULTS,timeout=30,isolation_level=None) as conn:
+                            with closing(sqlite3.connect(DEFAULT_RESULTS,timeout=30,isolation_level=None)) as conn, conn:
                                 conn.execute("VACUUM")
                             st.session_state["cleanup_notice"]="Execution data deleted and database compacted."
                         except sqlite3.Error as e:
