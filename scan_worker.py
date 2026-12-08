@@ -37,7 +37,7 @@ def scan(mode, pairs, progress, partial=None):
                 else:
                     with _analysis_lock:
                         _analysis_cache[key]=result.copy()
-                        while len(_analysis_cache)>2000: _analysis_cache.popitem(last=False)
+                        while len(_analysis_cache)>400: _analysis_cache.popitem(last=False)
             row['Analysis cache']='Reused' if cached is not None else 'Computed'
             row['Daily candle end UTC']=pd.to_datetime(daily.end.iloc[-1],unit='ms',utc=True).isoformat()
             row['4H candle end UTC']=pd.to_datetime(four.end.iloc[-1],unit='ms',utc=True).isoformat()
@@ -48,7 +48,7 @@ def scan(mode, pairs, progress, partial=None):
         return row
     priority=['BTCUSDT','ETHUSDT','MOVEUSDT','PIPPINUSDT','CHIPUSDT','SOLUSDT','BULLAUSDT']
     ordered=sorted(pairs,key=lambda p:priority.index(p) if p in priority else len(priority))
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:
         pending={pool.submit(one,p):p for p in ordered}
         for i,future in enumerate(as_completed(pending),1):
             p=pending[future]; rows[p]=future.result(); progress(i,len(pairs),p)
@@ -88,6 +88,8 @@ class ScanWorker:
                 if not frame.Signal.ne('NO DATA').any(): self.error='No valid market candles returned. Check provider availability.'
         except Exception as e:
             with self.lock: self.error=str(e)
+        finally:
+            with self.lock: self.partial=None
     def preview(self):
         with self.lock: return self.partial
     def state(self):
