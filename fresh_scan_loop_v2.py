@@ -4,7 +4,7 @@ from smc_monitor import FRAMES, scan, reconcile_filled
 from fresh_worker_adapter_v2 import load_scope, commit_scope, normalize_trade
 from fresh_persistence_v2 import persist_scan
 
-def run_scope(conn,asset,tf,frame,contexts,peer,now_epoch):
+def run_scope(conn,asset,tf,frame,contexts,peer,now_epoch, *, config_revision=None):
     checkpoint,rows=load_scope(conn,asset,tf)
     _,last,_=checkpoint
     # Persist verified exit progress before validating entry candle coverage.
@@ -52,5 +52,5 @@ def run_scope(conn,asset,tf,frame,contexts,peer,now_epoch):
              contexts=contexts,peer=peer,checkpoint=epoch-step)
 
     changed=[r for r in rows if before.get(r["setup_id"])!=r]
-    commit_scope(conn,asset,tf,checkpoint,epochs,changed)
+    commit_scope(conn,asset,tf,checkpoint,epochs,changed,config_revision=config_revision)
     return len(epochs)
