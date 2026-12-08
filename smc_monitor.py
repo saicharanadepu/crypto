@@ -202,6 +202,13 @@ def scan(d,asset,tf,rows,mode,replay=False,contexts=None,peer=None,checkpoint=No
                 if key in seen or identity in existing or (not replay and stamp<experiment_start): continue
                 row=dict(setup_id=key,pair=asset+"USD",timeframe=tf,strategy=sid+" "+model,version=version,recovered=bool(recovering),htf_alignment=classification,htf_biases=biases,side=direction,mode=mode,signal_close=stamp,reference_entry=float(out["Reference entry"]),stop=float(out["Stop"]),tp2_price=float(out["TP2"]),filled=False,tp1=False,tp2=False,tp3=False,sl=False,status="PENDING")
                 rows.append(row); active.append(row); seen.add(key); existing.add(identity)
+        # Opt-in BTC Notes paper experiment; disabled unless explicitly configured.
+        if not replay and asset=="BTC" and mode=="Forward paper":
+            import os
+            enabled=tuple(dict.fromkeys(x.strip() for x in os.getenv("BTC_NOTES_CONFIGS","").split(",") if x.strip()))
+            if enabled:
+                from btc_notes.paper_adapter import append_confirmed
+                append_confirmed(window,asset,tf,mode,step,rows,active,seen,existing,enabled=enabled,biases=biases)
     if checkpoint is None and not replay and len(indices):
         if recovering: cursors[recovery_key]=True
         cursors[cursor_key]=int(d.timestamp.iloc[-1])
