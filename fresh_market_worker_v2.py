@@ -5,7 +5,7 @@ from smc_monitor import FRAMES, reconcile_filled
 from copy import deepcopy
 from fresh_worker_adapter_v2 import load_scope, normalize_trade
 from fresh_persistence_v2 import persist_scan
-from fresh_worker_adapter_v2 import ACTIVE_SCOPES
+from fresh_worker_adapter_v2 import ACTIVE_SCOPES, ENTRY_SCOPES
 from fresh_scan_loop_v2 import run_scope
 
 def run_cycle(conn, fetch=candles, clock=time.time):
@@ -33,7 +33,7 @@ def run_cycle(conn, fetch=candles, clock=time.time):
                     persist_scan(conn,asset,tf,checkpoint[2],checkpoint[1],changed,reconcile_only=True)
             except Exception as exc:
                 failures[asset,tf]="Exit reconciliation: "+type(exc).__name__
-    for asset,tf in ACTIVE_SCOPES:
+    for asset,tf in ENTRY_SCOPES:
         try:
             step=FRAMES[tf]
             data=cache.get((asset,tf))
