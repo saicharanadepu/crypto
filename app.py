@@ -17,7 +17,7 @@ if invalid:
     st.warning(f'Ignoring {len(invalid)} invalid watchlist entries.')
 pairs=list(dict.fromkeys([p for p in original if p not in invalid]+['BTCUSDT','ETHUSDT','SOLUSDT','LINKUSDT','AAVEUSDT']))
 from coindcx_universe import load as load_coindcx, universe as expand_coindcx
-@st.cache_data(ttl=3600,show_spinner=False)
+@st.cache_data(ttl=3600,max_entries=16,show_spinner=False)
 def coindcx_catalog():
     return load_coindcx()
 contracts,contract_errors=coindcx_catalog()
@@ -176,7 +176,7 @@ def scan_status():
 with settings_menu:
     st.markdown('**Market scanner**')
     scan_status()
-@st.cache_data(ttl=300,show_spinner=False)
+@st.cache_data(ttl=300,max_entries=16,show_spinner=False)
 def background_snapshot():
     r=requests.get('https://raw.githubusercontent.com/saicharanadepu/crypto/main/data/latest.json',timeout=10)
     r.raise_for_status()
@@ -356,7 +356,7 @@ if page in ("Market News","Coin News & Alerts"):
     @st.fragment(run_every=300)
     def render_news():
         from email.utils import parsedate_to_datetime
-        @st.cache_data(ttl=300,show_spinner=False)
+        @st.cache_data(ttl=300,max_entries=16,show_spinner=False)
         def load_news(version=2): return headlines()
         if st.button('Refresh news'): load_news.clear()
         rows,errors=load_news(2)
