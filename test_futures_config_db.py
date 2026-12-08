@@ -1,0 +1,29 @@
+import os
+import pytest
+import psycopg
+from futures_paper_configuration import save_configuration, read_configuration, remove_configuration
+from futures_config_worker_gate import exit_only_scopes
+
+def test_configuration_lifecycle():
+    with psycopg.connect(os.environ["TEST_DATABASE_URL"]) as conn:
+        active={"SOLUSDT"}
+        def change(enabled,revision):
+            save_configuration(conn,[dict(symbol="SOLUSDT",enabled=enabled,revision=revision)],active)
+        change(False,None)
+        change(True,0)
+        with pytest.raises(RuntimeError):
+            change(False,0)
+        with conn.transaction():
+            conn.execute("""INSERT INTO paper_trade_futures_v3
+                (setup_id,asset,timeframe,strategy,side,mode,status,filled,signal_close,payload)
+                SELECT id,'SOL','3M',id,'Long','Forward paper','PENDING',filled,100,
+                '{"market":"BINANCE_USDT_M_PERPETUAL","status":"PENDING"}'::jsonb
+                FROM (VALUES ('unfilled',false),('filled',true)) AS v(id,filled)""")
+        change(False,1)
+        with conn.transaction():
+            assert conn.execute("SELECT setup_id,status FROM paper_trade_futures_v3 ORDER BY setup_id").fetchall()==[("filled","PENDING"),("unfilled","CANCELLED")]
+            assert ("SOL","3M") in exit_only_scopes(conn)
+        remove_configuration(conn,"SOLUSDT",2)
+        assert read_configuration(conn)==[]
+        with conn.transaction():
+            assert conn.execute("SELECT count(*) FROM paper_trade_futures_v3").fetchone()[0]==2
