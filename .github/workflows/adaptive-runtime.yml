@@ -17,7 +17,7 @@ jobs:
           from btc_reversal import MODELS, detect, context_features, aggregate_closed, ALIGNMENT_FRAMES
           from smc_monitor import FRAMES
           assert FRAMES == ALIGNMENT_FRAMES
-          for base,step in ((7200,21600),(14400,43200),(86400,604800)):
+          for base,step in ((60,180),(7200,21600),(14400,43200),(86400,604800)):
               offset=345600 if step==604800 else 0
               ts=offset+np.arange(105*(step//base))*base
               bars=pd.DataFrame(dict(timestamp=ts,open=1.,high=2.,low=.5,close=1.5,volume=1.))
@@ -28,7 +28,7 @@ jobs:
           count=0
           start=time.perf_counter()
           for asset in ('BTC','ETH','SOL','ZEC'):
-              for step in (60,300,900,1800,3600,14400,21600,43200,86400,604800):
+              for step in FRAMES.values():
                   c=100+np.cumsum(rng.normal(0,.4,500))
                   o=np.r_[c[0],c[:-1]]
                   d=pd.DataFrame(dict(timestamp=np.arange(500)*step,open=o,close=c,high=np.maximum(o,c)+.2,low=np.minimum(o,c)-.2,volume=rng.uniform(10,100,500)))
