@@ -17,6 +17,8 @@ def normalize_trade(row, asset, timeframe):
         raise ValueError("Only forward paper trades are accepted")
     result = deepcopy(row)
     result["asset"] = asset
+    result["market"] = "BINANCE_USDT_M_PERPETUAL"
+    result["contract"] = asset + "USDT"
     return result
 
 def load_scope(conn, asset, timeframe):
@@ -25,12 +27,12 @@ def load_scope(conn, asset, timeframe):
     with conn.transaction():
         with conn.cursor() as cur:
             cur.execute("""SELECT activation_epoch,last_closed_epoch,revision
-                FROM public.paper_scan_checkpoint_fresh_v2
+                FROM public.paper_scan_checkpoint_futures_v3
                 WHERE asset=%s AND timeframe=%s FOR SHARE""",(asset,timeframe))
             checkpoint=cur.fetchone()
             if checkpoint is None:
                 raise RuntimeError("Fresh worker not activated")
-            cur.execute("""SELECT payload,revision FROM public.paper_trade_fresh_v2
+            cur.execute("""SELECT payload,revision FROM public.paper_trade_futures_v3
                 WHERE asset=%s AND timeframe=%s""",(asset,timeframe))
             rows=[dict(payload,revision=revision) for payload,revision in cur.fetchall()]
     return checkpoint,rows
