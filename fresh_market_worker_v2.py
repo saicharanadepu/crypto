@@ -88,14 +88,14 @@ def _run_selected(conn,fetch,clock,group,enabled,exits):
             continue
         try:
             if group=="altcoins":
-                from futures_checkpoint_init import initialize
+                from futures_checkpoint_init import initialize, resume_if_needed
                 with conn.transaction():
                     with conn.cursor() as cur:
                         cur.execute("SELECT 1 FROM public.paper_scan_checkpoint_futures_v3 WHERE asset=%s AND timeframe=%s",(asset,tf))
                         missing=cur.fetchone() is None
                     if missing:
                         initialize(conn,asset,tf,cache[asset,tf],now_epoch=now,config_revision=enabled[asset+"USDT"][0])
-                if missing:
+                if missing or resume_if_needed(conn,asset,tf,cache[asset,tf],now,enabled[asset+'USDT'][0]):
                     failures.pop((asset,tf),None)
                     results[asset,tf]=0
                     continue
