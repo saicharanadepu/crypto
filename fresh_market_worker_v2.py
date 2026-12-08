@@ -10,6 +10,9 @@ from fresh_worker_adapter_v2 import ACTIVE_SCOPES, ENTRY_SCOPES
 from fresh_scan_loop_v2 import run_scope
 
 def run_cycle(conn, fetch=candles, clock=time.time):
+    cycle_now=int(clock())
+    def fixed_clock():
+        return cycle_now
     original_fetch=fetch
     reference_cache={}
     def fetch(step,asset):
@@ -29,11 +32,11 @@ def run_cycle(conn, fetch=candles, clock=time.time):
     from futures_altcoin_registry import batches
     results,failures={},{}
     if group!='altcoins':
-        r,f=_run_selected(conn,fetch,clock,group,{},())
+        r,f=_run_selected(conn,fetch,fixed_clock,group,{},())
         results.update(r); failures.update(f)
     assets=sorted({s[:-4] for s in enabled}|{a for a,t in exits})
     for batch in batches(assets,2):
-        r,f=_run_selected(conn,fetch,clock,'altcoins',{s:v for s,v in enabled.items() if s[:-4] in batch},tuple((a,t) for a,t in exits if a in batch))
+        r,f=_run_selected(conn,fetch,fixed_clock,'altcoins',{s:v for s,v in enabled.items() if s[:-4] in batch},tuple((a,t) for a,t in exits if a in batch))
         results.update(r); failures.update(f)
     return results,failures
 
