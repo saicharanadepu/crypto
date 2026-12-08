@@ -66,6 +66,14 @@ def render(asset="BTC"):
     st.caption(f"Stored records: {len(raw) if 'raw' in locals() else 0} · Matching {timeframe} signals: {len(rows)} · Filled: {sum(x['filled'] is True for x in rows)} · Unfilled: {sum(not x['filled'] for x in rows)}")
     if not rows:
         st.info("No stored signals match the current timeframe, evidence and date filters. Select ALL timeframes to inspect other recorded trades. Live reference signals are not proof of a recorded fill.")
+    if asset=="BTC":
+        family=st.segmented_control("Strategy family",["All","Existing","BTC Notes"],default="All",key=prefix+"_family") or "All"
+        def is_notes(x):
+            return x.get("experiment")=="btc-notes" or x.get("version")=="notes-v1" or str(x.get("strategy","")).endswith(" BTC Notes")
+        if family!="All":
+            rows=[x for x in rows if is_notes(x)==(family=="BTC Notes")]
+        if family=="BTC Notes":
+            st.caption("Experimental BTC Notes strategies; only recorded fills count toward performance.")
     # Performance measures executed paper positions only; retain unfilled signals in the collector.
     rows=[x for x in rows if x["filled"] is True]
     direction=st.segmented_control("Trade direction",["ALL","BUY","SHORT"],default="ALL",key=prefix+"_direction") or "ALL"
