@@ -7,7 +7,9 @@ GRANT SELECT,INSERT,UPDATE ON public.paper_trade_futures_v3,public.paper_scan_ch
 GRANT SELECT ON public.futures_paper_configuration TO futures_worker;
 GRANT SELECT ON public.paper_trade_futures_v3,public.paper_scan_checkpoint_futures_v3,public.futures_paper_configuration TO futures_dashboard;
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.futures_paper_configuration TO futures_config_admin;
-GRANT SELECT,UPDATE ON public.paper_trade_futures_v3,public.paper_scan_checkpoint_futures_v3 TO futures_config_admin;
+GRANT SELECT ON public.paper_trade_futures_v3,public.paper_scan_checkpoint_futures_v3 TO futures_config_admin;
+GRANT UPDATE (status,revision,updated_at,payload) ON public.paper_trade_futures_v3 TO futures_config_admin;
+GRANT UPDATE (revision,updated_at) ON public.paper_scan_checkpoint_futures_v3 TO futures_config_admin;
 CREATE POLICY worker_trade ON public.paper_trade_futures_v3 FOR ALL TO futures_worker USING (true) WITH CHECK (true);
 CREATE POLICY worker_checkpoint ON public.paper_scan_checkpoint_futures_v3 FOR ALL TO futures_worker USING (true) WITH CHECK (true);
 CREATE POLICY worker_config ON public.futures_paper_configuration FOR SELECT TO futures_worker USING (true);
@@ -16,7 +18,7 @@ CREATE POLICY dashboard_checkpoint ON public.paper_scan_checkpoint_futures_v3 FO
 CREATE POLICY dashboard_config ON public.futures_paper_configuration FOR SELECT TO futures_dashboard USING (true);
 CREATE POLICY admin_config ON public.futures_paper_configuration FOR ALL TO futures_config_admin USING (true) WITH CHECK (true);
 CREATE POLICY admin_trade_read ON public.paper_trade_futures_v3 FOR SELECT TO futures_config_admin USING (true);
-CREATE POLICY admin_trade_update ON public.paper_trade_futures_v3 FOR UPDATE TO futures_config_admin USING (true) WITH CHECK (true);
+CREATE POLICY admin_trade_update ON public.paper_trade_futures_v3 FOR UPDATE TO futures_config_admin USING (status='PENDING' AND NOT filled AND mode='Forward paper') WITH CHECK (status='CANCELLED' AND NOT filled AND mode='Forward paper' AND payload->>'status'='CANCELLED' AND payload->>'cancel_reason'='coin_disabled');
 CREATE POLICY admin_checkpoint_read ON public.paper_scan_checkpoint_futures_v3 FOR SELECT TO futures_config_admin USING (true);
 CREATE POLICY admin_checkpoint_update ON public.paper_scan_checkpoint_futures_v3 FOR UPDATE TO futures_config_admin USING (true) WITH CHECK (true);
 COMMIT;
