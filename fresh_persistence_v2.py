@@ -12,7 +12,8 @@ def persist_scan(conn, asset, timeframe, expected_revision, next_closed, trades,
                 from futures_config_worker_gate import require_entry_permission
                 if config_revision is None:
                     raise ValueError("Altcoin configuration revision required")
-                require_entry_permission(cur,asset,config_revision,next_closed)
+                from smc_monitor import FRAMES
+                require_entry_permission(cur,asset,config_revision,next_closed+FRAMES[timeframe])
             cur.execute("""UPDATE public.paper_scan_checkpoint_futures_v3
                 SET last_closed_epoch=%s,revision=revision+1,updated_at=now()
                 WHERE asset=%s AND timeframe=%s AND revision=%s
