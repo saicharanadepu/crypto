@@ -398,6 +398,8 @@ def main():
                 gap_result=reconcile_gap_rows(rows,asset,contexts["1M"])
                 print(f"{asset} GAP reconciliation: {gap_result}",flush=True)
             for tf in ([args.tf] if args.tf else FRAMES):
+                if tf == "1M":
+                    continue
                 if asset == 'ZEC' and tf == '1W':
                     continue
                 if tf not in contexts:
