@@ -64,3 +64,22 @@ def test_reactivation_rejects_old_signal():
                 with pytest.raises(RuntimeError):
                     require_entry_permission(cur,"ADA",3,int(time.time())-86400)
                 require_entry_permission(cur,"ADA",3,int(time.time())+60)
+
+def test_checkpoint_resume_advances_once(monkeypatch):
+    import sys, types, time
+    from types import SimpleNamespace
+    monkeypatch.setitem(sys.modules,"smc_monitor",types.SimpleNamespace(FRAMES={"3M":180}))
+    from futures_checkpoint_init import resume_if_needed
+    now=int(time.time())
+    last=now//180*180-180
+    frame=SimpleNamespace(timestamp=list(range(last-180*100,last+1,180)))
+    with psycopg.connect(os.environ["TEST_DATABASE_URL"]) as conn:
+        active={"AVAXUSDT"}
+        save_configuration(conn,[dict(symbol="AVAXUSDT",enabled=False,revision=None)],active)
+        with conn.transaction():
+            conn.execute("INSERT INTO paper_scan_checkpoint_futures_v3(asset,timeframe,activation_epoch,last_closed_epoch) VALUES ('AVAX','3M',%s,%s)",(last-3600,last-3600))
+        save_configuration(conn,[dict(symbol="AVAXUSDT",enabled=True,revision=0)],active)
+        assert resume_if_needed(conn,"AVAX","3M",frame,now+2,1)
+        with conn.transaction():
+            assert conn.execute("SELECT last_closed_epoch,revision FROM paper_scan_checkpoint_futures_v3 WHERE asset='AVAX'").fetchone()==(last,2)
+        assert not resume_if_needed(conn,"AVAX","3M",frame,now+2,1)
