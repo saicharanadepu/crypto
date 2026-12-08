@@ -31,3 +31,10 @@ def save_configuration(conn, changes, active_contracts):
                         (enabled,enabled,symbol,revision))
                 if cur.fetchone() is None:
                     raise RuntimeError("Configuration changed; reload and retry")
+                if not enabled and revision is not None:
+                    # Same transaction and lock ordering as entry persistence.
+                    cur.execute("""UPDATE public.paper_trade_futures_v3
+                        SET status='CANCELLED',revision=revision+1,updated_at=now(),
+                        payload=payload || jsonb_build_object('status','CANCELLED','cancel_reason','coin_disabled')
+                        WHERE asset=%s AND status='PENDING' AND NOT filled
+                        AND mode='Forward paper'""",(symbol[:-4],))
