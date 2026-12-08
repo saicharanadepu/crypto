@@ -78,7 +78,9 @@ def _run_selected(conn,fetch,clock,group,enabled,exits):
             failures[asset,tf]=type(exc).__name__
     results={}
     for asset,tf in entry_scopes:
-        if (asset,tf) not in cache:
+        if (asset,tf) not in cache or (asset,"1M") not in cache:
+            continue
+        if (asset,tf) in failures:
             continue
         contexts={k:v for (a,k),v in cache.items() if a==asset}
         required={k for a,k in entry_scopes if a==asset and FRAMES[k]>FRAMES[tf]}
@@ -96,7 +98,6 @@ def _run_selected(conn,fetch,clock,group,enabled,exits):
                     if missing:
                         initialize(conn,asset,tf,cache[asset,tf],now_epoch=now,config_revision=enabled[asset+"USDT"][0])
                 if missing or resume_if_needed(conn,asset,tf,cache[asset,tf],now,enabled[asset+'USDT'][0]):
-                    failures.pop((asset,tf),None)
                     results[asset,tf]=0
                     continue
             results[asset,tf]=run_scope(conn,asset,tf,cache[asset,tf],contexts,peer,now,config_revision=enabled.get(asset+"USDT",(None,None))[0])
