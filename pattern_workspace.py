@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parent/"data"/"pattern_research"
 def render():
     st.subheader("Historical Pattern Intelligence")
     st.caption("Independent experimental PAT01 research · closed candles · paper only")
-    symbol=st.selectbox("Asset",universe(),key="pattern_asset")
+    symbol=st.selectbox("Asset",list(dict.fromkeys(["BTCUSDT", *universe()])),key="pattern_asset")
     tf=st.selectbox("Timeframe",list(FRAMES),key="pattern_tf")
     try:
         d=candles(symbol,FRAMES[tf])
