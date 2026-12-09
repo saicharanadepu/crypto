@@ -46,6 +46,8 @@ def run_cycle(conn, fetch=candles, clock=time.time):
                 raise ValueError("Stale market data")
             cache[asset,tf]=data
         except Exception as exc:
+            # Exit-pass candles are not necessarily valid entry context.
+            cache.pop((asset,tf), None)
             failures[asset,tf]=type(exc).__name__
     results={}
     for asset,tf in ACTIVE_SCOPES:
