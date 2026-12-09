@@ -1,0 +1,21 @@
+name: Stability isolated regression
+on:
+  push:
+    branches: [stability-integration-dec09]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest -v test_fresh_worker_invalid_cache
+      - run: python -c "from worker_performance import measure_cycle; result, metrics = measure_cycle(None, lambda step, asset: [], cycle=lambda conn, fetch: fetch(60, 'BTC')); assert metrics['provider_calls'] == 1; assert metrics['process_lifetime_peak_rss_bytes'] > 0; print(metrics)"
