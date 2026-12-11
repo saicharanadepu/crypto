@@ -13277,5 +13277,39 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING"
+  },
+  {
+    "setup_id": "8ca6be48136419ad161aab94ef34bdbd7c93089e7b1aced6ee93e389580757d4",
+    "pair": "NEIROUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC18 Balanced price range retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796860800,
+    "reference_entry": 3.99e-05,
+    "stop": 3.7329714285714284e-05,
+    "tp2_price": 4.5811459142857136e-05,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796860800,
+    "entry": 3.989994e-05,
+    "filled_at": 1796860800,
+    "risk": 2.570225714285713e-06,
+    "minute_checked_until": 1796860800,
+    "position_notional": 10.0,
+    "qty": 250626.94329866162,
+    "tp1_price": 4.247016571428571e-05,
+    "tp3_price": 4.7610617142857136e-05,
+    "coverage_gap": true
   }
 ]
