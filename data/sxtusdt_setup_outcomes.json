@@ -14602,5 +14602,39 @@
     "tp1_price": 0.005725761428571429,
     "tp3_price": 0.0035640942857142876,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "dd7f7a4730cc32c1b6a72322cd0071aa87563121b15a8153818a192de3723b2a",
+    "pair": "SXTUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "SMC15 Premium discount OTE",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "1D": "Mixed"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796904000,
+    "reference_entry": 0.00732,
+    "stop": 0.006475714285714286,
+    "tp2_price": 0.00930695164285714,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796904000,
+    "entry": 0.007333665,
+    "filled_at": 1796904000,
+    "risk": 0.0008579507142857136,
+    "minute_checked_until": 1796904000,
+    "position_notional": 10.0,
+    "qty": 1363.5746928718452,
+    "tp1_price": 0.008191615714285713,
+    "tp3_price": 0.00990751714285714,
+    "coverage_gap": true
   }
 ]
