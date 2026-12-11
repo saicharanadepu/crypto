@@ -10453,5 +10453,29 @@
     "tp1_price": 0.009011087142857142,
     "tp3_price": 0.007503031428571427,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "67e47d81add9804a1839c8b8eb8fa5c337a81eadcc0fce33c93f648afd5edc7d",
+    "pair": "RESOLVUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "SMC15 Premium discount OTE",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "1D": "Bearish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.01025,
+    "stop": 0.009177571428571429,
+    "tp2_price": 0.012394857142857143,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
