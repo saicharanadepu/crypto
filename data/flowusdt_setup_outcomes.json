@@ -13673,5 +13673,39 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING"
+  },
+  {
+    "setup_id": "00faf735621cf779f06e024d3edf60865497e83fd3ca0e08aedb8911512f9cf2",
+    "pair": "FLOWUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC18 Balanced price range retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796860800,
+    "reference_entry": 0.01212,
+    "stop": 0.011327285714285713,
+    "tp2_price": 0.014062290357142855,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796860800,
+    "entry": 0.012156074999999999,
+    "filled_at": 1796860800,
+    "risk": 0.0008287892857142855,
+    "minute_checked_until": 1796860800,
+    "position_notional": 10.0,
+    "qty": 822.6339505144548,
+    "tp1_price": 0.012984864285714284,
+    "tp3_price": 0.014642442857142855,
+    "coverage_gap": true
   }
 ]
