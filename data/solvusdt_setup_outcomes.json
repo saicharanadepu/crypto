@@ -18382,5 +18382,77 @@
     "tp1_price": 0.0031803522857142856,
     "tp3_price": 0.0028204188571428566,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "d0b7042fd05f161ecee0c835c7ac9047ac223b74586cfeb04f0cfa9736d9b97d",
+    "pair": "SOLVUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "DOW02 Dow trend reversal",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "1D": "Bearish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.003515,
+    "stop": 0.0032177,
+    "tp2_price": 0.0041096,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "8550d09863d8378af3dd0fe114d13584af09334d276ea827b542891454f7343c",
+    "pair": "SOLVUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "DOW04 Dow volume confirmation",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "1D": "Bearish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.003515,
+    "stop": 0.0032177,
+    "tp2_price": 0.0041096,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "03871f1d5469cc02263be9997cb8c11f8a913610b93b0fee216c4442df83e9c1",
+    "pair": "SOLVUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "DOW07 Dow accumulation breakout",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "1D": "Bearish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.003515,
+    "stop": 0.0032177,
+    "tp2_price": 0.0041096,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
