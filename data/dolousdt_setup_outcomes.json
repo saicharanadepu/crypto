@@ -3970,5 +3970,77 @@
     "tp1_price": 0.014927011428571425,
     "tp3_price": 0.01588659428571428,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "b4342c286b040a24056949c19a622aea68dd23434011d8046f67ed56f78bf795",
+    "pair": "DOLOUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "DOW02 Dow trend reversal",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "1D": "Bearish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.01506,
+    "stop": 0.014052857142857143,
+    "tp2_price": 0.017074285714285715,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "09a9da21f472f5733a0f556d40eb814e8ce958d156d8377e8a72dd0e5f0bdcdd",
+    "pair": "DOLOUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "DOW04 Dow volume confirmation",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "1D": "Bearish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.01506,
+    "stop": 0.014052857142857143,
+    "tp2_price": 0.017074285714285715,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "1f85fd8e9db7eab21c9ab837101dad30586d084215787fbde9aab2643eeb05a9",
+    "pair": "DOLOUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "DOW07 Dow accumulation breakout",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "1D": "Bearish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.01506,
+    "stop": 0.014052857142857143,
+    "tp2_price": 0.017074285714285715,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
