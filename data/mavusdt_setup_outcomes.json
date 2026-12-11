@@ -5637,5 +5637,41 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING"
+  },
+  {
+    "setup_id": "a15383aedd68cd040bcdbfddc7cfcd66d0fec0afe502255bc40168be697314df",
+    "pair": "MAVUSDTUSD",
+    "timeframe": "6H",
+    "strategy": "SMC18 Balanced price range retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "12H": "Bearish",
+      "1D": "Mixed",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796904000,
+    "reference_entry": 0.00568,
+    "stop": 0.005545714285714286,
+    "tp2_price": 0.00603124564285714,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796904000,
+    "entry": 0.005692844999999999,
+    "filled_at": 1796904000,
+    "risk": 0.00014713071428571357,
+    "minute_checked_until": 1796904000,
+    "position_notional": 10.0,
+    "qty": 1756.5909488138182,
+    "tp1_price": 0.005839975714285713,
+    "tp3_price": 0.00613423714285714,
+    "coverage_gap": true
   }
 ]
