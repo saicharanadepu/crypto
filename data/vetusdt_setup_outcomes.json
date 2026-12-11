@@ -19043,5 +19043,101 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING"
+  },
+  {
+    "setup_id": "38110230539c3eb1f109ca85a156600d00f30d010804bf7a586d30067412d47f",
+    "pair": "VETUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW03:RSI-MOM-v1 Dow trend continuation",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1796947200,
+    "reference_entry": 0.003957,
+    "stop": 0.004652885714285714,
+    "tp2_price": 0.0025652285714285713,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "875504d9786cb79e61a6735848959de024a97f62b5bc47bc94c4f999f1044933",
+    "pair": "VETUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW03 Dow trend continuation",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1796947200,
+    "reference_entry": 0.003957,
+    "stop": 0.004652885714285714,
+    "tp2_price": 0.0025652285714285713,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "e315a43e906f8005a87c6bab0d73e8a13c56b068388a2913a592bca41a8ab53e",
+    "pair": "VETUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW05:RSI-MOM-v1 Dow secondary pullback",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1796947200,
+    "reference_entry": 0.003957,
+    "stop": 0.004652885714285714,
+    "tp2_price": 0.0025652285714285713,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "9ba93d935c5b49583cabfac3b940020eedff9f9b7dc33e80a4899f0fdc2e6759",
+    "pair": "VETUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW05 Dow secondary pullback",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1796947200,
+    "reference_entry": 0.003957,
+    "stop": 0.004652885714285714,
+    "tp2_price": 0.0025652285714285713,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
