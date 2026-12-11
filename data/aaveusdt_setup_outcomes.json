@@ -60572,5 +60572,171 @@
     "tp1_price": 88.70473428571427,
     "tp3_price": 95.98918285714282,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "1d74b2fd95b6fc47f58dd67edf1955bdbd08ffdb41f8a3745b302a85698c795e",
+    "pair": "AAVEUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC14:RSI-MOM-v1:LIQ Inverse FVG reversal",
+    "version": "liquidity-v1",
+    "experiment": "adaptive-liquidity",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1796947200,
+    "reference_entry": 90.13,
+    "stop": 98.77485714285714,
+    "atr": 7.8692857142857155,
+    "target_pools": [
+      {
+        "price": 89.31,
+        "kind": "previous day external",
+        "swept": false,
+        "net_rr": 0.06169656292732652
+      },
+      {
+        "price": 70.83,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 2.1346441190036227
+      },
+      {
+        "price": 59.69,
+        "kind": "internal swing",
+        "swept": false,
+        "net_rr": 3.384245621963036
+      }
+    ],
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "tp1_price": 89.31,
+    "tp2_price": 70.83,
+    "tp3_price": 59.69
+  },
+  {
+    "setup_id": "023d1e4aa2dacb2ede28813f94787e5600722e3211ec4b7f941aaefd32014bd0",
+    "pair": "AAVEUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC14:RSI-HID-v1:LIQ Inverse FVG reversal",
+    "version": "liquidity-v1",
+    "experiment": "adaptive-liquidity",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1796947200,
+    "reference_entry": 90.13,
+    "stop": 98.77485714285714,
+    "atr": 7.8692857142857155,
+    "target_pools": [
+      {
+        "price": 89.31,
+        "kind": "previous day external",
+        "swept": false,
+        "net_rr": 0.06169656292732652
+      },
+      {
+        "price": 70.83,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 2.1346441190036227
+      },
+      {
+        "price": 59.69,
+        "kind": "internal swing",
+        "swept": false,
+        "net_rr": 3.384245621963036
+      }
+    ],
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "tp1_price": 89.31,
+    "tp2_price": 70.83,
+    "tp3_price": 59.69
+  },
+  {
+    "setup_id": "6d3e26f3a955fb7cacd9e58612e3cd660af3bd49a6b80277b190772bf90c5b0b",
+    "pair": "AAVEUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC14:RSI-MOM-v1 Inverse FVG reversal",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1796947200,
+    "reference_entry": 90.13,
+    "stop": 97.20100000000001,
+    "tp2_price": 75.98799999999997,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "8b04b983d7b8525a296723635d8d60ec9a4efdfb0bbe396db22e69a303a5ad46",
+    "pair": "AAVEUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC14:RSI-HID-v1 Inverse FVG reversal",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1796947200,
+    "reference_entry": 90.13,
+    "stop": 97.20100000000001,
+    "tp2_price": 75.98799999999997,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "913ff66b57a5f78ba72a247f465548d793dc2be26adac71160c64067efb6e639",
+    "pair": "AAVEUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC14 Inverse FVG reversal",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1796947200,
+    "reference_entry": 90.13,
+    "stop": 97.20100000000001,
+    "tp2_price": 75.98799999999997,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
