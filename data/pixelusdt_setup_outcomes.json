@@ -2843,5 +2843,39 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING"
+  },
+  {
+    "setup_id": "947ee29ae9a4e1afc93daa2754fe3d51a9601a1f71131bfa179c1476b1ef5185",
+    "pair": "PIXELUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC18 Balanced price range retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796860800,
+    "reference_entry": 0.0024,
+    "stop": 0.002256857142857143,
+    "tp2_price": 0.00273318857142857,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796860800,
+    "entry": 0.0024011999999999996,
+    "filled_at": 1796860800,
+    "risk": 0.00014434285714285669,
+    "minute_checked_until": 1796860800,
+    "position_notional": 10.0,
+    "qty": 4164.584374479427,
+    "tp1_price": 0.0025455428571428563,
+    "tp3_price": 0.0028342285714285697,
+    "coverage_gap": true
   }
 ]
