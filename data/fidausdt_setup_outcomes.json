@@ -4771,5 +4771,30 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING"
+  },
+  {
+    "setup_id": "68ecaf646184870a53936164dbbc82de0c4c2ad9a62701c779e4fc472216739f",
+    "pair": "FIDAUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "SMC18 Balanced price range retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1D": "Mixed",
+      "1W": "Bearish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.01121,
+    "stop": 0.010734142857142857,
+    "tp2_price": 0.012161714285714284,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
