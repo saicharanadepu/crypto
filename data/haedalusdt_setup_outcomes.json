@@ -8577,5 +8577,39 @@
     "tp1_price": 0.014166988571428568,
     "tp3_price": 0.015367405714285706,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "e411a18b27c541e68743fef35ab49dd400f930069b556882363e77e5f1938f3e",
+    "pair": "HAEDALUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "SMC18 Balanced price range retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "1D": "Mixed"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796817600,
+    "reference_entry": 0.01427,
+    "stop": 0.013654571428571429,
+    "tp2_price": 0.015775064214285716,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796817600,
+    "entry": 0.014297145,
+    "filled_at": 1796817600,
+    "risk": 0.0006425735714285716,
+    "minute_checked_until": 1796817600,
+    "position_notional": 10.0,
+    "qty": 699.4403428097008,
+    "tp1_price": 0.014939718571428572,
+    "tp3_price": 0.016224865714285715,
+    "coverage_gap": true
   }
 ]
