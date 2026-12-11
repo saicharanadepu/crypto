@@ -5697,5 +5697,103 @@
     "tp1_price": 0.00034844300000000004,
     "tp3_price": 0.0003316860000000001,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "53c197c70e9811b2ad511b41d068c08cc0b14649906a50d168e155ab13e04269",
+    "pair": "SLPUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "SMC11:RSI-MOM-v1 Inducement and protected swing",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1D": "Bearish",
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1796947200,
+    "reference_entry": 0.000354,
+    "stop": 0.0004328,
+    "tp2_price": 0.00019639999999999995,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "91839e035101beef334d69fae8df06d04b1cba149bc1e90b961806a5639f39b6",
+    "pair": "SLPUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "SMC11 Inducement and protected swing",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1D": "Bearish",
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1796947200,
+    "reference_entry": 0.000354,
+    "stop": 0.0004328,
+    "tp2_price": 0.00019639999999999995,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "7135090d246ddeee4887b43571b11a16174a67c0e91419bb9ce4b494c2b1108f",
+    "pair": "SLPUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC15:RSI-MOM-v1 Premium discount OTE",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1796947200,
+    "reference_entry": 0.000354,
+    "stop": 0.00043779999999999996,
+    "tp2_price": 0.00018640000000000003,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "d8cdc00eab85345cd4f0f3ff445e65cd90b9596abf90df4eb4a2c15b58da3732",
+    "pair": "SLPUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC15 Premium discount OTE",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1796947200,
+    "reference_entry": 0.000354,
+    "stop": 0.00043779999999999996,
+    "tp2_price": 0.00018640000000000003,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
