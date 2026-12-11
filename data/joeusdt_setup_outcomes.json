@@ -2241,5 +2241,493 @@
     "tp1_price": 0.017439257142857146,
     "tp3_price": 0.019501371428571435,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "f07b8dde26a8f1d9283c3f50c91805d72dde315adfb4d4c4174367f8947c66a2",
+    "pair": "JOEUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "DOW03:RSI-MOM-v1:LIQ Dow trend continuation",
+    "version": "liquidity-v1",
+    "experiment": "adaptive-liquidity",
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1D": "Bullish",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.0183,
+    "stop": 0.015251428571428572,
+    "atr": 0.0016214285714285716,
+    "target_pools": [
+      {
+        "price": 0.0212,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 0.9166966866497899
+      },
+      {
+        "price": 0.0292,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 3.4943867551509484
+      },
+      {
+        "price": 0.0305,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 3.9132613912823877
+      }
+    ],
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "tp1_price": 0.0212,
+    "tp2_price": 0.0292,
+    "tp3_price": 0.0305
+  },
+  {
+    "setup_id": "9269e7fdb67f2e11c728d927ed388fb28a8a42d36f2f8c1f94472a04836c2ea4",
+    "pair": "JOEUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "DOW03:RSI-VOL-v1:LIQ Dow trend continuation",
+    "version": "liquidity-v1",
+    "experiment": "adaptive-liquidity",
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1D": "Bullish",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.0183,
+    "stop": 0.015251428571428572,
+    "atr": 0.0016214285714285716,
+    "target_pools": [
+      {
+        "price": 0.0212,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 0.9166966866497899
+      },
+      {
+        "price": 0.0292,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 3.4943867551509484
+      },
+      {
+        "price": 0.0305,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 3.9132613912823877
+      }
+    ],
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "tp1_price": 0.0212,
+    "tp2_price": 0.0292,
+    "tp3_price": 0.0305
+  },
+  {
+    "setup_id": "c1084e48783defcac993364a233e45a8d8d5a21c51ee0c90eb508614c25d3212",
+    "pair": "JOEUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "DOW03:RSI-HTF-v1:LIQ Dow trend continuation",
+    "version": "liquidity-v1",
+    "experiment": "adaptive-liquidity",
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1D": "Bullish",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.0183,
+    "stop": 0.015251428571428572,
+    "atr": 0.0016214285714285716,
+    "target_pools": [
+      {
+        "price": 0.0212,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 0.9166966866497899
+      },
+      {
+        "price": 0.0292,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 3.4943867551509484
+      },
+      {
+        "price": 0.0305,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 3.9132613912823877
+      }
+    ],
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "tp1_price": 0.0212,
+    "tp2_price": 0.0292,
+    "tp3_price": 0.0305
+  },
+  {
+    "setup_id": "11dd23057da3a661d8678454784a171c66efcacabf7bc02b1810ee8a383da652",
+    "pair": "JOEUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "DOW03:RSI-MOM-v1 Dow trend continuation",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1D": "Bullish",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.0183,
+    "stop": 0.015575714285714286,
+    "tp2_price": 0.023748571428571428,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "3b4e895106c99884fffc73a52b5c600ca8e77a8078cead538dd69749af25520a",
+    "pair": "JOEUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "DOW03:RSI-VOL-v1 Dow trend continuation",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1D": "Bullish",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.0183,
+    "stop": 0.015575714285714286,
+    "tp2_price": 0.023748571428571428,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "0931e12b5508eb457eb6d8b55975e732ac2b03593c28bbea403991a64a90741f",
+    "pair": "JOEUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "DOW03:RSI-HTF-v1 Dow trend continuation",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1D": "Bullish",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.0183,
+    "stop": 0.015575714285714286,
+    "tp2_price": 0.023748571428571428,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "6437ad42409510dc1cdf72b24e28c2702af5cccae08294cd4dab70a057ebbe7a",
+    "pair": "JOEUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "DOW03 Dow trend continuation",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1D": "Bullish",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.0183,
+    "stop": 0.015575714285714286,
+    "tp2_price": 0.023748571428571428,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "d499eac4baf48b813cb914454834411389d08578c9443989c0816f4939b220b6",
+    "pair": "JOEUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "DOW05:RSI-MOM-v1:LIQ Dow secondary pullback",
+    "version": "liquidity-v1",
+    "experiment": "adaptive-liquidity",
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1D": "Bullish",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.0183,
+    "stop": 0.015251428571428572,
+    "atr": 0.0016214285714285716,
+    "target_pools": [
+      {
+        "price": 0.0212,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 0.9166966866497899
+      },
+      {
+        "price": 0.0292,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 3.4943867551509484
+      },
+      {
+        "price": 0.0305,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 3.9132613912823877
+      }
+    ],
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "tp1_price": 0.0212,
+    "tp2_price": 0.0292,
+    "tp3_price": 0.0305
+  },
+  {
+    "setup_id": "6630497dfc11fa345d82625462a6494800995743a4f76d99da7aa36f87dc38e4",
+    "pair": "JOEUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "DOW05:RSI-VOL-v1:LIQ Dow secondary pullback",
+    "version": "liquidity-v1",
+    "experiment": "adaptive-liquidity",
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1D": "Bullish",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.0183,
+    "stop": 0.015251428571428572,
+    "atr": 0.0016214285714285716,
+    "target_pools": [
+      {
+        "price": 0.0212,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 0.9166966866497899
+      },
+      {
+        "price": 0.0292,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 3.4943867551509484
+      },
+      {
+        "price": 0.0305,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 3.9132613912823877
+      }
+    ],
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "tp1_price": 0.0212,
+    "tp2_price": 0.0292,
+    "tp3_price": 0.0305
+  },
+  {
+    "setup_id": "6e5e123ea8d57c080ad7d7e7147bd164424f6dde1c12b138baca5045df79dbc0",
+    "pair": "JOEUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "DOW05:RSI-HTF-v1:LIQ Dow secondary pullback",
+    "version": "liquidity-v1",
+    "experiment": "adaptive-liquidity",
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1D": "Bullish",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.0183,
+    "stop": 0.015251428571428572,
+    "atr": 0.0016214285714285716,
+    "target_pools": [
+      {
+        "price": 0.0212,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 0.9166966866497899
+      },
+      {
+        "price": 0.0292,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 3.4943867551509484
+      },
+      {
+        "price": 0.0305,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 3.9132613912823877
+      }
+    ],
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "tp1_price": 0.0212,
+    "tp2_price": 0.0292,
+    "tp3_price": 0.0305
+  },
+  {
+    "setup_id": "63b160f5e43516f78a46bc87ce1ce37951a6a0535b5c1b4ff79fb82d4d72e63b",
+    "pair": "JOEUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "DOW05:RSI-MOM-v1 Dow secondary pullback",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1D": "Bullish",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.0183,
+    "stop": 0.015575714285714286,
+    "tp2_price": 0.023748571428571428,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "8e2eff28a917ee6713d4a56875bb68795365e3b4084e1ec0446f2abbb747eeb2",
+    "pair": "JOEUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "DOW05:RSI-VOL-v1 Dow secondary pullback",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1D": "Bullish",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.0183,
+    "stop": 0.015575714285714286,
+    "tp2_price": 0.023748571428571428,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "ed11e4e5f34469a0da8da44620eddc1d6763281fcc673855e3a8257aff004809",
+    "pair": "JOEUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "DOW05:RSI-HTF-v1 Dow secondary pullback",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1D": "Bullish",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.0183,
+    "stop": 0.015575714285714286,
+    "tp2_price": 0.023748571428571428,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "5a3a5c2625e401007d8730494bfd437fcdc93dcd535e1c7f3ed9c405a6ac86ac",
+    "pair": "JOEUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "DOW05 Dow secondary pullback",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1D": "Bullish",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796990400,
+    "reference_entry": 0.0183,
+    "stop": 0.015575714285714286,
+    "tp2_price": 0.023748571428571428,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
