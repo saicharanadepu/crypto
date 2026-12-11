@@ -6560,5 +6560,40 @@
     "tp1_price": 0.0017436131428571428,
     "tp3_price": 0.0015446834285714284,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "30836809e270795220178f6e61fe6c17d4d77b189d3e05f2325b9e96c794befe",
+    "pair": "FUSDTUSD",
+    "timeframe": "6H",
+    "strategy": "SMC18 Balanced price range retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "12H": "Bearish",
+      "1D": "Bearish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796968800,
+    "reference_entry": 0.001817,
+    "stop": 0.001783114285714286,
+    "tp2_price": 0.0019071670137514052,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796968800,
+    "entry": 0.0018199095,
+    "filled_at": 1796968800,
+    "risk": 3.679521428571401e-05,
+    "minute_checked_until": 1796968800,
+    "position_notional": 10.0,
+    "qty": 5494.778723887094,
+    "tp1_price": 0.001856704714285714,
+    "tp3_price": 0.001930295142857142,
+    "coverage_gap": true
   }
 ]
