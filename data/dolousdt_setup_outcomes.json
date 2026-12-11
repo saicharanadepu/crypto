@@ -3934,5 +3934,41 @@
     "tp1_price": 0.014485867142857142,
     "tp3_price": 0.015423591428571429,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "7c6e49e05bf9f49822cd4b58dea29c1b989064e60ec516b1b1c596850372e62b",
+    "pair": "DOLOUSDTUSD",
+    "timeframe": "4H",
+    "strategy": "DOW02 Dow trend reversal",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "6H": "Bullish",
+      "12H": "Mixed",
+      "1D": "Bearish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796731200,
+    "reference_entry": 0.01449,
+    "stop": 0.013967428571428572,
+    "tp2_price": 0.01555074028571428,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796731200,
+    "entry": 0.014447219999999998,
+    "filled_at": 1796731200,
+    "risk": 0.00047979142857142686,
+    "minute_checked_until": 1796731200,
+    "position_notional": 10.0,
+    "qty": 692.1746882791292,
+    "tp1_price": 0.014927011428571425,
+    "tp3_price": 0.01588659428571428,
+    "coverage_gap": true
   }
 ]
