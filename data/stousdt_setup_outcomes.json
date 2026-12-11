@@ -3540,5 +3540,39 @@
     "tp1_price": 0.0187373,
     "tp3_price": 0.0215946,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "ca8833ca7f34be541ed0f70716c4e95e9f2468dd659f67efee3c376d83c8320f",
+    "pair": "STOUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "SMC18 Balanced price range retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {
+      "1D": "Bearish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796860800,
+    "reference_entry": 0.0175,
+    "stop": 0.016375714285714285,
+    "tp2_price": 0.020114732142857146,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796860800,
+    "entry": 0.01750875,
+    "filled_at": 1796860800,
+    "risk": 0.001133035714285715,
+    "minute_checked_until": 1796860800,
+    "position_notional": 10.0,
+    "qty": 571.1429999286071,
+    "tp1_price": 0.018641785714285715,
+    "tp3_price": 0.020907857142857145,
+    "coverage_gap": true
   }
 ]
