@@ -5022,5 +5022,40 @@
     "tp1_price": 0.004059627142857144,
     "tp3_price": 0.0037231114285714313,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "44d4c649853dc076592abd04569f2321bdb5ffd48195ccf27fce438dbad6f223",
+    "pair": "GMTUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "SMC18 Balanced price range retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1D": "Bullish",
+      "1W": "Mixed"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796731200,
+    "reference_entry": 0.00449,
+    "stop": 0.004133142857142857,
+    "tp2_price": 0.005318179928571428,
+    "filled": true,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "last_bar": 1796731200,
+    "entry": 0.004492245,
+    "filled_at": 1796731200,
+    "risk": 0.0003591021428571428,
+    "minute_checked_until": 1796731200,
+    "position_notional": 10.0,
+    "qty": 2226.058462973413,
+    "tp1_price": 0.0048513471428571426,
+    "tp3_price": 0.005569551428571428,
+    "coverage_gap": true
   }
 ]
