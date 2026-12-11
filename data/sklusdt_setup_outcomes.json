@@ -3644,5 +3644,29 @@
     "tp1_price": 0.0021550985714285714,
     "tp3_price": 0.0018076257142857141,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "b3255c42551f5b7cd43a2f3e1a6e799c86dd77097979d1db2c3f2ad85ba786ba",
+    "pair": "SKLUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC18 Balanced price range retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1796947200,
+    "reference_entry": 0.00253,
+    "stop": 0.002181714285714286,
+    "tp2_price": 0.0032265714285714285,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
