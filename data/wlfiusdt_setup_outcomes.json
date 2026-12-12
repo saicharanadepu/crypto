@@ -1734,7 +1734,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796947200,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "0c7817d82b651db4fb5df422133aae600b3c19ea51601c052742978db920f011",
@@ -1756,7 +1758,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796947200,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "5eeff0a2a57bcbed30a1f71f60eae75f072f4cbe6f39a372fc556dc14e63ba5f",
@@ -1772,13 +1776,23 @@
     "signal_close": 1796947200,
     "reference_entry": 0.0068,
     "stop": 0.008655714285714287,
-    "tp2_price": 0.003088571428571424,
-    "filled": false,
+    "tp2_price": 0.0025206371428571385,
+    "filled": true,
     "tp1": false,
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "PENDING",
+    "last_bar": 1796947200,
+    "entry": 0.0067966,
+    "filled_at": 1796947200,
+    "risk": 0.0018591142857142876,
+    "minute_checked_until": 1796947200,
+    "position_notional": 10.0,
+    "qty": 1471.3238972427391,
+    "tp1_price": 0.004937485714285712,
+    "tp3_price": 0.0012192571428571372,
+    "coverage_gap": true
   },
   {
     "setup_id": "ce52b3ae63edafe1f248f6e4538a8b4a960e899a252d2a82854852b768c31328",
@@ -1794,12 +1808,22 @@
     "signal_close": 1796947200,
     "reference_entry": 0.0068,
     "stop": 0.008655714285714287,
-    "tp2_price": 0.003088571428571424,
-    "filled": false,
+    "tp2_price": 0.0025206371428571385,
+    "filled": true,
     "tp1": false,
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "PENDING",
+    "last_bar": 1796947200,
+    "entry": 0.0067966,
+    "filled_at": 1796947200,
+    "risk": 0.0018591142857142876,
+    "minute_checked_until": 1796947200,
+    "position_notional": 10.0,
+    "qty": 1471.3238972427391,
+    "tp1_price": 0.004937485714285712,
+    "tp3_price": 0.0012192571428571372,
+    "coverage_gap": true
   }
 ]
