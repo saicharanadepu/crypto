@@ -56140,5 +56140,29 @@
     "tp1_price": 0.00035739187142857143,
     "tp3_price": 0.00023919231428571426,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "0b8483e62af545e924e891f2c25a8dbff9b47f68ecefb1f9d48db6022e78a96b",
+    "pair": "BOMEUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC18 Balanced price range retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797033600,
+    "reference_entry": 0.0004169,
+    "stop": 0.0003820271428571429,
+    "tp2_price": 0.0004866457142857142,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
