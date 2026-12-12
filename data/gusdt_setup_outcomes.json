@@ -7566,5 +7566,29 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING"
+  },
+  {
+    "setup_id": "070c3c71432ac8cff61aa7bf4212faf6baa22087c4de8362f274ead4d720d65b",
+    "pair": "GUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC18 Balanced price range retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797033600,
+    "reference_entry": 0.00229,
+    "stop": 0.002165714285714286,
+    "tp2_price": 0.002538571428571428,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
