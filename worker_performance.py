@@ -2,6 +2,7 @@
 import time
 import tracemalloc
 import sys
+import os
 
 if sys.platform == "win32":
     import ctypes
@@ -16,7 +17,7 @@ if sys.platform == "win32":
             )
         ]
 
-    def peak_rss_bytes():
+    def _memory_counters():
         counters = ProcessMemoryCounters()
         counters.cb = ctypes.sizeof(counters)
         kernel = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -26,13 +27,32 @@ if sys.platform == "win32":
         read.restype = wintypes.BOOL
         if not read(kernel.GetCurrentProcess(), ctypes.byref(counters), counters.cb):
             raise ctypes.WinError(ctypes.get_last_error())
-        return counters.PeakWorkingSetSize
+        return counters
+
+    def peak_rss_bytes():
+        return _memory_counters().PeakWorkingSetSize
+
+    def current_rss_bytes():
+        return _memory_counters().WorkingSetSize
 else:
     import resource
 
     def peak_rss_bytes():
         rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
         return rss * (1 if sys.platform == "darwin" else 1024)
+
+    def current_rss_bytes():
+        if sys.platform.startswith("linux"):
+            try:
+                with open("/proc/self/statm", encoding="ascii") as handle:
+                    return int(handle.read().split()[1]) * os.sysconf("SC_PAGE_SIZE")
+            except (OSError, ValueError, IndexError):
+                return None
+        try:
+            import psutil
+            return psutil.Process().memory_info().rss
+        except (ImportError, OSError):
+            return None
 
 def measure_cycle(conn, fetch, *, cycle=None):
     if cycle is None:
@@ -47,15 +67,21 @@ def measure_cycle(conn, fetch, *, cycle=None):
     if owned:
         tracemalloc.start()
     before=tracemalloc.get_traced_memory()[0]
+    rss_before=current_rss_bytes()
     start=time.perf_counter()
     cpu_start=time.process_time()
     try:
         result=cycle(conn,fetch=counted)
         current,peak=tracemalloc.get_traced_memory()
+        rss_after=current_rss_bytes()
         return result,dict(seconds=time.perf_counter()-start,cpu_seconds=time.process_time()-cpu_start,
             provider_calls=sum(calls.values()),
             calls_by_scope=calls,python_retained_bytes=current-before,
-            python_peak_bytes=peak,process_lifetime_peak_rss_bytes=peak_rss_bytes())
+            python_peak_bytes=peak,python_peak_scope='cycle' if owned else 'existing_trace',
+            python_cycle_peak_growth_bytes=max(0,peak-before) if owned else None,
+            rss_before_bytes=rss_before,rss_after_bytes=rss_after,
+            rss_delta_bytes=rss_after-rss_before if rss_before is not None and rss_after is not None else None,
+            process_lifetime_peak_rss_bytes=peak_rss_bytes())
     finally:
         if owned:
             tracemalloc.stop()
