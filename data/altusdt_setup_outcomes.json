@@ -11319,5 +11319,29 @@
     "tp1_price": 0.003342021428571429,
     "tp3_price": 0.002929614285714286,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "9430dc57f1244f2095cb8f3515d2a470e9ef448b363db30466bfc74635f4b64a",
+    "pair": "ALTUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC18 Balanced price range retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797033600,
+    "reference_entry": 0.00365,
+    "stop": 0.0034107142857142856,
+    "tp2_price": 0.004128571428571429,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
