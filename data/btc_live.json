@@ -1,23 +1,46 @@
 {
-  "generated_at": "2026-12-11T08:00:29.514703+00:00",
+  "generated_at": "2026-12-12T01:24:45.838394+00:00",
   "workers": {
     "liquidity": {
       "status": "ok",
       "data": {
         "provider": "DefiLlama",
-        "stablecoin_supply_usd": 280973455705.19,
-        "source_time": 1796947200
+        "stablecoin_supply_usd": 281236513402.73,
+        "source_time": 1797033600
       },
       "max_age": 172800
+    },
+    "dominance": {
+      "status": "ok",
+      "data": {
+        "btc_d": 54.25306283779052,
+        "usdt_d": 9.79584617888775,
+        "total_usd": 1753838709651.4028,
+        "source_time": 1797038611,
+        "provider": "CoinGecko",
+        "price_change_24h": 0.00983,
+        "dominance_change_24h_pp": 1.5229880889634444
+      },
+      "max_age": 1800
+    },
+    "derivatives": {
+      "status": "ok",
+      "data": {
+        "provider": "OKX",
+        "funding_rate": -6.5136224212e-05,
+        "open_interest_contracts": 3170258.9100000113,
+        "source_time": 1797038685
+      },
+      "max_age": 900
     },
     "sentiment": {
       "status": "ok",
       "data": {
         "provider": "Alternative.me",
-        "score": 5,
+        "score": 7,
         "classification": "Extreme Fear",
-        "source_time": 1796947200,
-        "current_fear_days": 29,
+        "source_time": 1797033600,
+        "current_fear_days": 30,
         "completed_fear_episodes": 129,
         "median_completed_days": 2
       },
@@ -26,71 +49,48 @@
     "technical": {
       "status": "ok",
       "data": {
-        "close": 46252.51,
-        "support": 46161.51,
+        "close": 46933.54,
+        "support": 45620.0,
         "resistance": 51085.8,
-        "trend": "bearish",
+        "trend": "mixed",
         "state": "range",
-        "candle_end": 1796976000,
+        "candle_end": 1797033600,
         "provider": "Bitstamp",
-        "live_price": 46263.62,
-        "source_time": 1796976021,
+        "live_price": 47447.5,
+        "source_time": 1797038685,
         "frames": {
           "1H": {
-            "close": 46252.51,
-            "support": 46348.64,
-            "resistance": 48803.0,
-            "trend": "bearish",
-            "state": "breakdown",
-            "candle_end": 1796976000
+            "close": 47152.25,
+            "support": 45620.0,
+            "resistance": 47092.36,
+            "trend": "mixed",
+            "state": "breakout",
+            "candle_end": 1797037200
           },
           "4H": {
-            "close": 46252.51,
-            "support": 46161.51,
+            "close": 46933.54,
+            "support": 45620.0,
             "resistance": 51085.8,
-            "trend": "bearish",
+            "trend": "mixed",
             "state": "range",
-            "candle_end": 1796976000
+            "candle_end": 1797033600
           },
           "Daily": {
-            "close": 46872.81,
+            "close": 46933.54,
             "support": 40782.16,
             "resistance": 64504.62,
             "trend": "bearish",
             "state": "range",
-            "candle_end": 1796947200
+            "candle_end": 1797033600
           }
         },
         "model": "swing_v52"
       },
       "max_age": 900
-    },
-    "derivatives": {
-      "status": "ok",
-      "data": {
-        "provider": "OKX",
-        "funding_rate": -1.48717345014e-05,
-        "open_interest_contracts": 3065674.6500000106,
-        "source_time": 1796976021
-      },
-      "max_age": 900
-    },
-    "dominance": {
-      "status": "ok",
-      "data": {
-        "btc_d": 53.96797512294458,
-        "usdt_d": 9.958996730651233,
-        "total_usd": 1722206994860.8752,
-        "source_time": 1796975992,
-        "provider": "CoinGecko",
-        "price_change_24h": -4.56109,
-        "dominance_change_24h_pp": 0.3726046416760411
-      },
-      "max_age": 1800
     }
   },
-  "scenario": "Bearish swing risk",
-  "new_alert": true,
+  "scenario": "Mixed / wait for alignment",
+  "new_alert": false,
   "news": {
     "status": "not configured"
   }
