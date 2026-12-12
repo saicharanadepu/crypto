@@ -3191,5 +3191,101 @@
     "tp1_price": 0.00030642757142857136,
     "tp3_price": 0.0003209837142857141,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "1121c1088e29c8110313110e67bc1d71867173645a1b53d38895774383b7a364",
+    "pair": "HOTUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW03:RSI-MOM-v1 Dow trend continuation",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797033600,
+    "reference_entry": 0.00029,
+    "stop": 0.0003072428571428571,
+    "tp2_price": 0.00025551428571428576,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "734b1cd2372042ee536a787559aa6e291a27a5a8eb5f5c727ad17ad079b9ee7a",
+    "pair": "HOTUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW03 Dow trend continuation",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797033600,
+    "reference_entry": 0.00029,
+    "stop": 0.0003072428571428571,
+    "tp2_price": 0.00025551428571428576,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "431e55b54ffcd956c5c48db379cae06fe9b332615aac6813e73096eab3c60418",
+    "pair": "HOTUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW05:RSI-MOM-v1 Dow secondary pullback",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797033600,
+    "reference_entry": 0.00029,
+    "stop": 0.0003072428571428571,
+    "tp2_price": 0.00025551428571428576,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "4c5d02bd7dd0c8facea5b5fb4633e4be514c1c7be357ce6ff07b9c7188d3fdd2",
+    "pair": "HOTUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW05 Dow secondary pullback",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797033600,
+    "reference_entry": 0.00029,
+    "stop": 0.0003072428571428571,
+    "tp2_price": 0.00025551428571428576,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
