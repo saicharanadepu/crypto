@@ -10632,5 +10632,29 @@
     "tp1_price": 8.01521285714286e-05,
     "tp3_price": 4.195568571428577e-05,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "b68cce1d2e34c25d2d2b319ae9580767529caef326c7a989ea658cd99d1c2549",
+    "pair": "HMSTRUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC18 Balanced price range retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bearish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797033600,
+    "reference_entry": 9.96e-05,
+    "stop": 9.420142857142858e-05,
+    "tp2_price": 0.00011039714285714283,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
