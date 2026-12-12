@@ -13580,5 +13580,29 @@
     "tp1_price": 0.0024736757142857137,
     "tp3_price": 0.0022036371428571415,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "e45533314528db1cb6b0dc48145ec916a06ff150bb8028f817ee63ecbb149eac",
+    "pair": "ANKRUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC18 Balanced price range retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797033600,
+    "reference_entry": 0.00263,
+    "stop": 0.0025220000000000004,
+    "tp2_price": 0.002845999999999999,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
