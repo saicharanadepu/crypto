@@ -1,25 +1,25 @@
 {
-  "generated_at": "2026-12-12T15:53:45.874767+00:00",
+  "generated_at": "2026-12-13T06:13:39.342874+00:00",
   "workers": {
     "liquidity": {
       "status": "ok",
       "data": {
         "provider": "DefiLlama",
-        "stablecoin_supply_usd": 281216980384.42,
-        "source_time": 1797033600
+        "stablecoin_supply_usd": 281452731620.84,
+        "source_time": 1797120000
       },
       "max_age": 172800
     },
     "dominance": {
       "status": "ok",
       "data": {
-        "btc_d": 54.508869432801056,
-        "usdt_d": 9.676723907066128,
-        "total_usd": 1772777120081.8733,
-        "source_time": 1797090376,
+        "btc_d": 54.4904552994947,
+        "usdt_d": 9.613991769317929,
+        "total_usd": 1782304783663.8296,
+        "source_time": 1797142108,
         "provider": "CoinGecko",
-        "price_change_24h": 3.31918,
-        "dominance_change_24h_pp": 1.3052856659301781
+        "price_change_24h": 2.0326,
+        "dominance_change_24h_pp": 1.77871835139495
       },
       "max_age": 1800
     },
@@ -29,62 +29,62 @@
         "provider": "Alternative.me",
         "score": 7,
         "classification": "Extreme Fear",
-        "source_time": 1797033600,
-        "current_fear_days": 30,
+        "source_time": 1797120000,
+        "current_fear_days": 31,
         "completed_fear_episodes": 129,
         "median_completed_days": 2
       },
       "max_age": 172800
     },
-    "technical": {
-      "status": "ok",
-      "data": {
-        "close": 47646.2,
-        "support": 45620.0,
-        "resistance": 51085.8,
-        "trend": "mixed",
-        "state": "range",
-        "candle_end": 1797076800,
-        "provider": "Bitstamp",
-        "live_price": 48126.74,
-        "source_time": 1797090824,
-        "frames": {
-          "1H": {
-            "close": 48003.62,
-            "support": 46373.14,
-            "resistance": 47975.0,
-            "trend": "bullish",
-            "state": "breakout",
-            "candle_end": 1797087600
-          },
-          "4H": {
-            "close": 47646.2,
-            "support": 45620.0,
-            "resistance": 51085.8,
-            "trend": "mixed",
-            "state": "range",
-            "candle_end": 1797076800
-          },
-          "Daily": {
-            "close": 46933.54,
-            "support": 40782.16,
-            "resistance": 64504.62,
-            "trend": "bearish",
-            "state": "range",
-            "candle_end": 1797033600
-          }
-        },
-        "model": "swing_v52"
-      },
-      "max_age": 900
-    },
     "derivatives": {
       "status": "ok",
       "data": {
         "provider": "OKX",
-        "funding_rate": 7.0115945291e-06,
-        "open_interest_contracts": 3267412.690000013,
-        "source_time": 1797090825
+        "funding_rate": -1.31323688373e-05,
+        "open_interest_contracts": 3283707.1500000115,
+        "source_time": 1797142419
+      },
+      "max_age": 900
+    },
+    "technical": {
+      "status": "ok",
+      "data": {
+        "close": 47932.12,
+        "support": 45620.0,
+        "resistance": 51085.8,
+        "trend": "bullish",
+        "state": "range",
+        "candle_end": 1797134400,
+        "provider": "Bitstamp",
+        "live_price": 48446.64,
+        "source_time": 1797142418,
+        "frames": {
+          "1H": {
+            "close": 48415.26,
+            "support": 47389.31,
+            "resistance": 48272.08,
+            "trend": "bullish",
+            "state": "breakout",
+            "candle_end": 1797141600
+          },
+          "4H": {
+            "close": 47932.12,
+            "support": 45620.0,
+            "resistance": 51085.8,
+            "trend": "bullish",
+            "state": "range",
+            "candle_end": 1797134400
+          },
+          "Daily": {
+            "close": 47605.73,
+            "support": 40782.16,
+            "resistance": 64504.62,
+            "trend": "bearish",
+            "state": "range",
+            "candle_end": 1797120000
+          }
+        },
+        "model": "swing_v52"
       },
       "max_age": 900
     }
