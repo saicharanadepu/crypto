@@ -1,7 +1,7 @@
 """Paper-research order flow accumulator. No exchange orders.
 Single writer; consumers must reject incomplete buckets. Quantities in BTC.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import isfinite
 
 @dataclass
@@ -11,6 +11,9 @@ class Bucket:
     notional: float = 0.0
     count: int = 0
     complete: bool = False
+    levels: dict = field(default_factory=dict)
+    high: float = 0.0
+    low: float = float('inf')
 
     def features(self):
         volume = self.buy + self.sell
@@ -63,12 +66,16 @@ class OrderFlow:
             b.sell += qty
         else:
             b.buy += qty
+        level = int(price // 10) * 10
+        volumes = b.levels.setdefault(level, [0.0, 0.0])
+        volumes[1 if maker else 0] += qty
+        b.high = max(b.high, price)
+        b.low = min(b.low, price)
         b.notional += price * qty
         b.count += 1
         self.last_id, self.last_ms = a, stamp
-        for key in list(self.buckets):
-            if key <= minute - self.retention:
-                del self.buckets[key]
+        while self.buckets and next(iter(self.buckets)) <= minute - self.retention:
+            del self.buckets[next(iter(self.buckets))]
         return True
 
     def closed_features(self, start_minute, minutes):
