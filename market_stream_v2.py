@@ -14,8 +14,9 @@ class Quote:
     received: float
 
 class QuoteCache:
-    def __init__(self):
+    def __init__(self, orderflow=None):
         self.quotes = {}
+        self.orderflow = orderflow
     def ingest(self, venue, event):
         if event.get("e") != "aggTrade":
             return False
@@ -27,6 +28,11 @@ class QuoteCache:
         previous = self.quotes.get(key)
         if previous and stamp < previous.event_ms:
             return False
+        if self.orderflow is not None and venue == "binance-futures" and symbol == "BTCUSDT":
+            try:
+                self.orderflow.ingest(event)
+            except (ValueError, KeyError, TypeError, OverflowError):
+                self.orderflow.invalidate()
         self.quotes[key] = Quote(venue,symbol,price,stamp,time.monotonic())
         return True
     def get(self, venue, symbol, max_age=10):
@@ -35,6 +41,8 @@ class QuoteCache:
             return q
         return None
     def invalidate(self, venue, symbols):
+        if self.orderflow is not None and venue == "binance-futures" and "BTCUSDT" in symbols:
+            self.orderflow.invalidate()
         for symbol in symbols:
             self.quotes.pop((venue,symbol),None)
 
