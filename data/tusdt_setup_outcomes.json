@@ -8437,5 +8437,77 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING"
+  },
+  {
+    "setup_id": "9544c8022757062adbb647f980cd36422502455f1df8efd132836c55cffe5285",
+    "pair": "TUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC12:RSI-MOM-v1 Breaker block retest",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797120000,
+    "reference_entry": 0.0032,
+    "stop": 0.003723714285714286,
+    "tp2_price": 0.0021525714285714286,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "f5853c4b5736415f5227bf904fb631dec9e9b089b252af0460b70191c16b07c3",
+    "pair": "TUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC12:RSI-VOL-v1 Breaker block retest",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797120000,
+    "reference_entry": 0.0032,
+    "stop": 0.003723714285714286,
+    "tp2_price": 0.0021525714285714286,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "082776cfd184d7261cc44110c995653f021b3b14c11a93b20744b6f7f997dcd8",
+    "pair": "TUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC12 Breaker block retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797120000,
+    "reference_entry": 0.0032,
+    "stop": 0.003723714285714286,
+    "tp2_price": 0.0021525714285714286,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
