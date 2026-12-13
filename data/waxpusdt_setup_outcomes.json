@@ -5103,5 +5103,53 @@
     "tp1_price": 0.0032849071428571425,
     "tp3_price": 0.0037516714285714277,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "4ca2879dc82eaa276c4e91fbc887aaf180fa653a53963dac58b2169fd176654b",
+    "pair": "WAXPUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC12:RSI-MOM-v1 Breaker block retest",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797120000,
+    "reference_entry": 0.00301,
+    "stop": 0.003384,
+    "tp2_price": 0.0022620000000000006,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "1faaaf493a2c17626b1e2f87dbd5081851c1840e89ef52290fd5591726cb4e72",
+    "pair": "WAXPUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC12 Breaker block retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797120000,
+    "reference_entry": 0.00301,
+    "stop": 0.003384,
+    "tp2_price": 0.0022620000000000006,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
