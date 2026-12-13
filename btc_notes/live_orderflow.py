@@ -79,3 +79,10 @@ class OrderFlow:
             return None
         return Bucket(sum(b.buy for b in rows), sum(b.sell for b in rows),
                       sum(b.notional for b in rows), sum(b.count for b in rows), True).features()
+
+    def cumulative_delta(self, start_minute, end_minute):
+        """CVD relative to an explicit anchor, only over complete closed minutes."""
+        if end_minute <= start_minute:
+            return None
+        features = self.closed_features(start_minute, end_minute-start_minute)
+        return None if features is None else features["delta"]
