@@ -36,3 +36,20 @@ def advance_position(ledger, portfolio, bar):
         return False
     closed_ms=int(bar["timestamp"])+60000 if updated.get("closed") else None
     return ledger.update(portfolio,signal_id,revision,updated,closed_ms) is not None
+
+
+def open_from_balance(ledger, portfolio, signal_id, configuration, signal, quote,
+                      risk_fraction, maintenance_rate, opened_ms):
+    """Transaction-scoped lock prevents concurrent balance-based entry decisions."""
+    from .phase307_performance import performance
+    with ledger.conn.transaction():
+        ledger.conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                            ("btc_phase307:"+portfolio,))
+        if ledger.active(portfolio) is not None:
+            return False
+        metrics=performance(ledger.conn,portfolio)
+        equity=metrics["balance"]
+        if equity<=0:
+            return False
+        return open_position(ledger,portfolio,signal_id,configuration,signal,quote,
+                             equity,risk_fraction,maintenance_rate,opened_ms)
