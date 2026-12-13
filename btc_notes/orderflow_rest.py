@@ -26,3 +26,18 @@ class BinanceTradePages:
         if not isinstance(payload, list):
             raise ValueError("unexpected Binance response")
         return payload
+
+    def first_at(self, timestamp_ms):
+        if timestamp_ms < 0:
+            raise ValueError("invalid timestamp")
+        wait = self.min_interval - (time.monotonic()-self.last_request)
+        if wait > 0:
+            time.sleep(wait)
+        url = "https://fapi.binance.com/fapi/v1/aggTrades?" + urllib.parse.urlencode(
+            dict(symbol="BTCUSDT", startTime=timestamp_ms, endTime=timestamp_ms+59999, limit=1))
+        self.last_request = time.monotonic()
+        with urllib.request.urlopen(url, timeout=self.timeout) as response:
+            payload = json.load(response)
+        if not isinstance(payload, list) or not payload:
+            return None
+        return int(payload[0]["a"])
