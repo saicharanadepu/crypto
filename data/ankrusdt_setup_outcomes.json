@@ -13597,12 +13597,22 @@
     "signal_close": 1797033600,
     "reference_entry": 0.00263,
     "stop": 0.0025220000000000004,
-    "tp2_price": 0.002845999999999999,
-    "filled": false,
+    "tp2_price": 0.002915755999999999,
+    "filled": true,
     "tp1": false,
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "PENDING",
+    "last_bar": 1797033600,
+    "entry": 0.00264132,
+    "filled_at": 1797033600,
+    "risk": 0.00011931999999999958,
+    "minute_checked_until": 1797033600,
+    "position_notional": 10.0,
+    "qty": 3785.985794981297,
+    "tp1_price": 0.0027606399999999995,
+    "tp3_price": 0.0029992799999999987,
+    "coverage_gap": true
   }
 ]
