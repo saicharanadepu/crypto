@@ -12,7 +12,7 @@ def recover_once(conn, lookback=60, max_minutes=5, max_pages=100):
     end = int(time.time())//60-2
     start = end-lookback
     present = {r[0] for r in conn.execute(
-        "SELECT minute FROM public.btc_orderflow_minute_v1 WHERE minute >= %s AND minute < %s",
+        "SELECT m.minute FROM public.btc_orderflow_minute_v1 m JOIN public.btc_orderflow_profile_v1 p USING (minute) WHERE m.minute >= %s AND m.minute < %s",
         (start,end)).fetchall()}
     missing = [m for m in range(start,end) if m not in present]
     if not missing:
