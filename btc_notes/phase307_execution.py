@@ -20,6 +20,11 @@ def open_position(ledger, portfolio, signal_id, configuration, signal, quote,
         margin=str(sizing["margin"]),maintenance_rate=str(maintenance_rate),
         close_fee_rate="0.0005",net="0",fees="0",closed=False,
         last_bar=-1,opened_ms=opened_ms)
+    timeout=signal.get("timeout_ms")
+    if timeout is not None:
+        if int(timeout)<=opened_ms:
+            return False
+        state["timeout_ms"]=int(timeout)
     if not validate_entry(state,quote):
         return False
     return ledger.open(portfolio,signal_id,configuration,state,opened_ms)
