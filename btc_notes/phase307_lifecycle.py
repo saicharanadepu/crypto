@@ -33,6 +33,9 @@ def step(state, bar):
     # Gap stop first; conservative stop priority when intrabar ordering unknown.
     if (o<=stop if side==1 else o>=stop):
         return close_fraction(s,o,1,"gap_stop")
+    deadline=s.get("timeout_ms")
+    if deadline is not None and stamp>=int(deadline):
+        return close_fraction(s,o,1,"timeout")
     pending=s.pop("pending",None)
     if pending:
         s=close_fraction(s,o,pending["fraction"],pending["reason"])
