@@ -8611,5 +8611,27 @@
     "tp1_price": 0.014939718571428572,
     "tp3_price": 0.016224865714285715,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "ea7149b1cd8646738a69042b19978fa10bd93c6ae84050b1a80d83eecb8eb1d5",
+    "pair": "HAEDALUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC14 Inverse FVG reversal",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {},
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797120000,
+    "reference_entry": 0.01581,
+    "stop": 0.012377857142857142,
+    "tp2_price": 0.02267428571428572,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
