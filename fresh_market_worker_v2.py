@@ -49,6 +49,9 @@ def run_cycle(conn, fetch=candles, clock=time.time):
             failures[asset,tf]=type(exc).__name__
     results={}
     for asset,tf in ACTIVE_SCOPES:
+        # BTC legacy entries paused during frozen strategy migration; retain peer data.
+        if asset == "BTC":
+            continue
         if (asset,tf) not in cache:
             continue
         contexts={k:v for (a,k),v in cache.items() if a==asset}
