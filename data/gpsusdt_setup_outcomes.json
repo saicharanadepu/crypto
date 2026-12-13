@@ -7110,5 +7110,27 @@
     "status": "EXPIRED",
     "last_bar": 1796860800,
     "exit_reason": "INVALID_COST_TARGET"
+  },
+  {
+    "setup_id": "4bd1499053f24630a72795c5a774579fec73b9cef4a78acd2f568ab1b4b9d928",
+    "pair": "GPSUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC18 Balanced price range retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Incomplete HTF evidence",
+    "htf_biases": {},
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797120000,
+    "reference_entry": 0.00694,
+    "stop": 0.006664857142857143,
+    "tp2_price": 0.007490285714285713,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
