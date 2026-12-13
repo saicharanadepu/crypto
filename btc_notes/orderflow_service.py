@@ -5,9 +5,11 @@ from .orderflow_recovery import replay
 from .orderflow_rest import BinanceTradePages
 
 class OrderFlowService:
-    def __init__(self, path, fetch_page=None, retention=1440):
+    def __init__(self, path=None, fetch_page=None, retention=1440, store=None):
         self.flow = OrderFlow(retention)
-        self.store = OrderFlowStore(path)
+        if store is None and path is None:
+            raise ValueError('Provide a storage adapter or SQLite path')
+        self.store = store if store is not None else OrderFlowStore(path)
         self.fetch_page = fetch_page if fetch_page is not None else BinanceTradePages()
 
     def flush(self):
