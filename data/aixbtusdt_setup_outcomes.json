@@ -21214,7 +21214,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "407d9e714638db100965081b452fb9c295c5cb0ee1b8b0be2a8cd0d57690ce82",
@@ -21236,7 +21238,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "1e55c9c606ed6e32be8c7803b957981f2b1f5d542bfe650303c26ba94f579045",
@@ -21591,5 +21595,101 @@
     "tp1_price": 0.009401577142857144,
     "tp3_price": 0.007655011428571432,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "6906d7a9b2b3c58efbfb7c2d0b85657c1b249325e726a82e08d0b6575a9b103c",
+    "pair": "AIXBTUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW03:RSI-MOM-v1 Dow trend continuation",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.00977,
+    "stop": 0.010747142857142858,
+    "tp2_price": 0.007815714285714282,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "3165f49e495139efc648a983e13a5e7fbcaebc9b633df4945adcc5157e27889a",
+    "pair": "AIXBTUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW03 Dow trend continuation",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.00977,
+    "stop": 0.010747142857142858,
+    "tp2_price": 0.007815714285714282,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "cc0ed34a13ec93eae78ddc1f46bb0974f2cac13a6d202f93bd098ad3c8ce657e",
+    "pair": "AIXBTUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW05:RSI-MOM-v1 Dow secondary pullback",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.00977,
+    "stop": 0.010747142857142858,
+    "tp2_price": 0.007815714285714282,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "1b7081cd28035aee781f3a4fd468bc4c8a69df933840901c833c1583a76b4c59",
+    "pair": "AIXBTUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW05 Dow secondary pullback",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.00977,
+    "stop": 0.010747142857142858,
+    "tp2_price": 0.007815714285714282,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
