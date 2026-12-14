@@ -4953,7 +4953,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "477b813efcafca9cdfa74fece80dd14bf05dabef08aaa94a8d5b5ac183204d58",
@@ -4975,7 +4977,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "22b43f66863304aedc47160150b6a5188118619d0b8c3622143ca04550082ccc",
@@ -4997,7 +5001,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "7015d591c08600e9f22adaaca5f137515678f04651c253925216e15335b138eb",
@@ -5120,13 +5126,23 @@
     "signal_close": 1797120000,
     "reference_entry": 0.00301,
     "stop": 0.003384,
-    "tp2_price": 0.0022620000000000006,
-    "filled": false,
+    "tp2_price": 0.0021778170000000016,
+    "filled": true,
     "tp1": false,
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "PENDING",
+    "last_bar": 1797120000,
+    "entry": 0.0030184900000000004,
+    "filled_at": 1797120000,
+    "risk": 0.00036550999999999945,
+    "minute_checked_until": 1797120000,
+    "position_notional": 10.0,
+    "qty": 3312.9147355134514,
+    "tp1_price": 0.002652980000000001,
+    "tp3_price": 0.001921960000000002,
+    "coverage_gap": true
   },
   {
     "setup_id": "1faaaf493a2c17626b1e2f87dbd5081851c1840e89ef52290fd5591726cb4e72",
@@ -5144,12 +5160,22 @@
     "signal_close": 1797120000,
     "reference_entry": 0.00301,
     "stop": 0.003384,
-    "tp2_price": 0.0022620000000000006,
-    "filled": false,
+    "tp2_price": 0.0021778170000000016,
+    "filled": true,
     "tp1": false,
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "PENDING",
+    "last_bar": 1797120000,
+    "entry": 0.0030184900000000004,
+    "filled_at": 1797120000,
+    "risk": 0.00036550999999999945,
+    "minute_checked_until": 1797120000,
+    "position_notional": 10.0,
+    "qty": 3312.9147355134514,
+    "tp1_price": 0.002652980000000001,
+    "tp3_price": 0.001921960000000002,
+    "coverage_gap": true
   }
 ]
