@@ -7991,7 +7991,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "a5fbfed8b7a160710df8f110396ad6c17f73f156d8851350b40a932e69f7c3d0",
@@ -8013,7 +8015,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "6ea40a043b00bf4dbca04928d7ce5c36fc65d9f9bcc2e41a00f789d1e54a3053",
@@ -8035,7 +8039,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "03cae0e01d6ef30dda9aa9eecbf036a7d9cc0a1c721013a3b7431530a21b65f7",
@@ -8057,7 +8063,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "dcce3925335afd4f061ffbfe63a826dc44828e742e6ae60df2bb7fc263b25689",
@@ -8079,7 +8087,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "6f8020b05d053a14a1b9fb9bf5f1f383df42318c912f0a2541f508078fc846fe",
@@ -8101,7 +8111,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "ae2fdb5edbbf6ba31ebf066b939da0635ba6e79adf8b0c15732cac4ffb9f1efd",
@@ -8123,7 +8135,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "da58be9ae3804743d4738e593d17de710af32752c14ee66c37dabfe06f80957c",
@@ -8145,7 +8159,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "cd7e3fe1aab6f9295acc4efc9926d9391652c379e9fa8b52b13ca769ea420f08",
@@ -8162,6 +8178,52 @@
     "reference_entry": 0.00973,
     "stop": 0.015256428571428572,
     "tp2_price": -0.0013228571428571412,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
+  },
+  {
+    "setup_id": "5b475e1ec4a65767f6e3464d761ca2209209aa64bb7554dc562dc0770bd6dabb",
+    "pair": "RAREUSDTUSD",
+    "timeframe": "1W",
+    "strategy": "SMC12:RSI-MOM-v1 Breaker block retest",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Top timeframe",
+    "htf_biases": {},
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.00945,
+    "stop": 0.013791428571428573,
+    "tp2_price": 0.0007671428571428551,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "06b8fd2166dd9604c249fe63928b0de1210f005f2de4f491e473a9c3c1cdfdd4",
+    "pair": "RAREUSDTUSD",
+    "timeframe": "1W",
+    "strategy": "SMC12 Breaker block retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Top timeframe",
+    "htf_biases": {},
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.00945,
+    "stop": 0.013791428571428573,
+    "tp2_price": 0.0007671428571428551,
     "filled": false,
     "tp1": false,
     "tp2": false,
