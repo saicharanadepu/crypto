@@ -50,17 +50,15 @@ def run_batch(data, model, *, start, end, limit=50, variant=None, liquidity=Fals
         raise ValueError('Insufficient closed confirmation history')
     sid=strategy_id(model)+(":"+variant if variant else "")+(":LIQ" if liquidity else "")
     suffix="warm-v5:"+",".join(confirmation_frames) if confirmation_frames else "warm-v4"
-    key=f"{asset}:{timeframe}:{sid}:{start}:{end}:{suffix}:direction-v1:{direction}:{minimum_completed}"
+    key=f"{asset}:{timeframe}:{sid}:{start}:{end}:{suffix}:direction-v2:{direction}"
     with sqlite3.connect(db,timeout=30) as conn:
         conn.execute("CREATE TABLE IF NOT EXISTS state (scope TEXT PRIMARY KEY, payload TEXT NOT NULL)")
         saved=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
         expected_payload=saved[0] if saved else None
         state=json.loads(saved[0]) if saved else dict(cursor=start-step,active=None,trades=[],batches=[])
         completed=sum(row["status"] in ("SL","TP2") for row in state["trades"])
-        remaining=max(0,minimum_completed-completed)
-        if not state.get("pending_batch") and (remaining==0 or state["cursor"]>=end-step):
-            return dict(strategy=sid,batch=[],cumulative=state["trades"],active=state["active"],resolved=0,exhausted=state["cursor"]>=end-step,target_reached=remaining==0)
-        limit=min(limit,remaining)
+        if not state.get("pending_batch") and state["cursor"]>=end-step:
+            return dict(strategy=sid,batch=[],cumulative=state["trades"],active=state["active"],resolved=0,exhausted=state["cursor"]>=end-step,target_reached=completed>=minimum_completed)
         pending=state.get("pending_batch")
         if pending:
             initial=pending["first"]
