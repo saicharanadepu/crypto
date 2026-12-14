@@ -2770,7 +2770,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "f2b1b323012a2eb0c6165a0db38e4f2c87639c341471ad673d98664597a08177",
@@ -2792,7 +2794,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "330962c24a2ca9fce5d737ba8559d7fe49f97a1470feca4316e380c03dd653ee",
@@ -2814,7 +2818,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "2af70f2c33c59111a19a8efdeaf7819e74fffd3d368017e5551f300001b2a8f3",
@@ -2836,7 +2842,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "db27f51c2f2d2c7e1ed3bc3700e3f203f12af609cf78a0ce7eb73eeff43a8ba9",
@@ -2858,7 +2866,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "f95029d8931f6837886caceb7e9e9e0ab0fd8699b5851968afb4b72059ab5473",
@@ -2880,7 +2890,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "85aa3d7adf7225322de3b5cb54f74729546131d7335381a2e0d4f082a07b7374",
@@ -2902,7 +2914,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "0ff0798076d53cf1b060361e9370d9627a09ad1b84235faf9a6b366f2c074bb7",
@@ -2924,7 +2938,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "9db6732ec83f43c301ec4945c987d401b4c3750c4d298a3518b9acd95eeb4c51",
@@ -3065,5 +3081,101 @@
     "tp1_price": 0.003772285714285716,
     "tp3_price": 0.0033208571428571462,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "8f131b28fe2b1b923b194eda44820e0affb693939e0af6760f997e9c84f19b40",
+    "pair": "PEOPLEUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW03:RSI-MOM-v1 Dow trend continuation",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.00405,
+    "stop": 0.004290857142857142,
+    "tp2_price": 0.003568285714285715,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "83a07204c1d3e4d35bea663a2d7bd2f695a45cc010e4f4d662f7d42abd32b125",
+    "pair": "PEOPLEUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW03 Dow trend continuation",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.00405,
+    "stop": 0.004290857142857142,
+    "tp2_price": 0.003568285714285715,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "963473dd567f1561b922d469ea3035d965cb490c700f0230596bbbb94e0d94db",
+    "pair": "PEOPLEUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW05:RSI-MOM-v1 Dow secondary pullback",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.00405,
+    "stop": 0.004290857142857142,
+    "tp2_price": 0.003568285714285715,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "c279f080bb417c6d27e0a13af69897c65440e14c3715b03fd8323c6e0d206ddb",
+    "pair": "PEOPLEUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW05 Dow secondary pullback",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.00405,
+    "stop": 0.004290857142857142,
+    "tp2_price": 0.003568285714285715,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
