@@ -10719,7 +10719,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "231117d2383f149be07bffabf990f79df55fe3260f0e45ac2efde1753f0ebe91",
@@ -10741,7 +10743,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "bd9d2c5cab81812858b2d11e21907f9a9f58f13998f94883fa03fdded4f8a32f",
@@ -10763,7 +10767,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "ddb6be14a779b0d3d73e5af1d7c29ef6f89b99a6ee30d01394ee0fcf892596eb",
@@ -10780,6 +10786,104 @@
     "reference_entry": 0.000762,
     "stop": 0.0013345857142857142,
     "tp2_price": -0.00038317142857142853,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
+  },
+  {
+    "setup_id": "e03967e13da434723d185350241e0b08d696284972d9ee240287d5869a6e1bc9",
+    "pair": "TLMUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW03:RSI-MOM-v1 Dow trend continuation",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.000696,
+    "stop": 0.0007726285714285715,
+    "tp2_price": 0.000542742857142857,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "ba177acee6e012d2723f7f9aac91a4edbf724d2b9ee449d91839eb1668878e51",
+    "pair": "TLMUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW03 Dow trend continuation",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.000696,
+    "stop": 0.0007726285714285715,
+    "tp2_price": 0.000542742857142857,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "1f17a5714801c33d00fc8772f58cea3b9841684c13db2598195c2a15e841c600",
+    "pair": "TLMUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW05:RSI-MOM-v1 Dow secondary pullback",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.000696,
+    "stop": 0.0007726285714285715,
+    "tp2_price": 0.000542742857142857,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "04c1c0623e4918d3ce35773fb02db33de5544f73c6b93e2e8efef62429c66ac0",
+    "pair": "TLMUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW05 Dow secondary pullback",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.000696,
+    "stop": 0.0007726285714285715,
+    "tp2_price": 0.000542742857142857,
     "filled": false,
     "tp1": false,
     "tp2": false,
