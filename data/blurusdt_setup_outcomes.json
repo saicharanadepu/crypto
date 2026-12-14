@@ -30478,7 +30478,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "9a8afeb8e47ae6845dc13a3762efcf70840cbd8531ee43ca43c2d92133aa7c8d",
@@ -30500,7 +30502,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "3d75646c59668825c72dfb9707b277ad07a97db9ffd445f46146817bbdb7e989",
@@ -30522,7 +30526,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "946cd142ad76c70675a35c3bf5da181ffcd6e02d182f0c416c6b5e3642a1124a",
@@ -30544,7 +30550,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "1f56a4dcac698f397c83e8b5639b43ef5695b17468fbb5efea3f353bb16e44ae",
