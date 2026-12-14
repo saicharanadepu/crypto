@@ -2756,7 +2756,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "1b7a97232cab22af706ead3242cb6436fb4a0b5650846b1f0cb99cc544d69df5",
@@ -2778,7 +2780,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "19e8b1d34e23397d4a1858ebe366a878e4ba61b278f39f981dc251cd44686db3",
@@ -2800,7 +2804,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "de66397d2149570c8fca6d51a05db01d96ea986440a9448aa2e91681b27d05b6",
@@ -2822,7 +2828,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "7eeac811dc7a9f93e9bebeb00a2d5aa29f314c70081353bf64c7237529d650c3",
@@ -2844,7 +2852,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "4e424cc89cc71290e50174d61ee4a18bfca4315d64a0afd06d45067782520c61",
@@ -2866,7 +2876,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "5171ce1d45b38981385125ee3bc343f1874314d6cee65c7d246fba83ef7d1117",
@@ -2888,7 +2900,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "0441da8d0c9e1e7abf0736ff8a3900f31cba87ba92fc888d4e31739d391a522d",
@@ -2905,6 +2919,152 @@
     "reference_entry": 0.0147,
     "stop": 0.02694857142857143,
     "tp2_price": -0.00979714285714286,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
+  },
+  {
+    "setup_id": "2098c3041cde3a2788cf170aa8843b0519b837088b84b32967c6382826e69446",
+    "pair": "TNSRUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC12:RSI-MOM-v1 Breaker block retest",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.0156,
+    "stop": 0.02182,
+    "tp2_price": 0.0031599999999999996,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "e48ab6637e4e28bd51f0a05cdc78949cc9102a585101f4c430e93cc9827481c3",
+    "pair": "TNSRUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC12:RSI-VOL-v1 Breaker block retest",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.0156,
+    "stop": 0.02182,
+    "tp2_price": 0.0031599999999999996,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "c1118e6d848c6902e4b161f2f69122e138344bfb434027f86316c94e83843227",
+    "pair": "TNSRUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC12 Breaker block retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.0156,
+    "stop": 0.02182,
+    "tp2_price": 0.0031599999999999996,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "5de20be7f84adeff383a338789d09c136ce742783e97850f7b95129fafd09e3b",
+    "pair": "TNSRUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC13:RSI-MOM-v1 Mitigation block retest",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.0156,
+    "stop": 0.02182,
+    "tp2_price": 0.0031599999999999996,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "43db60e47e33a84c8e0539bad22a42d707446cc4d7622b7fb04608cebeb786c4",
+    "pair": "TNSRUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC13:RSI-VOL-v1 Mitigation block retest",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.0156,
+    "stop": 0.02182,
+    "tp2_price": 0.0031599999999999996,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "18b43b3258383c48d2a5fefe04c94460cacdbb9d13962ba02c167716f3488864",
+    "pair": "TNSRUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC13 Mitigation block retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.0156,
+    "stop": 0.02182,
+    "tp2_price": 0.0031599999999999996,
     "filled": false,
     "tp1": false,
     "tp2": false,
