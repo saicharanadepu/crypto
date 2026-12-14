@@ -38646,7 +38646,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "1efec0c109f5318a622de38a96d56cf045b019b5774b8cd5ca8b10d985687f61",
@@ -38668,7 +38670,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "40fbad49cd211a4ed6f2394da7ffccc5b52f0071cb274a622ba9ec437a679c1c",
@@ -38953,5 +38957,101 @@
     "tp1_price": 0.0014695541428571433,
     "tp3_price": 0.0012042654285714296,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "ddd5c45c90db9b6f19911fcf4f906da688d6dfa2762b01c2781d505c4141f822",
+    "pair": "CELRUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW03:RSI-MOM-v1 Dow trend continuation",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.001555,
+    "stop": 0.0017411,
+    "tp2_price": 0.0011828,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "95992134fb71d9ac9633af7ed167dcbb57277cb98129a050a658d22e6f0def7c",
+    "pair": "CELRUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW03 Dow trend continuation",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.001555,
+    "stop": 0.0017411,
+    "tp2_price": 0.0011828,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "04cfc3cfafd7ee6b8d4b6af9252e064170c5d2377f6b0afc8474225aea085eb6",
+    "pair": "CELRUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW05:RSI-MOM-v1 Dow secondary pullback",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.001555,
+    "stop": 0.0017411,
+    "tp2_price": 0.0011828,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "2930f43b516b8eddf3ee8199301c229fbaaaec5c030918f84746aeeb747f179a",
+    "pair": "CELRUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW05 Dow secondary pullback",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.001555,
+    "stop": 0.0017411,
+    "tp2_price": 0.0011828,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
