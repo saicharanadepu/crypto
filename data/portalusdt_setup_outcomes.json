@@ -31050,7 +31050,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "27d09326d790e027e2ce62bcc56f083e1e7e940c4c3abc5d7e7a46cf9bcc68d6",
@@ -31072,7 +31074,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "a1f319cfbb6d5c48cb9d5d48754104e952b39dea1971a7b2898b7459820d61ed",
@@ -31094,7 +31098,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "7b167d5502077060ec17795ebab4fa56eafb4c2620642e02b5885eaa50a2b4ec",
@@ -31116,7 +31122,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "c60f456b49050cbb3a6e0fafafb1a6f60781c15236e1b18554ea800e4a3ee4c5",
@@ -31138,7 +31146,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "1a580d78f967a106981e63c4496c2b3497e986b2a86107cb372635446f9796b8",
@@ -31160,7 +31170,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "52cad9f049b88f5f1d184ab82e1cb02767647ab4f21618642f4448b855890ae0",
@@ -31182,7 +31194,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "2727e3829978d8a4555cd91d7f4f2e940e412dcdf15d42fd8135780104b413d5",
@@ -31204,7 +31218,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "76a52b0c1ce6625cd9b08af5b83d6adb2e5558718f8af6a90243be75e1cc40b0",
@@ -31226,7 +31242,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "3701d63b1e348c80d8ed8e512407796331c4fa2bae11add54fb988d4903adb69",
@@ -31248,7 +31266,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "cd9a9a159fb4cd9af0c3c68ce7db186d3fc78f42de876e4316fe648802452011",
@@ -31270,7 +31290,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "6fa59ceda5a5e7679d6185fe5f629bf2f48b3722fec97dcf53630174393e283d",
@@ -31287,6 +31309,320 @@
     "reference_entry": 0.00972,
     "stop": 0.057535142857142854,
     "tp2_price": -0.08591028571428572,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
+  },
+  {
+    "setup_id": "6061c1b911be38392d1ba232ca0d53a75688c20661815a5baef0268a3c09dbdf",
+    "pair": "PORTALUSDTUSD",
+    "timeframe": "1W",
+    "strategy": "SMC17:RSI-HID-v1:LIQ CISD reversal",
+    "version": "liquidity-v1",
+    "experiment": "adaptive-liquidity",
+    "htf_alignment": "Top timeframe",
+    "htf_biases": {},
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.01421,
+    "stop": 0.004369428571428571,
+    "atr": 0.007327142857142858,
+    "target_pools": [
+      {
+        "price": 0.01981,
+        "kind": "previous day external",
+        "swept": false,
+        "net_rr": 0.5622945178811614
+      },
+      {
+        "price": 0.05619,
+        "kind": "internal swing",
+        "swept": false,
+        "net_rr": 4.243264151902999
+      },
+      {
+        "price": 0.0603,
+        "kind": "internal swing",
+        "swept": false,
+        "net_rr": 4.659118610282047
+      }
+    ],
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "tp1_price": 0.01981,
+    "tp2_price": 0.05619,
+    "tp3_price": 0.0603
+  },
+  {
+    "setup_id": "430501d64cdde6c506f06d357f22f8f4b736deaa9511a465e10e56d6625738fb",
+    "pair": "PORTALUSDTUSD",
+    "timeframe": "1W",
+    "strategy": "SMC17:RSI-VOL-v1:LIQ CISD reversal",
+    "version": "liquidity-v1",
+    "experiment": "adaptive-liquidity",
+    "htf_alignment": "Top timeframe",
+    "htf_biases": {},
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.01421,
+    "stop": 0.004369428571428571,
+    "atr": 0.007327142857142858,
+    "target_pools": [
+      {
+        "price": 0.01981,
+        "kind": "previous day external",
+        "swept": false,
+        "net_rr": 0.5622945178811614
+      },
+      {
+        "price": 0.05619,
+        "kind": "internal swing",
+        "swept": false,
+        "net_rr": 4.243264151902999
+      },
+      {
+        "price": 0.0603,
+        "kind": "internal swing",
+        "swept": false,
+        "net_rr": 4.659118610282047
+      }
+    ],
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "tp1_price": 0.01981,
+    "tp2_price": 0.05619,
+    "tp3_price": 0.0603
+  },
+  {
+    "setup_id": "bbb7181f0b04b0cd42fb998760e55c9c04becaae9b389afb38f429bad8d4a327",
+    "pair": "PORTALUSDTUSD",
+    "timeframe": "1W",
+    "strategy": "SMC17:RSI-HID-v1 CISD reversal",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Top timeframe",
+    "htf_biases": {},
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.01421,
+    "stop": 0.0058348571428571425,
+    "tp2_price": 0.030960285714285718,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "0a18687253578754831d903053e601e239541db3b1e5edbc8a86ce81887765ef",
+    "pair": "PORTALUSDTUSD",
+    "timeframe": "1W",
+    "strategy": "SMC17:RSI-VOL-v1 CISD reversal",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Top timeframe",
+    "htf_biases": {},
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.01421,
+    "stop": 0.0058348571428571425,
+    "tp2_price": 0.030960285714285718,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "f86e84c0c1629f39fa2bf8eeee015f6a659926cd84ecaf5240184ee9a19b41e8",
+    "pair": "PORTALUSDTUSD",
+    "timeframe": "1W",
+    "strategy": "SMC17 CISD reversal",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Top timeframe",
+    "htf_biases": {},
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.01421,
+    "stop": 0.0058348571428571425,
+    "tp2_price": 0.030960285714285718,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "a759e8a203a1ec03a665efc3149f8f79346f44a6033315c160fd260b1b816e19",
+    "pair": "PORTALUSDTUSD",
+    "timeframe": "1W",
+    "strategy": "SMC18:RSI-HID-v1:LIQ Balanced price range retest",
+    "version": "liquidity-v1",
+    "experiment": "adaptive-liquidity",
+    "htf_alignment": "Top timeframe",
+    "htf_biases": {},
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.01421,
+    "stop": 0.006629428571428572,
+    "atr": 0.007327142857142858,
+    "target_pools": [
+      {
+        "price": 0.01981,
+        "kind": "previous day external",
+        "swept": false,
+        "net_rr": 0.7289928467059159
+      },
+      {
+        "price": 0.05619,
+        "kind": "internal swing",
+        "swept": false,
+        "net_rr": 5.501225985764794
+      },
+      {
+        "price": 0.0603,
+        "kind": "internal swing",
+        "swept": false,
+        "net_rr": 6.040365023739835
+      }
+    ],
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "tp1_price": 0.01981,
+    "tp2_price": 0.05619,
+    "tp3_price": 0.0603
+  },
+  {
+    "setup_id": "f61fa7ca83bf30426055793f3a44869b27ecd05790010efd0efd05dd444556f6",
+    "pair": "PORTALUSDTUSD",
+    "timeframe": "1W",
+    "strategy": "SMC18:RSI-VOL-v1:LIQ Balanced price range retest",
+    "version": "liquidity-v1",
+    "experiment": "adaptive-liquidity",
+    "htf_alignment": "Top timeframe",
+    "htf_biases": {},
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.01421,
+    "stop": 0.006629428571428572,
+    "atr": 0.007327142857142858,
+    "target_pools": [
+      {
+        "price": 0.01981,
+        "kind": "previous day external",
+        "swept": false,
+        "net_rr": 0.7289928467059159
+      },
+      {
+        "price": 0.05619,
+        "kind": "internal swing",
+        "swept": false,
+        "net_rr": 5.501225985764794
+      },
+      {
+        "price": 0.0603,
+        "kind": "internal swing",
+        "swept": false,
+        "net_rr": 6.040365023739835
+      }
+    ],
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "tp1_price": 0.01981,
+    "tp2_price": 0.05619,
+    "tp3_price": 0.0603
+  },
+  {
+    "setup_id": "47f701881f121fe556c11fb7d1d2f8fff55773ec5572caedd0791ff8a4dc94ae",
+    "pair": "PORTALUSDTUSD",
+    "timeframe": "1W",
+    "strategy": "SMC18:RSI-HID-v1 Balanced price range retest",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Top timeframe",
+    "htf_biases": {},
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.01421,
+    "stop": 0.008094857142857143,
+    "tp2_price": 0.026440285714285715,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "affb147797af91b057d2bdc362dd17caa2412d52d82102470d94a5fe4f530e73",
+    "pair": "PORTALUSDTUSD",
+    "timeframe": "1W",
+    "strategy": "SMC18:RSI-VOL-v1 Balanced price range retest",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Top timeframe",
+    "htf_biases": {},
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.01421,
+    "stop": 0.008094857142857143,
+    "tp2_price": 0.026440285714285715,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "c7e74b6d1b2d90686c98708337c5e5bd69c144215be50c4fe0a1cf07b9e9a3bc",
+    "pair": "PORTALUSDTUSD",
+    "timeframe": "1W",
+    "strategy": "SMC18 Balanced price range retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Top timeframe",
+    "htf_biases": {},
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.01421,
+    "stop": 0.008094857142857143,
+    "tp2_price": 0.026440285714285715,
     "filled": false,
     "tp1": false,
     "tp2": false,
