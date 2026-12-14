@@ -5265,7 +5265,7 @@
         "net_rr": 2.426081814509275
       }
     ],
-    "filled": false,
+    "filled": true,
     "tp1": false,
     "tp2": false,
     "tp3": false,
@@ -5273,7 +5273,15 @@
     "status": "PENDING",
     "tp1_price": 0.0125,
     "tp2_price": 0.00672,
-    "tp3_price": 0.00554
+    "tp3_price": 0.00554,
+    "last_bar": 1796601600,
+    "entry": 0.012823585,
+    "filled_at": 1796601600,
+    "risk": 0.0029569864285714283,
+    "minute_checked_until": 1796601600,
+    "position_notional": 10.0,
+    "qty": 779.8131333788484,
+    "coverage_gap": true
   },
   {
     "setup_id": "139c6b3414ea964ff200c0fd3fbbe1146cbf619844dc067747081f35e2fc483b",
@@ -5310,7 +5318,7 @@
         "net_rr": 2.426081814509275
       }
     ],
-    "filled": false,
+    "filled": true,
     "tp1": false,
     "tp2": false,
     "tp3": false,
@@ -5318,7 +5326,15 @@
     "status": "PENDING",
     "tp1_price": 0.0125,
     "tp2_price": 0.00672,
-    "tp3_price": 0.00554
+    "tp3_price": 0.00554,
+    "last_bar": 1796601600,
+    "entry": 0.012823585,
+    "filled_at": 1796601600,
+    "risk": 0.0029569864285714283,
+    "minute_checked_until": 1796601600,
+    "position_notional": 10.0,
+    "qty": 779.8131333788484,
+    "coverage_gap": true
   },
   {
     "setup_id": "04b0eeded22e7d3d9db7529b8f35db387470922a63a960db746283ef047fc70c",
@@ -5334,13 +5350,23 @@
     "signal_close": 1796601600,
     "reference_entry": 0.01283,
     "stop": 0.015605285714285714,
-    "tp2_price": 0.00727942857142857,
-    "filled": false,
+    "tp2_price": 0.006425673357142859,
+    "filled": true,
     "tp1": false,
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "PENDING",
+    "last_bar": 1796601600,
+    "entry": 0.012823585,
+    "filled_at": 1796601600,
+    "risk": 0.0027817007142857137,
+    "minute_checked_until": 1796601600,
+    "position_notional": 10.0,
+    "qty": 779.8131333788484,
+    "tp1_price": 0.010041884285714286,
+    "tp3_price": 0.004478482857142859,
+    "coverage_gap": true
   },
   {
     "setup_id": "0374a293b398e63b0f2a8242508a607110d677e8990da1ac6e29163b18cb1e21",
@@ -5356,13 +5382,23 @@
     "signal_close": 1796601600,
     "reference_entry": 0.01283,
     "stop": 0.015605285714285714,
-    "tp2_price": 0.00727942857142857,
-    "filled": false,
+    "tp2_price": 0.006425673357142859,
+    "filled": true,
     "tp1": false,
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "PENDING",
+    "last_bar": 1796601600,
+    "entry": 0.012823585,
+    "filled_at": 1796601600,
+    "risk": 0.0027817007142857137,
+    "minute_checked_until": 1796601600,
+    "position_notional": 10.0,
+    "qty": 779.8131333788484,
+    "tp1_price": 0.010041884285714286,
+    "tp3_price": 0.004478482857142859,
+    "coverage_gap": true
   },
   {
     "setup_id": "e31c241393e1aa94dca4aeb27a13236020b20f6be18693c08e427f0a4eb5433f",
@@ -5378,13 +5414,23 @@
     "signal_close": 1796601600,
     "reference_entry": 0.01283,
     "stop": 0.015605285714285714,
-    "tp2_price": 0.00727942857142857,
-    "filled": false,
+    "tp2_price": 0.006425673357142859,
+    "filled": true,
     "tp1": false,
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "PENDING",
+    "last_bar": 1796601600,
+    "entry": 0.012823585,
+    "filled_at": 1796601600,
+    "risk": 0.0027817007142857137,
+    "minute_checked_until": 1796601600,
+    "position_notional": 10.0,
+    "qty": 779.8131333788484,
+    "tp1_price": 0.010041884285714286,
+    "tp3_price": 0.004478482857142859,
+    "coverage_gap": true
   },
   {
     "setup_id": "cdd401edc5c7157b3a261b71ee4a3d93d6b9fc4cd1f8d8375c92eafaa58527f4",
@@ -5421,7 +5467,7 @@
         "net_rr": 2.426081814509275
       }
     ],
-    "filled": false,
+    "filled": true,
     "tp1": false,
     "tp2": false,
     "tp3": false,
@@ -5429,7 +5475,15 @@
     "status": "PENDING",
     "tp1_price": 0.0125,
     "tp2_price": 0.00672,
-    "tp3_price": 0.00554
+    "tp3_price": 0.00554,
+    "last_bar": 1796601600,
+    "entry": 0.012823585,
+    "filled_at": 1796601600,
+    "risk": 0.0029569864285714283,
+    "minute_checked_until": 1796601600,
+    "position_notional": 10.0,
+    "qty": 779.8131333788484,
+    "coverage_gap": true
   },
   {
     "setup_id": "65480ce541cb7f0418f73b9b5a963a6eca50013294a578671d1f8a1a0d0101d8",
@@ -5466,7 +5520,7 @@
         "net_rr": 2.426081814509275
       }
     ],
-    "filled": false,
+    "filled": true,
     "tp1": false,
     "tp2": false,
     "tp3": false,
@@ -5474,7 +5528,15 @@
     "status": "PENDING",
     "tp1_price": 0.0125,
     "tp2_price": 0.00672,
-    "tp3_price": 0.00554
+    "tp3_price": 0.00554,
+    "last_bar": 1796601600,
+    "entry": 0.012823585,
+    "filled_at": 1796601600,
+    "risk": 0.0029569864285714283,
+    "minute_checked_until": 1796601600,
+    "position_notional": 10.0,
+    "qty": 779.8131333788484,
+    "coverage_gap": true
   },
   {
     "setup_id": "124c6b3228a66947f0222c8d4ac24600c52b246a79e0d8d6576526bb07aac3e7",
@@ -5490,13 +5552,23 @@
     "signal_close": 1796601600,
     "reference_entry": 0.01283,
     "stop": 0.015605285714285714,
-    "tp2_price": 0.00727942857142857,
-    "filled": false,
+    "tp2_price": 0.006425673357142859,
+    "filled": true,
     "tp1": false,
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "PENDING",
+    "last_bar": 1796601600,
+    "entry": 0.012823585,
+    "filled_at": 1796601600,
+    "risk": 0.0027817007142857137,
+    "minute_checked_until": 1796601600,
+    "position_notional": 10.0,
+    "qty": 779.8131333788484,
+    "tp1_price": 0.010041884285714286,
+    "tp3_price": 0.004478482857142859,
+    "coverage_gap": true
   },
   {
     "setup_id": "b3d995c6d72a6548b3716e35f0934d70aabc15f9f681b7a6d255b325ad7a0eeb",
@@ -5512,13 +5584,23 @@
     "signal_close": 1796601600,
     "reference_entry": 0.01283,
     "stop": 0.015605285714285714,
-    "tp2_price": 0.00727942857142857,
-    "filled": false,
+    "tp2_price": 0.006425673357142859,
+    "filled": true,
     "tp1": false,
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "PENDING",
+    "last_bar": 1796601600,
+    "entry": 0.012823585,
+    "filled_at": 1796601600,
+    "risk": 0.0027817007142857137,
+    "minute_checked_until": 1796601600,
+    "position_notional": 10.0,
+    "qty": 779.8131333788484,
+    "tp1_price": 0.010041884285714286,
+    "tp3_price": 0.004478482857142859,
+    "coverage_gap": true
   },
   {
     "setup_id": "48e5eeb18aa457d44ee9d0e30bd5c12767f6241e777f9f7971ae2377b4901a15",
@@ -5534,12 +5616,22 @@
     "signal_close": 1796601600,
     "reference_entry": 0.01283,
     "stop": 0.015605285714285714,
-    "tp2_price": 0.00727942857142857,
-    "filled": false,
+    "tp2_price": 0.006425673357142859,
+    "filled": true,
     "tp1": false,
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "PENDING",
+    "last_bar": 1796601600,
+    "entry": 0.012823585,
+    "filled_at": 1796601600,
+    "risk": 0.0027817007142857137,
+    "minute_checked_until": 1796601600,
+    "position_notional": 10.0,
+    "qty": 779.8131333788484,
+    "tp1_price": 0.010041884285714286,
+    "tp3_price": 0.004478482857142859,
+    "coverage_gap": true
   }
 ]
