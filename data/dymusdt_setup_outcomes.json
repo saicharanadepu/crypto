@@ -9338,7 +9338,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "c939af137922e94a5986ef05a5eeb9ce35de79ae8c6376922bd828827fffa531",
@@ -9360,7 +9362,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "f076a3d8da7b1d74a5ee3132c21f7f81b113604283b400c3a3d54d6259916845",
