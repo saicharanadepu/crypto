@@ -16322,5 +16322,27 @@
     "tp1_price": 0.017081744285714285,
     "tp3_price": 0.023171202857142855,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "e8b5230511861df2efd80d96e490ac78913f3e8948a6f751115f4b27156e5164",
+    "pair": "SAGAUSDTUSD",
+    "timeframe": "1W",
+    "strategy": "SMC10 Equal highs/lows liquidity sweep",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Top timeframe",
+    "htf_biases": {},
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.01304,
+    "stop": 0.009467857142857142,
+    "tp2_price": 0.020184285714285714,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
