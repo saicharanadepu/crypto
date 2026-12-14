@@ -5614,7 +5614,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "8f067e154d630a8a4bdd3005c0e8fccb9a4038bbd5262a5bc745ea7cae01539c",
@@ -5636,7 +5638,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "a15383aedd68cd040bcdbfddc7cfcd66d0fec0afe502255bc40168be697314df",
@@ -5673,5 +5677,101 @@
     "tp1_price": 0.005839975714285713,
     "tp3_price": 0.00613423714285714,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "5193732d8ac4d890e2216a03f778e5396eaa86c0b7d0dc75f98572f73110609e",
+    "pair": "MAVUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW03:RSI-MOM-v1 Dow trend continuation",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.0058,
+    "stop": 0.006387285714285714,
+    "tp2_price": 0.00462542857142857,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "b350be373f6ff19e7bd00e133e1aed78e933857ac9144e1ffdfff8c6b3eff9c5",
+    "pair": "MAVUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW03 Dow trend continuation",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.0058,
+    "stop": 0.006387285714285714,
+    "tp2_price": 0.00462542857142857,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "e3c747c3db8d5b3aa5128d21cba12a09c5fdd4157113276a550c8756d4c18733",
+    "pair": "MAVUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW05:RSI-MOM-v1 Dow secondary pullback",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.0058,
+    "stop": 0.006387285714285714,
+    "tp2_price": 0.00462542857142857,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "18d30e7202b9da6d207a0e6f9747f382ae58965e924f0c1e2aa8a86bdc01bc3b",
+    "pair": "MAVUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW05 Dow secondary pullback",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.0058,
+    "stop": 0.006387285714285714,
+    "tp2_price": 0.00462542857142857,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
