@@ -4030,7 +4030,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "ad7b36f99d52dcf8e3d0b1f5214cc335bfbf0f7fcdca906ccdee200094fe58f8",
@@ -4052,7 +4054,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "98ce79a364842346c34a0828cfd30475dc719ddd4ea056395bfae42ff528e29e",
@@ -4068,13 +4072,23 @@
     "signal_close": 1796601600,
     "reference_entry": 0.000339,
     "stop": 0.00046618571428571427,
-    "tp2_price": 8.462857142857146e-05,
-    "filled": false,
+    "tp2_price": 4.591350714285735e-05,
+    "filled": true,
     "tp1": false,
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "PENDING",
+    "last_bar": 1796601600,
+    "entry": 0.00033883050000000004,
+    "filled_at": 1796601600,
+    "risk": 0.00012735521428571423,
+    "minute_checked_until": 1796601600,
+    "position_notional": 10.0,
+    "qty": 29513.28171460361,
+    "tp1_price": 0.0002114752857142858,
+    "tp3_price": -4.323514285714265e-05,
+    "coverage_gap": true
   },
   {
     "setup_id": "5f666c3a0c94f26c42c9f4753efe6b5d84f086f13b1c7f4661b39fce5c4e1aa2",
@@ -4090,13 +4104,23 @@
     "signal_close": 1796601600,
     "reference_entry": 0.000339,
     "stop": 0.00046618571428571427,
-    "tp2_price": 8.462857142857146e-05,
-    "filled": false,
+    "tp2_price": 4.591350714285735e-05,
+    "filled": true,
     "tp1": false,
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "PENDING",
+    "last_bar": 1796601600,
+    "entry": 0.00033883050000000004,
+    "filled_at": 1796601600,
+    "risk": 0.00012735521428571423,
+    "minute_checked_until": 1796601600,
+    "position_notional": 10.0,
+    "qty": 29513.28171460361,
+    "tp1_price": 0.0002114752857142858,
+    "tp3_price": -4.323514285714265e-05,
+    "coverage_gap": true
   },
   {
     "setup_id": "352075faa6c91d04ed47abb09010b6bf1bea3ecdefefb079615283e78429393f",
@@ -4118,7 +4142,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "65ba086497683f0763a8acdfe6d36647fa073a0b738a0e2500379ada847e68c4",
@@ -4140,7 +4166,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "414a43eafdf4cfb07649450a6f06ee68895c9b29511769cb4a2c26e63e2d3e78",
@@ -4162,7 +4190,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "b37e60203ca3124cbb3a016c4717611e50d2faab42b7a2f3597a0f64f80b7bf5",
@@ -4179,6 +4209,104 @@
     "reference_entry": 0.000339,
     "stop": 0.0005610857142857144,
     "tp2_price": -0.00010517142857142871,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "EXPIRED",
+    "last_bar": 1796601600,
+    "exit_reason": "INVALID_COST_TARGET"
+  },
+  {
+    "setup_id": "bd4bd4ecc37ae706baa7ab4841934d3428e89acc1d4377e868456da7753e8e6d",
+    "pair": "VTHOUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW03:RSI-MOM-v1 Dow trend continuation",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.000333,
+    "stop": 0.0003615285714285714,
+    "tp2_price": 0.00027594285714285723,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "a61e46acf05501e3c13bfae0b7aa5febff11321d9c23e818af3b23957c55d852",
+    "pair": "VTHOUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW03 Dow trend continuation",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.000333,
+    "stop": 0.0003615285714285714,
+    "tp2_price": 0.00027594285714285723,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "de4f2bbae9c96f220ce1f5c7bd76ae710f87ccbb6bd9b3af7a0d7592031b4e4f",
+    "pair": "VTHOUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW05:RSI-MOM-v1 Dow secondary pullback",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.000333,
+    "stop": 0.0003615285714285714,
+    "tp2_price": 0.00027594285714285723,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "ca41e2bfba45ce92504c0ec0d5af45b39c1113c466c86bd43675ab50468071ed",
+    "pair": "VTHOUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW05 Dow secondary pullback",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.000333,
+    "stop": 0.0003615285714285714,
+    "tp2_price": 0.00027594285714285723,
     "filled": false,
     "tp1": false,
     "tp2": false,
