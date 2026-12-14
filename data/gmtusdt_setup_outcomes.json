@@ -5057,5 +5057,101 @@
     "tp1_price": 0.0048513471428571426,
     "tp3_price": 0.005569551428571428,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "afee56dbf2158d36b6e36059f54e5d789d9de5f0a1f6abe559729a146dcc24b6",
+    "pair": "GMTUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW03:RSI-MOM-v1 Dow trend continuation",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.00418,
+    "stop": 0.004523285714285715,
+    "tp2_price": 0.003493428571428569,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "fa6f94271f16bcf6aa54bbac9fe9389d179dfbd11223708a488323025935b5c2",
+    "pair": "GMTUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW03 Dow trend continuation",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.00418,
+    "stop": 0.004523285714285715,
+    "tp2_price": 0.003493428571428569,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "4b70887e51ca1e99aebfaf3bbe7e38c27944022f8e9e6b8024f724e44ab1733b",
+    "pair": "GMTUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW05:RSI-MOM-v1 Dow secondary pullback",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.00418,
+    "stop": 0.004523285714285715,
+    "tp2_price": 0.003493428571428569,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "fe2aa401a05418c9f8ad22e6a01f5e407f56dce1fb8a9701ce55ad0b60b88926",
+    "pair": "GMTUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW05 Dow secondary pullback",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797206400,
+    "reference_entry": 0.00418,
+    "stop": 0.004523285714285715,
+    "tp2_price": 0.003493428571428569,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
