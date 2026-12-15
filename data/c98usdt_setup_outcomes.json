@@ -30941,5 +30941,101 @@
     "tp1_price": 0.0066360528571428575,
     "tp3_price": 0.005735248571428572,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "72c8bf0339125b479dd924b9c8b4e0e29be5ba917aed4cd6b3b82fb2efec5e68",
+    "pair": "C98USDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW03:RSI-MOM-v1 Dow trend continuation",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797292800,
+    "reference_entry": 0.00676,
+    "stop": 0.007633428571428571,
+    "tp2_price": 0.005013142857142858,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "8845de8a6495bc5ced16188a83080c84f6d1ae6070dd026fbc756f82000c9519",
+    "pair": "C98USDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW03 Dow trend continuation",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797292800,
+    "reference_entry": 0.00676,
+    "stop": 0.007633428571428571,
+    "tp2_price": 0.005013142857142858,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "888a34d3c124180c70508d9aa72101ac9ba7f0077f7db90a1d65fb3917bcb64e",
+    "pair": "C98USDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW05:RSI-MOM-v1 Dow secondary pullback",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797292800,
+    "reference_entry": 0.00676,
+    "stop": 0.007633428571428571,
+    "tp2_price": 0.005013142857142858,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "4220b89a67ba8312e50e6fd78725a25b4995d489b2ce8247fa8a7263af420f91",
+    "pair": "C98USDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW05 Dow secondary pullback",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797292800,
+    "reference_entry": 0.00676,
+    "stop": 0.007633428571428571,
+    "tp2_price": 0.005013142857142858,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
