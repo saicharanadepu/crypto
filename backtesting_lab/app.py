@@ -100,14 +100,14 @@ def render():
         plans = [(s, f) for s in models for f in ([()] if not s.endswith(":LIQ") else ([()] if "RSI + Liquidity" in stages else []) + ([htf] if "RSI + Liquidity + HTF" in stages and htf else []))]
     else:
         plans = [(s, confirmation_frames) for s in models]
-    # BTC-only by default: never fetch peer candles without explicit opt-in.
-    allow_peer=st.checkbox("Allow ETH data for DOW09 intermarket confirmation",value=False,key="bt_allow_eth_peer")
+    # Include required intermarket data by default; explicit opt-out is a partial run.
+    allow_peer=st.checkbox("Allow ETH data for DOW09 intermarket confirmation",value=True,key="bt_allow_eth_peer")
     if not allow_peer:
         skipped=sum(s.split(":")[0]=="DOW09" for s,f in plans)
         plans=[(s,f) for s,f in plans if s.split(":")[0]!="DOW09"]
         models=[s for s in models if s.split(":")[0]!="DOW09"]
         if skipped:
-            st.caption(f"{skipped} DOW09 configurations skipped (BTC-only mode).")
+            st.warning(f"{skipped} DOW09 configurations skipped; this is a partial strategy run.")
     def scope_key(sid, frames):
         suffix = "warm-v5:"+",".join(frames) if frames else "warm-v4"
         return f"{asset}:{timeframe}:{sid}:{start}:{end}:{suffix}:direction-v2:{direction}"
@@ -311,7 +311,7 @@ def render():
             equity=pd.Series([0.0]+returns).cumsum()
             gross_win=sum(max(0,r) for r in returns)
             gross_loss=sum(max(0,-r) for r in returns)
-            return {"Resolved":n,"Pass":wins,"Fail":losses,"Win rate %":round(100*wins/n,2) if n else None,"Expired":sum(r["status"]=="EXPIRED" for r in rows),"Net R":round(sum(returns),3),"Profit factor":round(gross_win/gross_loss,3) if gross_loss else None,"Max drawdown R":round(float((equity.cummax()-equity).max()),3)}
+            return {"Resolved":n,"Pass":wins,"Fail":losses,"Win rate %":round(100*wins/n,2) if n else None,"Expired":sum(r["status"]=="EXPIRED" for r in rows),"Net R":round(sum(returns),3),"Net expectancy R":round(sum(returns)/len(returns),4) if returns else None,"Profit factor":round(gross_win/gross_loss,3) if gross_loss else None,"Max drawdown R":round(float((equity.cummax()-equity).max()),3)}
         latest=[]; cumulative=[]; trades=[]; curves=[]
         if DEFAULT_RESULTS.exists():
             with sqlite3.connect(DEFAULT_RESULTS) as conn:
@@ -350,11 +350,13 @@ def render():
                 frame=pd.DataFrame(records)
                 if title=="Cumulative leaderboard":
                     a,b,c=st.columns(3)
-                    minimum=a.number_input("Minimum resolved trades",min_value=0,value=0,step=50)
+                    minimum=a.number_input("Minimum resolved trades",min_value=0,value=minimum_completed,step=50)
                     threshold=b.number_input("Minimum win rate %",min_value=0.0,max_value=100.0,value=minimum_rate,step=5.0)
                     profitable=c.checkbox("Positive net R only")
                     st.caption("Qualification filters are research screens, not proof of profitability. Unfiltered execution data remains saved.")
-                    frame=frame[(frame["Resolved"]>=minimum)&(pd.to_numeric(frame["Win rate %"],errors="coerce").fillna(-1)>=threshold)]
+                    frame["Qualification"]=["Insufficient sample" if n<minimum else "Pass" if pd.notna(rate) and rate>=threshold else "Fail" for n,rate in zip(frame["Resolved"],frame["Win rate %"])]
+                    qualified=st.checkbox("Show only passing screens",value=False,key="bt_only_qualified")
+                    if qualified: frame=frame[frame["Qualification"]=="Pass"]
                     if profitable: frame=frame[frame["Net R"]>0]
                     frame=frame.sort_values(["Net R","Win rate %","Resolved"],ascending=False,na_position="last").reset_index(drop=True)
                     frame.insert(0,"Rank",range(1,len(frame)+1))
