@@ -33,18 +33,19 @@ class LocalRegression(unittest.TestCase):
             self.assertEqual(len(b["cumulative"]),4)
             self.assertGreater(b["batch"][0]["signal_close"],a["batch"][-1]["signal_close"])
             self.assertTrue(all(x["status"]=="SL" for x in b["cumulative"]))
-    def test_completed_target(self):
-        import sqlite3,json
-        with tempfile.TemporaryDirectory() as tmp:
-            db=Path(tmp)/"test.sqlite"
-            with sqlite3.connect(db) as conn:
-                conn.execute("CREATE TABLE state(scope TEXT PRIMARY KEY,payload TEXT NOT NULL)")
-                conn.execute("INSERT INTO state VALUES (?,?)",("BTC:1M:SMC01:30000:72000:warm-v4",json.dumps(dict(cursor=30000,active=None,trades=[dict(status="SL")]*500,batches=[]))))
-            with patch("backtesting_lab.runner.detect") as detector:
-                result=run_batch(history(),"Strict",start=30000,end=72000,db=db)
-                self.assertTrue(result["target_reached"])
-                self.assertEqual(result["resolved"],0)
-                detector.assert_not_called()
+    def test_screening_target_does_not_stop_execution(self):
+        def signal(window,side,model,htf,peer):
+            if side==-1:return {}
+            return {"Reference entry":100.,"Direction":"Long","Stop":95.,"TP2":110.,"Signal UTC":pd.Timestamp(int(window.timestamp.iloc[-1]),unit="s",tz="UTC")}
+        with tempfile.TemporaryDirectory() as tmp, patch("backtesting_lab.runner.detect",side_effect=signal):
+            args=dict(start=30000,end=72000,limit=2,db=Path(tmp)/"test.sqlite",direction=1,minimum_completed=2)
+            first=run_batch(history(),"Strict",**args)
+            self.assertTrue(first["target_reached"])
+            self.assertFalse(first["exhausted"])
+            second=run_batch(history(),"Strict",**args)
+            self.assertEqual(second["resolved"],2)
+            self.assertEqual(len(second["cumulative"]),4)
+            self.assertGreater(second["batch"][0]["signal_close"],first["batch"][-1]["signal_close"])
     def test_interrupted_batch_resume(self):
         import sqlite3,json
         def signal(window,side,model,htf,peer):
