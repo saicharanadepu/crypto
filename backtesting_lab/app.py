@@ -145,8 +145,8 @@ def render():
             except Exception as e:
                 st.error(str(e))
         coverage_rows=[(asset,*cached_coverage(asset,begin)) for asset,begin in required]
-        for asset,n,total in coverage_rows:
-            st.caption(f"{asset} cache: {n:,}/{total:,} candles | {max(0,total-n):,} missing")
+        for coverage_asset,n,total in coverage_rows:
+            st.caption(f"{coverage_asset} cache: {n:,}/{total:,} candles | {max(0,total-n):,} missing")
         ready=all(n==total for asset,n,total in coverage_rows)
         if not ready: st.info("Use Download / repair historical data to approve missing history before execution.")
         with st.expander("Manage downloaded candle snapshots"):
@@ -254,8 +254,9 @@ def render():
                 def execute(i,sid,frames):
                     with job["lock"]: job["states"][i]=("Running","")
                     model,variant,liquidity=unpack(sid)
+                    signal_cache=BoundedSignals()
                     while True:
-                        result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith("DOW09") else None,signal_cache=BoundedSignals(),timeframe=timeframe,confirmation_frames=frames,cancel_event=job["cancel"],asset=asset,direction=direction,minimum_completed=minimum_completed)
+                        result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith("DOW09") else None,signal_cache=signal_cache,timeframe=timeframe,confirmation_frames=frames,cancel_event=job["cancel"],asset=asset,direction=direction,minimum_completed=minimum_completed)
                         if result["exhausted"] or result.get("cancelled") or job["cancel"].is_set():
                             return result
                 with ThreadPoolExecutor(max_workers=int(worker_count)) as pool:
