@@ -34,6 +34,18 @@ else:
         rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
         return rss * (1 if sys.platform == "darwin" else 1024)
 
+def current_rss_bytes():
+    """Current resident memory, or None when unavailable."""
+    try:
+        if sys.platform.startswith("linux"):
+            import os
+            with open("/proc/self/statm", encoding="ascii") as f:
+                return int(f.read().split()[1]) * os.sysconf("SC_PAGE_SIZE")
+        import psutil
+        return psutil.Process().memory_info().rss
+    except (ImportError, OSError, ValueError, IndexError):
+        return None
+
 def measure_cycle(conn, fetch, *, cycle=None):
     if cycle is None:
         from fresh_market_worker_v2 import run_cycle
@@ -47,15 +59,20 @@ def measure_cycle(conn, fetch, *, cycle=None):
     if owned:
         tracemalloc.start()
     before=tracemalloc.get_traced_memory()[0]
+    rss_before=current_rss_bytes()
     start=time.perf_counter()
     cpu_start=time.process_time()
     try:
         result=cycle(conn,fetch=counted)
         current,peak=tracemalloc.get_traced_memory()
+        rss_after=current_rss_bytes()
         return result,dict(seconds=time.perf_counter()-start,cpu_seconds=time.process_time()-cpu_start,
             provider_calls=sum(calls.values()),
             calls_by_scope=calls,python_retained_bytes=current-before,
-            python_peak_bytes=peak,process_lifetime_peak_rss_bytes=peak_rss_bytes())
+            python_peak_bytes=peak,python_peak_scope='cycle' if owned else 'existing_trace',
+            rss_before_bytes=rss_before,rss_after_bytes=rss_after,
+            rss_delta_bytes=rss_after-rss_before if rss_before is not None and rss_after is not None else None,
+            process_lifetime_peak_rss_bytes=peak_rss_bytes())
     finally:
         if owned:
             tracemalloc.stop()
