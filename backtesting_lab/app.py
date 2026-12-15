@@ -51,8 +51,12 @@ def render():
     [data-testid="stMarkdownContainer"] p {margin-bottom:0.25rem;}
     @media(max-width:700px){.stMainBlockContainer,.main .block-container{padding-left:0.65rem;padding-right:0.65rem;}}
     </style>""",unsafe_allow_html=True)
-    st.title("BTC Backtesting Lab")
-    st.caption("Local research only | BTC/USD | Multi-timeframe research prototype")
+    st.title("Backtesting Lab")
+    asset=st.selectbox("Coin",["BTC","ETH","SOL","ZEC"])
+    direction=st.selectbox("Direction",[1,-1],format_func=lambda d:"BUY" if d==1 else "SELL")
+    minimum_completed=int(st.number_input("Screening minimum completed trades",min_value=1,value=500))
+    minimum_rate=float(st.number_input("Screening minimum win rate %",min_value=0.0,max_value=100.0,value=20.0))
+    st.caption("Local research only | Multi-asset research prototype")
     st.warning("Research prototype: full historical warmup and execution validation pending. Results are not production-equivalent.")
     a,b,c,h=st.columns([1,1,0.65,1.5])
     start_date=a.date_input("Start date (UTC)",dt.date.today()-dt.timedelta(days=30))
@@ -106,8 +110,8 @@ def render():
             st.caption(f"{skipped} DOW09 configurations skipped (BTC-only mode).")
     def scope_key(sid, frames):
         suffix = "warm-v5:"+",".join(frames) if frames else "warm-v4"
-        return f"BTC:{timeframe}:{sid}:{start}:{end}:{suffix}"
-    st.caption(f"{len(plans)} independent configurations | target {50*len(plans):,} resolved trades per run")
+        return f"{asset}:{timeframe}:{sid}:{start}:{end}:{suffix}:direction-v2:{direction}"
+    st.caption(f"{len(plans)} independent configurations | full selected historical period")
     start=int(pd.Timestamp(start_date,tz="UTC").timestamp())
     end=int(pd.Timestamp(end_date,tz="UTC").timestamp())
     offset=345600 if timeframe=="1W" else 0
@@ -117,7 +121,7 @@ def render():
     warm=((start-345600)//604800)*604800+345600-20*604800
     warm=min(warm,start-499*step)
     peer_warm=start-499*step
-    st.caption(f'BTC warmup: {pd.Timestamp(warm,unit="s",tz="UTC").date()} onward; At least 20 closed weekly candles and up to 499 selected-timeframe warmup candles. First download may be large.')
+    st.caption(f'{asset} warmup: {pd.Timestamp(warm,unit="s",tz="UTC").date()} onward; At least 20 closed weekly candles and up to 499 selected-timeframe warmup candles. First download may be large.')
     if start>=end:
         st.error("End date must be after start date.")
         st.stop()
@@ -128,13 +132,13 @@ def render():
             if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='candles'").fetchone(): return 0,expected
             n=conn.execute("SELECT count(*) FROM candles WHERE asset=? AND timestamp>=? AND timestamp<?",(asset,begin,end)).fetchone()[0]
         return n,expected
-    required=[("BTC",warm)]+([("ETH",peer_warm)] if any(s.startswith("DOW09") for s in models) else [])
+    required=[(asset,warm)]+([("ETH",peer_warm)] if any(s.startswith("DOW09") for s in models) else [])
     execution_tab, performance_tab = st.tabs(["Execution", "Performance"])
     with execution_tab:
         if st.button("Download / repair historical data"):
             p=TradingProgress(0.0,text="Historical data: 0%")
             try:
-                coverage=download("BTC",warm,end,progress=lambda x:p.progress(float(x),text=f"Historical data: {float(x):.1%}"))
+                coverage=download(asset,warm,end,progress=lambda x:p.progress(float(x),text=f"Historical data: {float(x):.1%}"))
                 st.write(coverage)
                 if any(s.startswith('DOW09') for s in models):
                     st.write(download('ETH',peer_warm,end))
@@ -212,7 +216,7 @@ def render():
                     pending=state.get("pending_batch")
                     last=pending or (state["batches"][-1] if state["batches"] else None)
                     batch_n=sum(row["status"] in ("SL","TP2") for row in rows[last["first"]:last.get("last",len(rows))]) if last else 0
-                    item.update({"Execution":"Target reached" if n>=500 else "History exhausted" if state["cursor"]>=end-step else "Checkpoint saved" if pending else "Ready for next batch","Batch resolved":batch_n,"Wins":wins,"Losses":losses,"Win rate %":round(rate,2) if rate is not None else None,"Total resolved":n,"Qualification":("Pass" if rate>=20 else "Fail") if n>=500 else "Insufficient sample"})
+                    item.update({"Execution":"History exhausted" if state["cursor"]>=end-step else "Checkpoint saved" if pending else "Ready for next batch","Batch resolved":batch_n,"Wins":wins,"Losses":losses,"Win rate %":round(rate,2) if rate is not None else None,"Total resolved":n,"Qualification":("Pass" if rate>=minimum_rate else "Fail") if n>=minimum_completed else "Insufficient sample"})
         try:
             hydrate_live()
         except (sqlite3.Error,ValueError,KeyError) as exc:
@@ -231,7 +235,7 @@ def render():
         job_scope=tuple(scope_key(sid,frames) for sid,frames in execution_order)
         def background_run():
             try:
-                data=load("BTC",warm,end)
+                data=load(asset,warm,end)
                 if job["cancel"].is_set():
                     with job["lock"]:
                         job["states"]={i:("Stopped (no work started)","") for i in range(len(execution_order))}
@@ -250,14 +254,17 @@ def render():
                 def execute(i,sid,frames):
                     with job["lock"]: job["states"][i]=("Running","")
                     model,variant,liquidity=unpack(sid)
-                    return run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith("DOW09") else None,signal_cache=BoundedSignals(),timeframe=timeframe,confirmation_frames=frames,cancel_event=job["cancel"])
+                    while True:
+                        result=run_batch(data,model,start=start,end=end,limit=50,variant=variant,liquidity=liquidity,prepared_context=context,peer=peer if sid.startswith("DOW09") else None,signal_cache=BoundedSignals(),timeframe=timeframe,confirmation_frames=frames,cancel_event=job["cancel"],asset=asset,direction=direction,minimum_completed=minimum_completed)
+                        if result["exhausted"] or result.get("cancelled") or job["cancel"].is_set():
+                            return result
                 with ThreadPoolExecutor(max_workers=int(worker_count)) as pool:
                     futures={pool.submit(execute,i,sid,frames):i for i,(sid,frames) in enumerate(execution_order)}
                     for future in as_completed(futures):
                         i=futures[future]
                         try:
                             result=future.result()
-                            status="Stopped (checkpoint saved)" if result.get("cancelled") else "Target reached" if result.get("target_reached") else "History exhausted" if result["exhausted"] else "Batch complete"
+                            status="Stopped (checkpoint saved)" if result.get("cancelled") else "History exhausted" if result["exhausted"] else "Batch complete"
                             outcome=(status,"")
                         except Exception as exc: outcome=("Error",str(exc))
                         with job["lock"]: job["states"][i]=outcome
@@ -268,7 +275,7 @@ def render():
             with job["lock"]:
                 running=job["thread"] is not None and job["thread"].is_alive()
             run_col,stop_col=st.columns([1,1])
-            if run_col.button("Run next 50 orders",type="primary",disabled=not plans or not ready or running):
+            if run_col.button("Run full historical period",type="primary",disabled=not plans or not ready or running):
                 with job["lock"]:
                     if job["thread"] is None or not job["thread"].is_alive():
                         job["cancel"].clear()
@@ -315,7 +322,7 @@ def render():
                     rows=state["trades"]
                     batches=state["batches"]
                     m=metrics(rows)
-                    cumulative.append({"Strategy":sid,"HTF":",".join(frames) or "None","Status":"Target reached" if m["Resolved"]>=500 else "History exhausted" if state["cursor"]>=end-step else "In progress","Progress":f"{m['Resolved']}/500","Batches":len(batches),"Open":int(state["active"] is not None),**m})
+                    cumulative.append({"Strategy":sid,"HTF":",".join(frames) or "None","Status":"History exhausted" if state["cursor"]>=end-step else "In progress","Progress":f"{m['Resolved']}/{minimum_completed}","Batches":len(batches),"Open":int(state["active"] is not None),**m})
                     if batches:
                         last=batches[-1]
                         latest.append({"Strategy":sid,"HTF":",".join(frames) or "None",**metrics(rows[last["first"]:last["last"]])})
@@ -342,8 +349,8 @@ def render():
                 frame=pd.DataFrame(records)
                 if title=="Cumulative leaderboard":
                     a,b,c=st.columns(3)
-                    minimum=a.number_input("Minimum resolved trades",min_value=0,max_value=500,value=0,step=50)
-                    threshold=b.number_input("Minimum win rate %",min_value=0.0,max_value=100.0,value=20.0,step=5.0)
+                    minimum=a.number_input("Minimum resolved trades",min_value=0,value=0,step=50)
+                    threshold=b.number_input("Minimum win rate %",min_value=0.0,max_value=100.0,value=minimum_rate,step=5.0)
                     profitable=c.checkbox("Positive net R only")
                     st.caption("Qualification filters are research screens, not proof of profitability. Unfiltered execution data remains saved.")
                     frame=frame[(frame["Resolved"]>=minimum)&(pd.to_numeric(frame["Win rate %"],errors="coerce").fillna(-1)>=threshold)]
