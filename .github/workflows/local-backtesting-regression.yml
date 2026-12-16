@@ -1,7 +1,7 @@
 name: Local Backtesting Regression
 on:
   push:
-    branches: [local-backtesting-1m, main]
+    branches: [local-backtesting-1m, main, backtesting-lab-main-integration-dec14]
     paths:
       - 'backtesting_lab/**'
       - 'test_local_*.py'
@@ -11,7 +11,7 @@ permissions:
   contents: read
 jobs:
   regression:
-    if: github.ref == 'refs/heads/local-backtesting-1m' || github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/local-backtesting-1m' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/backtesting-lab-main-integration-dec14'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
