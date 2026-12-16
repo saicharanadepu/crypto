@@ -59154,5 +59154,100 @@
     "tp1_price": 0.0028058592857142855,
     "tp3_price": 0.0049258328571428565,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "b4aa124ac769af1915304b210cd8c9c94d7a176822eb784b48fb7e3f5834ddb3",
+    "pair": "CKBUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC15:RSI-MOM-v1:LIQ Premium discount OTE",
+    "version": "liquidity-v1",
+    "experiment": "adaptive-liquidity",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797379200,
+    "reference_entry": 0.001291,
+    "stop": 0.0006090142857142857,
+    "atr": 0.000355357142857143,
+    "target_pools": [
+      {
+        "price": 0.00138,
+        "kind": "previous day external",
+        "swept": false,
+        "net_rr": 0.12410786667178707
+      },
+      {
+        "price": 0.003121,
+        "kind": "internal swing",
+        "swept": false,
+        "net_rr": 2.6625100181159627
+      },
+      {
+        "price": 0.003299,
+        "kind": "internal swing",
+        "swept": false,
+        "net_rr": 2.9220364873618347
+      }
+    ],
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "tp1_price": 0.00138,
+    "tp2_price": 0.003121,
+    "tp3_price": 0.003299
+  },
+  {
+    "setup_id": "7cab2501f576ba41a79337688a9caafbcbb0a28a9e66a9edb6a6e48fb2a7aa73",
+    "pair": "CKBUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC15:RSI-MOM-v1 Premium discount OTE",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797379200,
+    "reference_entry": 0.001291,
+    "stop": 0.0006800857142857143,
+    "tp2_price": 0.0025128285714285715,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "c718b9090afe8058686865578c1d05f3c240703d3f6219ff82ccc905a94f7217",
+    "pair": "CKBUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC15 Premium discount OTE",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797379200,
+    "reference_entry": 0.001291,
+    "stop": 0.0006800857142857143,
+    "tp2_price": 0.0025128285714285715,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
