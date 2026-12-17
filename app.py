@@ -180,14 +180,14 @@ def scan_status():
 with settings_menu:
     st.markdown('**Market scanner**')
     scan_status()
-@st.cache_data(ttl=300,show_spinner=False)
-def background_snapshot():
+@st.cache_data(ttl=300,max_entries=16,show_spinner=False)
+def background_snapshot(symbols):
     r=requests.get('https://raw.githubusercontent.com/saicharanadepu/crypto/main/data/latest.json',timeout=10)
     r.raise_for_status()
     data=r.json()
     frame=pd.DataFrame(data['rows'])
     if not {'Pair','Signal'}.issubset(frame.columns) or frame.Pair.duplicated().any(): raise ValueError('Invalid snapshot schema')
-    frame=frame.set_index('Pair').reindex(pairs).reset_index()
+    frame=frame.set_index('Pair').reindex(symbols).reset_index()
     missing=frame.Signal.isna()
     frame.loc[missing,'Signal']='NO DATA'
     frame.loc[missing,'Evidence']='New watchlist pair; awaiting next scan'
@@ -201,7 +201,7 @@ if refresh_background:
     st.session_state.pop('result',None)
     st.session_state.pop('worker_stamp',None)
 try:
-    bg=background_snapshot()
+    bg=background_snapshot(tuple(pairs))
 except Exception as exc:
     bg=None
     st.caption(f'Background snapshot unavailable: {exc}')
