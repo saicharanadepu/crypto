@@ -12,10 +12,11 @@ def test_embedded_leaderboard(tmp_path):
     with sqlite3.connect(db) as conn:
         conn.execute("CREATE TABLE state(scope TEXT PRIMARY KEY,payload TEXT)")
         for sid,rows in [("SMC01",[dict(status="TP2",net_r=2.)]*30+[dict(status="SL",net_r=-1.)]*20),("SMC02",[dict(status="SL",net_r=-1.)]*50)]:
-            conn.execute("INSERT INTO state VALUES (?,?)",(f"BTC:1M:{sid}:{start}:{end}:warm-v4",json.dumps(dict(cursor=start,active=None,trades=rows,batches=[]))))
+            conn.execute("INSERT INTO state VALUES (?,?)",(f"BTC:1M:{sid}:{start}:{end}:warm-v4:direction-v2:1",json.dumps(dict(cursor=start,active=None,trades=rows,batches=[]))))
     with patch("backtesting_lab.app.DEFAULT_RESULTS",db):
         app=AppTest.from_string("from backtesting_lab.app import render\nrender()").run(timeout=30)
         assert not app.exception
+        next(x for x in app.number_input if x.label=="Minimum resolved trades").set_value(0).run()
         threshold=next(x for x in app.number_input if x.label=="Minimum win rate %")
         threshold.set_value(0.).run()
         assert not app.exception
