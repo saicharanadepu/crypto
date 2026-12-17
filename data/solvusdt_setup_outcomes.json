@@ -18506,5 +18506,242 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING"
+  },
+  {
+    "setup_id": "0848c605a40deaa8b56fd6c8c69ec74f4be0316a1d4afa0efd534704082e6e7f",
+    "pair": "SOLVUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC14:RSI-MOM-v1:LIQ Inverse FVG reversal",
+    "version": "liquidity-v1",
+    "experiment": "adaptive-liquidity",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797465600,
+    "reference_entry": 0.0033,
+    "stop": 0.0035913714285714287,
+    "atr": 0.0003446428571428572,
+    "target_pools": [
+      {
+        "price": 0.00321,
+        "kind": "previous day external",
+        "swept": false,
+        "net_rr": 0.26593553067305503
+      },
+      {
+        "price": 0.00244,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 2.8218961653478294
+      },
+      {
+        "price": 0.00214,
+        "kind": "internal swing",
+        "swept": false,
+        "net_rr": 3.8177249840522864
+      }
+    ],
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "tp1_price": 0.00321,
+    "tp2_price": 0.00244,
+    "tp3_price": 0.00214
+  },
+  {
+    "setup_id": "052b4bfb8cee55816bd3b23a339c2aa9a21848398893f0aafcc539b83da64328",
+    "pair": "SOLVUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC14:RSI-REG-v1:LIQ Inverse FVG reversal",
+    "version": "liquidity-v1",
+    "experiment": "adaptive-liquidity",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797465600,
+    "reference_entry": 0.0033,
+    "stop": 0.0035913714285714287,
+    "atr": 0.0003446428571428572,
+    "target_pools": [
+      {
+        "price": 0.00321,
+        "kind": "previous day external",
+        "swept": false,
+        "net_rr": 0.26593553067305503
+      },
+      {
+        "price": 0.00244,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 2.8218961653478294
+      },
+      {
+        "price": 0.00214,
+        "kind": "internal swing",
+        "swept": false,
+        "net_rr": 3.8177249840522864
+      }
+    ],
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "tp1_price": 0.00321,
+    "tp2_price": 0.00244,
+    "tp3_price": 0.00214
+  },
+  {
+    "setup_id": "ac65ba7bee88f9f606e9ac8b575dad18d81bdc56451f8d5e23fb8af784e4f875",
+    "pair": "SOLVUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC14:RSI-VOL-v1:LIQ Inverse FVG reversal",
+    "version": "liquidity-v1",
+    "experiment": "adaptive-liquidity",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797465600,
+    "reference_entry": 0.0033,
+    "stop": 0.0035913714285714287,
+    "atr": 0.0003446428571428572,
+    "target_pools": [
+      {
+        "price": 0.00321,
+        "kind": "previous day external",
+        "swept": false,
+        "net_rr": 0.26593553067305503
+      },
+      {
+        "price": 0.00244,
+        "kind": "equal highs/lows",
+        "swept": false,
+        "net_rr": 2.8218961653478294
+      },
+      {
+        "price": 0.00214,
+        "kind": "internal swing",
+        "swept": false,
+        "net_rr": 3.8177249840522864
+      }
+    ],
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "tp1_price": 0.00321,
+    "tp2_price": 0.00244,
+    "tp3_price": 0.00214
+  },
+  {
+    "setup_id": "a12a68f2133023bdc661e3fd5641634d5b15c6cb1c200d896b0c5b3c77679753",
+    "pair": "SOLVUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC14:RSI-MOM-v1 Inverse FVG reversal",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797465600,
+    "reference_entry": 0.0033,
+    "stop": 0.0035224428571428573,
+    "tp2_price": 0.0028551142857142853,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "03fc52fe3e51671b626e7b26f3a96879305f4d616747e84b0205ee01d44b18d6",
+    "pair": "SOLVUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC14:RSI-REG-v1 Inverse FVG reversal",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797465600,
+    "reference_entry": 0.0033,
+    "stop": 0.0035224428571428573,
+    "tp2_price": 0.0028551142857142853,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "72de6c4129bdaca1d4e4d6dbe3e6da8660a7eef698f124e55850a65a18cc2eda",
+    "pair": "SOLVUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC14:RSI-VOL-v1 Inverse FVG reversal",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797465600,
+    "reference_entry": 0.0033,
+    "stop": 0.0035224428571428573,
+    "tp2_price": 0.0028551142857142853,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "fbda71eb75823300093b99378280b0bc7df749f97ecbdb34c0d4be1954516f14",
+    "pair": "SOLVUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC14 Inverse FVG reversal",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Countertrend candidate",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797465600,
+    "reference_entry": 0.0033,
+    "stop": 0.0035224428571428573,
+    "tp2_price": 0.0028551142857142853,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
