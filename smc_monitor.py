@@ -6,9 +6,9 @@ from btc_reversal import MODELS, detect, candles
 from smc_strategy_registry import strategy_id
 from adaptive_smc_rsi import confirmations
 from liquidity_exits import plan_exits
-from btc_reversal import structure_bias, alignment, cost_target
+from btc_reversal import structure_bias, alignment, cost_target, ALIGNMENT_FRAMES
 
-FRAMES={"1M":60,"5M":300,"15M":900,"30M":1800,"1H":3600,"4H":14400,"6H":21600,"12H":43200,"1D":86400,"1W":604800}
+FRAMES = dict(sorted(ALIGNMENT_FRAMES.items(), key=lambda item: item[1]))
 ASSETS=("BTC","ETH","SOL","ZEC")
 def load(asset):
     p=Path("data")/f"{asset.lower()}_setup_outcomes.json"
