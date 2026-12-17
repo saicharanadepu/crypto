@@ -344,6 +344,24 @@ def render():
                 st.plotly_chart(px.pie(names=["Wins","Losses"],values=[totals["Pass"].sum(),totals["Fail"].sum()],title="Resolved outcomes",color=["Wins","Losses"],color_discrete_map={"Wins":"#16a34a","Losses":"#dc2626"}),use_container_width=True)
             if curves:
                 st.plotly_chart(px.line(pd.DataFrame(curves),x="Trade",y="Equity R",color="Comparison",title="Cumulative net R by configuration"),use_container_width=True)
+        # Attribute realized returns to the UTC month of resolution, never signal time.
+        monthly=[]
+        if trades:
+            history=pd.DataFrame(trades)
+            if "resolved_at" in history.columns:
+                history["Month UTC"]=pd.to_datetime(history["resolved_at"],unit="s",utc=True,errors="coerce").dt.strftime("%Y-%m")
+                for (configuration,month),group in history.dropna(subset=["Month UTC"]).groupby(["Comparison","Month UTC"],sort=True):
+                    monthly.append({"Comparison":configuration,"Month UTC":month,**metrics(group.to_dict("records"))})
+                missing=int(history["Month UTC"].isna().sum())
+                if missing:
+                    st.caption(f"{missing} records without resolution timestamps excluded from monthly attribution; retained in trade history.")
+        st.subheader("Monthly realized performance")
+        if monthly:
+            monthly_frame=pd.DataFrame(monthly)
+            st.dataframe(trading_colors(monthly_frame),hide_index=True,use_container_width=True)
+            st.download_button("Download monthly CSV",monthly_frame.to_csv(index=False),file_name="monthly_performance.csv",key="bt_monthly_csv")
+        else:
+            st.info("No timestamped resolved records yet.")
         for title,records in [("Latest batch",latest),("Cumulative leaderboard",cumulative),("Trade history",trades)]:
             st.subheader(title)
             if records:
