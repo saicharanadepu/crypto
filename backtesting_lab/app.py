@@ -11,7 +11,28 @@ from backtesting_lab.historical_data import download,load,DEFAULT_DB
 from backtesting_lab.context import build_context
 from backtesting_lab.runner import run_batch,DEFAULT_RESULTS,MODELS,strategy_id,FRAMES
 
+import threading
+from contextlib import contextmanager
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+@st.cache_resource
+def background_backtest_job():
+    return {"lock":threading.Lock(),"thread":None,"states":{},"error":"","scope":None,"cancel":threading.Event(),"maintenance":False}
+
+@contextmanager
+def maintenance(job):
+    with job["lock"]:
+        if job["maintenance"] or (job["thread"] is not None and job["thread"].is_alive()):
+            raise RuntimeError("Backtest or cache maintenance is active; try again after completion.")
+        job["maintenance"]=True
+    try:
+        yield
+    finally:
+        with job["lock"]:
+            job["maintenance"]=False
+
 def render():
+    job=background_backtest_job()
     st.markdown("""<style>
     [data-testid="stProgress"] [role="progressbar"] > div {background-color:#16a34a !important;}
     [data-testid="stProgress"] [role="progressbar"] {background-color:#dc2626 !important;accent-color:#16a34a;}
@@ -139,10 +160,11 @@ def render():
         if st.button("Download / repair historical data"):
             p=TradingProgress(0.0,text="Historical data: 0%")
             try:
-                coverage=download(asset,warm,end,progress=lambda x:p.progress(float(x),text=f"Historical data: {float(x):.1%}"))
-                st.write(coverage)
-                if any(s.startswith('DOW09') for s in models):
-                    st.write(download('ETH',peer_warm,end))
+                with maintenance(job):
+                    coverage=download(asset,warm,end,progress=lambda x:p.progress(float(x),text=f"Historical data: {float(x):.1%}"))
+                    st.write(coverage)
+                    if any(s.startswith('DOW09') for s in models):
+                        st.write(download('ETH',peer_warm,end))
             except Exception as e:
                 st.error(str(e))
         coverage_rows=[(asset,*cached_coverage(asset,begin)) for asset,begin in required]
@@ -169,17 +191,21 @@ def render():
                 st.caption(f"UTC: {pd.Timestamp(delete_begin,unit='s',tz='UTC')} to {pd.Timestamp(end,unit='s',tz='UTC')} (exclusive)")
             confirmed=st.checkbox("Confirm deletion; missing candles must be downloaded again before execution.",key=f"bt_cache_confirm_{delete_asset}_{delete_scope}_{delete_begin}_{end}_{count}")
             if st.button("Delete downloaded candles",disabled=not confirmed or count==0,key="bt_delete_candles"):
-                with sqlite3.connect(DEFAULT_DB,timeout=30) as conn:
-                    conn.execute("BEGIN IMMEDIATE")
-                    current=conn.execute("SELECT count(*) FROM candles WHERE "+clause,params).fetchone()[0]
-                    if current==0: conn.rollback()
-                    if current!=count:
-                        st.error("Cache changed. Review the selection again before deleting.")
-                    else:
-                        conn.execute("DELETE FROM candles WHERE "+clause,params)
-                        conn.commit()
-                        st.session_state["bt_cache_deleted_notice"]=f"Deleted {current:,} {delete_asset} candles."
-                        st.rerun()
+                try:
+                    with maintenance(job):
+                        with sqlite3.connect(DEFAULT_DB,timeout=30) as conn:
+                            conn.execute("BEGIN IMMEDIATE")
+                            current=conn.execute("SELECT count(*) FROM candles WHERE "+clause,params).fetchone()[0]
+                            if current==0: conn.rollback()
+                            if current!=count:
+                                st.error("Cache changed. Review the selection again before deleting.")
+                            else:
+                                conn.execute("DELETE FROM candles WHERE "+clause,params)
+                                conn.commit()
+                                st.session_state["bt_cache_deleted_notice"]=f"Deleted {current:,} {delete_asset} candles."
+                                st.rerun()
+                except Exception as e:
+                    st.error(str(e))
         if "bt_cache_deleted_notice" in st.session_state:
             st.success(st.session_state.pop("bt_cache_deleted_notice"))
         st.subheader("Live execution results")
@@ -225,12 +251,6 @@ def render():
         def show_live():
             live_table.dataframe(trading_colors(pd.DataFrame(live_rows)),hide_index=True,use_container_width=True,height=min(420, 38+35*max(1,len(live_rows))))
         show_live()
-        import threading
-        from concurrent.futures import ThreadPoolExecutor, as_completed
-        @st.cache_resource
-        def background_backtest_job():
-            return {"lock":threading.Lock(),"thread":None,"states":{},"error":"","scope":None,"cancel":threading.Event()}
-        job=background_backtest_job()
         import uuid
         if "bt_job_owner" not in st.session_state:
             st.session_state["bt_job_owner"]=uuid.uuid4().hex
@@ -283,7 +303,7 @@ def render():
             run_col,stop_col=st.columns([1,1])
             if run_col.button("Run full historical period",type="primary",disabled=not plans or not ready or running):
                 with job["lock"]:
-                    if job["thread"] is None or not job["thread"].is_alive():
+                    if not job["maintenance"] and (job["thread"] is None or not job["thread"].is_alive()):
                         job["cancel"].clear()
                         job.update(owner=owner,scope=job_scope,states={i:("Queued","") for i in range(len(plans))},error="")
                         job["thread"]=threading.Thread(target=background_run,daemon=True,name="backtesting-job")
@@ -467,21 +487,22 @@ def render():
                 confirmed=st.checkbox("I confirm permanent deletion of the displayed execution data",key="cleanup_confirm")
                 if st.button("Delete execution data",disabled=not confirmed):
                     try:
-                        with sqlite3.connect(DEFAULT_RESULTS,timeout=30) as conn:
-                            conn.execute("BEGIN IMMEDIATE")
-                            for key,payload in snapshot.items():
-                                current=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
-                                if current is None or current[0]!=payload:
-                                    raise RuntimeError("Execution data changed; refresh and review before deleting.")
-                            conn.executemany("DELETE FROM state WHERE scope=?",[(key,) for key in snapshot])
-                        try:
-                            with sqlite3.connect(DEFAULT_RESULTS,timeout=30,isolation_level=None) as conn:
-                                conn.execute("VACUUM")
-                            st.session_state["cleanup_notice"]="Execution data deleted and database compacted."
-                        except sqlite3.Error as e:
-                            st.session_state["cleanup_notice"]="Execution data deleted; compaction failed: "+str(e)
-                        st.session_state.pop("cleanup_fingerprint",None)
-                        st.rerun()
+                        with maintenance(job):
+                            with sqlite3.connect(DEFAULT_RESULTS,timeout=30) as conn:
+                                conn.execute("BEGIN IMMEDIATE")
+                                for key,payload in snapshot.items():
+                                    current=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
+                                    if current is None or current[0]!=payload:
+                                        raise RuntimeError("Execution data changed; refresh and review before deleting.")
+                                conn.executemany("DELETE FROM state WHERE scope=?",[(key,) for key in snapshot])
+                            try:
+                                with sqlite3.connect(DEFAULT_RESULTS,timeout=30,isolation_level=None) as conn:
+                                    conn.execute("VACUUM")
+                                st.session_state["cleanup_notice"]="Execution data deleted and database compacted."
+                            except sqlite3.Error as e:
+                                st.session_state["cleanup_notice"]="Execution data deleted; compaction failed: "+str(e)
+                            st.session_state.pop("cleanup_fingerprint",None)
+                            st.rerun()
                     except Exception as e:
                         st.error(str(e))
             else:
