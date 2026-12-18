@@ -1,67 +1,26 @@
 {
-  "generated_at": "2026-12-17T23:18:39.083478+00:00",
+  "generated_at": "2026-12-18T02:30:47.646301+00:00",
   "workers": {
-    "liquidity": {
-      "status": "ok",
-      "data": {
-        "provider": "DefiLlama",
-        "stablecoin_supply_usd": 280363525189.17,
-        "source_time": 1797465600
-      },
-      "max_age": 172800
-    },
     "dominance": {
       "status": "ok",
       "data": {
-        "btc_d": 53.23735487332053,
-        "usdt_d": 9.979996816105277,
-        "total_usd": 1714743556597.9846,
-        "source_time": 1797548954,
+        "btc_d": 53.037738601510284,
+        "usdt_d": 10.121632883013463,
+        "total_usd": 1694257097638.0261,
+        "source_time": 1797560984,
         "provider": "CoinGecko",
-        "price_change_24h": 3.38636,
-        "dominance_change_24h_pp": 1.5678313958379135
+        "price_change_24h": -0.22913,
+        "dominance_change_24h_pp": 1.3362567828789125
       },
       "max_age": 1800
     },
-    "technical": {
+    "derivatives": {
       "status": "ok",
       "data": {
-        "close": 45847.42,
-        "support": 42455.93,
-        "resistance": 47363.45,
-        "trend": "mixed",
-        "state": "range",
-        "candle_end": 1797537600,
-        "provider": "Bitstamp",
-        "live_price": 45359.08,
-        "source_time": 1797549518,
-        "frames": {
-          "1H": {
-            "close": 45673.87,
-            "support": 44660.0,
-            "resistance": 46447.3,
-            "trend": "bullish",
-            "state": "range",
-            "candle_end": 1797548400
-          },
-          "4H": {
-            "close": 45847.42,
-            "support": 42455.93,
-            "resistance": 47363.45,
-            "trend": "mixed",
-            "state": "range",
-            "candle_end": 1797537600
-          },
-          "Daily": {
-            "close": 43976.27,
-            "support": 40782.16,
-            "resistance": 62125.0,
-            "trend": "bearish",
-            "state": "range",
-            "candle_end": 1797465600
-          }
-        },
-        "model": "swing_v52"
+        "provider": "OKX",
+        "funding_rate": 4.36213331077e-05,
+        "open_interest_contracts": 3008014.680000008,
+        "source_time": 1797561046
       },
       "max_age": 900
     },
@@ -78,15 +37,56 @@
       },
       "max_age": 172800
     },
-    "derivatives": {
+    "technical": {
       "status": "ok",
       "data": {
-        "provider": "OKX",
-        "funding_rate": 6.27071778175e-05,
-        "open_interest_contracts": 3067754.0400000084,
-        "source_time": 1797549518
+        "close": 44770.96,
+        "support": 42455.93,
+        "resistance": 47263.87,
+        "trend": "bearish",
+        "state": "range",
+        "candle_end": 1797552000,
+        "provider": "Bitstamp",
+        "live_price": 44566.92,
+        "source_time": 1797561045,
+        "frames": {
+          "1H": {
+            "close": 45168.21,
+            "support": 44460.0,
+            "resistance": 46447.3,
+            "trend": "mixed",
+            "state": "range",
+            "candle_end": 1797559200
+          },
+          "4H": {
+            "close": 44770.96,
+            "support": 42455.93,
+            "resistance": 47263.87,
+            "trend": "bearish",
+            "state": "range",
+            "candle_end": 1797552000
+          },
+          "Daily": {
+            "close": 44770.96,
+            "support": 40782.16,
+            "resistance": 62125.0,
+            "trend": "bearish",
+            "state": "range",
+            "candle_end": 1797552000
+          }
+        },
+        "model": "swing_v52"
       },
       "max_age": 900
+    },
+    "liquidity": {
+      "status": "ok",
+      "data": {
+        "provider": "DefiLlama",
+        "stablecoin_supply_usd": 280537401372.69,
+        "source_time": 1797552000
+      },
+      "max_age": 172800
     }
   },
   "scenario": "Mixed / wait for alignment",
