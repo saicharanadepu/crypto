@@ -313,6 +313,11 @@ def render():
             gross_win=sum(max(0,r) for r in returns)
             gross_loss=sum(max(0,-r) for r in returns)
             return {"Resolved":n,"Pass":wins,"Fail":losses,"Win rate %":round(100*wins/n,2) if n else None,"Expired":sum(r["status"]=="EXPIRED" for r in rows),"Net R":round(sum(returns),3),"Net expectancy R":round(sum(returns)/len(returns),4) if returns else None,"Profit factor":round(gross_win/gross_loss,3) if gross_loss else None,"Max drawdown R":round(float((equity.cummax()-equity).max()),3)}
+        split_date=st.date_input("Chronological holdout begins (UTC)",value=start_date+dt.timedelta(days=int((end_date-start_date).days*0.7)),key="bt_holdout_date")
+        split=int(pd.Timestamp(split_date,tz="UTC").timestamp())
+        valid_split=start<split<end
+        st.caption("Chronological reporting partition, not proof of unseen validation. Freeze settings before evaluating holdout. Boundary-crossing trades are excluded.")
+        holdout=[]
         latest=[]; cumulative=[]; trades=[]; curves=[]
         if DEFAULT_RESULTS.exists():
             with sqlite3.connect(DEFAULT_RESULTS) as conn:
@@ -324,6 +329,11 @@ def render():
                     rows=state["trades"]
                     batches=state["batches"]
                     m=metrics(rows)
+                    if valid_split:
+                        before=[r for r in rows if r.get("signal_close") is not None and r.get("resolved_at") is not None and r["signal_close"]<split and r["resolved_at"]<=split]
+                        after=[r for r in rows if r.get("signal_close") is not None and r["signal_close"]>=split and r.get("resolved_at") is not None]
+                        for partition, subset in (("Development",before),("Holdout",after)):
+                            holdout.append({"Strategy":sid,"Direction":"BUY" if direction==1 else "SELL","HTF":",".join(frames) or "None","Partition":partition,"Excluded records":len(rows)-len(before)-len(after),**metrics(subset)})
                     cumulative.append({"Strategy":sid,"Direction":"BUY" if direction==1 else "SELL","HTF":",".join(frames) or "None","Status":"History exhausted" if state["cursor"]>=end-step else "In progress","Progress":f"{m['Resolved']}/{minimum_completed}","Batches":len(batches),"Open":int(state["active"] is not None),**m})
                     if batches:
                         last=batches[-1]
@@ -345,6 +355,13 @@ def render():
                 st.plotly_chart(px.pie(names=["Wins","Losses"],values=[totals["Pass"].sum(),totals["Fail"].sum()],title="Resolved outcomes",color=["Wins","Losses"],color_discrete_map={"Wins":"#16a34a","Losses":"#dc2626"}),use_container_width=True)
             if curves:
                 st.plotly_chart(px.line(pd.DataFrame(curves),x="Trade",y="Equity R",color="Comparison",title="Cumulative net R by configuration"),use_container_width=True)
+        st.subheader("Chronological development / holdout report")
+        if holdout:
+            holdout_frame=pd.DataFrame(holdout)
+            st.dataframe(trading_colors(holdout_frame),hide_index=True,use_container_width=True)
+            st.download_button("Download holdout CSV",holdout_frame.to_csv(index=False),file_name="holdout_performance.csv",key="bt_holdout_csv")
+        else:
+            st.info("No saved results for a valid holdout boundary.")
         # Attribute realized returns to the UTC month of resolution, never signal time.
         monthly=[]
         if trades:
