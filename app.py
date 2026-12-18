@@ -20,8 +20,6 @@ from coindcx_universe import load as load_coindcx, universe as expand_coindcx
 @st.cache_data(ttl=3600,max_entries=1,show_spinner=False)
 def coindcx_catalog():
     return load_coindcx()
-contracts,contract_errors=coindcx_catalog()
-pairs=expand_coindcx(pairs,contracts)
 
 st.markdown("""<style>
 .stApp,[data-testid="stHeader"]{background:#0B1120;color:#F8FAFC;font-family:"Segoe UI",Arial,sans-serif}
@@ -106,6 +104,9 @@ if active_page in asset_pages:
         from eth_intelligence import render as render_asset
         render_asset(chosen)
         st.stop()
+contracts,contract_errors=coindcx_catalog()
+pairs=expand_coindcx(pairs,contracts)
+
 import streamlit.components.v1 as cherry_components
 btc_page_header=st.session_state.get('main_navigation','Overview')=='BTC Intelligence'
 header_title="Bitcoin Intelligence" if btc_page_header else "Crypto Wealth Intelligence"
