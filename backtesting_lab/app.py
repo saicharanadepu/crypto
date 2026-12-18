@@ -231,6 +231,10 @@ def render():
         def background_backtest_job():
             return {"lock":threading.Lock(),"thread":None,"states":{},"error":"","scope":None,"cancel":threading.Event()}
         job=background_backtest_job()
+        import uuid
+        if "bt_job_owner" not in st.session_state:
+            st.session_state["bt_job_owner"]=uuid.uuid4().hex
+        owner=st.session_state["bt_job_owner"]
         worker_count=st.selectbox("Parallel strategy workers",[1,2,3,4],index=1,key="bt_workers")
         execution_order=sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1],plan[2]))
         job_scope=tuple(scope_key(sid,frames,direction) for sid,frames,direction in execution_order)
@@ -281,11 +285,13 @@ def render():
                 with job["lock"]:
                     if job["thread"] is None or not job["thread"].is_alive():
                         job["cancel"].clear()
-                        job.update(scope=job_scope,states={i:("Queued","") for i in range(len(plans))},error="")
+                        job.update(owner=owner,scope=job_scope,states={i:("Queued","") for i in range(len(plans))},error="")
                         job["thread"]=threading.Thread(target=background_run,daemon=True,name="backtesting-job")
                         job["thread"].start()
-            if stop_col.button("Stop execution",disabled=not running):
-                job["cancel"].set()
+            if stop_col.button("Stop execution",disabled=not running or job.get("owner")!=owner):
+                with job["lock"]:
+                    if job.get("owner")==owner and job["thread"] is not None and job["thread"].is_alive():
+                        job["cancel"].set()
                 st.warning("Stop requested. Workers will save their current checkpoints and stop.")
             with job["lock"]:
                 running=job["thread"] is not None and job["thread"].is_alive()
