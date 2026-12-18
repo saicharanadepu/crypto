@@ -363,7 +363,7 @@ if page in ("Market News","Coin News & Alerts"):
     @st.fragment(run_every=300)
     def render_news():
         from email.utils import parsedate_to_datetime
-        @st.cache_data(ttl=300,show_spinner=False)
+        @st.cache_data(ttl=300,max_entries=1,show_spinner=False)
         def load_news(version=2): return headlines()
         if st.button('Refresh news'): load_news.clear()
         rows,errors=load_news(2)
