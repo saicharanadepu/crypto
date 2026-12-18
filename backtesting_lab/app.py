@@ -53,7 +53,7 @@ def render():
     </style>""",unsafe_allow_html=True)
     st.title("Backtesting Lab")
     asset=st.selectbox("Coin",["BTC","ETH","SOL","ZEC"])
-    direction=st.selectbox("Direction",[1,-1],format_func=lambda d:"BUY" if d==1 else "SELL")
+    directions=st.selectbox("Direction",[(1,-1),(1,),(-1,)],format_func=lambda d:"BUY + SELL" if len(d)==2 else "BUY" if d[0]==1 else "SELL")
     minimum_completed=int(st.number_input("Screening minimum completed trades",min_value=1,value=500))
     minimum_rate=float(st.number_input("Screening minimum win rate %",min_value=0.0,max_value=100.0,value=20.0))
     st.caption("Local research only | Multi-asset research prototype")
@@ -108,7 +108,8 @@ def render():
         models=[s for s in models if s.split(":")[0]!="DOW09"]
         if skipped:
             st.warning(f"{skipped} DOW09 configurations skipped; this is a partial strategy run.")
-    def scope_key(sid, frames):
+    plans=[(sid,frames,direction) for sid,frames in plans for direction in directions]
+    def scope_key(sid, frames, direction):
         suffix = "warm-v5:"+",".join(frames) if frames else "warm-v4"
         return f"{asset}:{timeframe}:{sid}:{start}:{end}:{suffix}:direction-v2:{direction}"
     st.caption(f"{len(plans)} independent configurations | full selected historical period")
@@ -183,19 +184,19 @@ def render():
             st.success(st.session_state.pop("bt_cache_deleted_notice"))
         st.subheader("Live execution results")
         live_table=st.empty()
-        live_rows=[{"Strategy":sid,"HTF":",".join(frames) or "None","Execution":"Not started","Batch resolved":0,"Wins":0,"Losses":0,"Win rate %":None,"Total resolved":0,"Qualification":"Not evaluated","Candles scanned":0,"Scan %":0.0,"Open":0,"Expired":0,"Net R":0.0,"Profit factor":None,"Error":""} for sid,frames in sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))]
+        live_rows=[{"Strategy":sid,"Direction":"BUY" if direction==1 else "SELL","HTF":",".join(frames) or "None","Execution":"Not started","Batch resolved":0,"Wins":0,"Losses":0,"Win rate %":None,"Total resolved":0,"Qualification":"Not evaluated","Candles scanned":0,"Scan %":0.0,"Open":0,"Expired":0,"Net R":0.0,"Profit factor":None,"Error":""} for sid,frames,direction in sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1],plan[2]))]
         def hydrate_live(only_index=None):
             if not DEFAULT_RESULTS.exists():
                 return
             with sqlite3.connect(DEFAULT_RESULTS,timeout=30) as conn:
                 if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='state'").fetchone():
                     return
-                ordered=sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))
+                ordered=sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1],plan[2]))
                 indices=range(len(ordered)) if only_index is None else (only_index,)
                 for index in indices:
                     item=live_rows[index]
-                    sid,frames=ordered[index]
-                    saved=conn.execute("SELECT payload FROM state WHERE scope=?",(scope_key(sid,frames),)).fetchone()
+                    sid,frames,direction=ordered[index]
+                    saved=conn.execute("SELECT payload FROM state WHERE scope=?",(scope_key(sid,frames,direction),)).fetchone()
                     if not saved:
                         item["Execution"]="Not started"
                         continue
@@ -231,8 +232,8 @@ def render():
             return {"lock":threading.Lock(),"thread":None,"states":{},"error":"","scope":None,"cancel":threading.Event()}
         job=background_backtest_job()
         worker_count=st.selectbox("Parallel strategy workers",[1,2,3,4],index=1,key="bt_workers")
-        execution_order=sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1]))
-        job_scope=tuple(scope_key(sid,frames) for sid,frames in execution_order)
+        execution_order=sorted(plans,key=lambda plan:(plan[0].split(':')[0],plan[0].count(':'),plan[0],plan[1],plan[2]))
+        job_scope=tuple(scope_key(sid,frames,direction) for sid,frames,direction in execution_order)
         def background_run():
             try:
                 data=load(asset,warm,end)
@@ -251,7 +252,7 @@ def render():
                     def __setitem__(self,key,value):
                         super().__setitem__(key,value)
                         if len(self)>100000: self.popitem(last=False)
-                def execute(i,sid,frames):
+                def execute(i,sid,frames,direction):
                     with job["lock"]: job["states"][i]=("Running","")
                     model,variant,liquidity=unpack(sid)
                     signal_cache=BoundedSignals()
@@ -260,7 +261,7 @@ def render():
                         if result["exhausted"] or result.get("cancelled") or job["cancel"].is_set():
                             return result
                 with ThreadPoolExecutor(max_workers=int(worker_count)) as pool:
-                    futures={pool.submit(execute,i,sid,frames):i for i,(sid,frames) in enumerate(execution_order)}
+                    futures={pool.submit(execute,i,sid,frames,direction):i for i,(sid,frames,direction) in enumerate(execution_order)}
                     for future in as_completed(futures):
                         i=futures[future]
                         try:
@@ -315,24 +316,24 @@ def render():
         latest=[]; cumulative=[]; trades=[]; curves=[]
         if DEFAULT_RESULTS.exists():
             with sqlite3.connect(DEFAULT_RESULTS) as conn:
-                for sid,frames in plans:
-                    key=scope_key(sid,frames)
+                for sid,frames,direction in plans:
+                    key=scope_key(sid,frames,direction)
                     row=conn.execute("SELECT payload FROM state WHERE scope=?",(key,)).fetchone()
                     if not row: continue
                     state=json.loads(row[0])
                     rows=state["trades"]
                     batches=state["batches"]
                     m=metrics(rows)
-                    cumulative.append({"Strategy":sid,"HTF":",".join(frames) or "None","Status":"History exhausted" if state["cursor"]>=end-step else "In progress","Progress":f"{m['Resolved']}/{minimum_completed}","Batches":len(batches),"Open":int(state["active"] is not None),**m})
+                    cumulative.append({"Strategy":sid,"Direction":"BUY" if direction==1 else "SELL","HTF":",".join(frames) or "None","Status":"History exhausted" if state["cursor"]>=end-step else "In progress","Progress":f"{m['Resolved']}/{minimum_completed}","Batches":len(batches),"Open":int(state["active"] is not None),**m})
                     if batches:
                         last=batches[-1]
-                        latest.append({"Strategy":sid,"HTF":",".join(frames) or "None",**metrics(rows[last["first"]:last["last"]])})
-                    trades.extend(dict(row, Comparison=sid+" | "+(",".join(frames) or "No HTF")) for row in rows)
+                        latest.append({"Strategy":sid,"Direction":"BUY" if direction==1 else "SELL","HTF":",".join(frames) or "None",**metrics(rows[last["first"]:last["last"]])})
+                    trades.extend(dict(row, Comparison=sid+" | "+(",".join(frames) or "No HTF")+" | "+("BUY" if direction==1 else "SELL")) for row in rows)
                     equity=0.0
                     for index, trade in enumerate(rows,1):
                         if trade.get("net_r") is not None:
                             equity+=float(trade["net_r"])
-                            curves.append({"Trade":index,"Equity R":equity,"Comparison":sid+" | "+(",".join(frames) or "No HTF")})
+                            curves.append({"Trade":index,"Equity R":equity,"Comparison":sid+" | "+(",".join(frames) or "No HTF")+" | "+("BUY" if direction==1 else "SELL")})
         if cumulative:
             import plotly.express as px
             totals=pd.DataFrame(cumulative)
@@ -397,12 +398,12 @@ def render():
                 ranked=totals.sort_values(["Net R","Max drawdown R","Resolved"],ascending=[False,True,False])
                 st.dataframe(trading_colors(ranked),hide_index=True,use_container_width=True)
             # Render trade details only for the selected configuration, not every collapsed panel.
-            options={(item["Strategy"],item["HTF"]):item for item in ranked.to_dict("records")}
-            selected=st.selectbox("Inspect strategy trades",list(options),format_func=lambda key:f"{key[0]} | {key[1]}",key="bt_inspect_strategy")
+            options={(item["Strategy"],item["HTF"],item["Direction"]):item for item in ranked.to_dict("records")}
+            selected=st.selectbox("Inspect strategy trades",list(options),format_func=lambda key:f"{key[0]} | {key[1]} | {key[2]}",key="bt_inspect_strategy")
             item=options[selected]
             with st.expander(f"{timeframe} / {selected[0]} — {item['Resolved']} trades | {item['Pass']}W / {item['Fail']}L | {item['Net R']:+.3f} R",expanded=True):
                 st.dataframe(trading_colors(pd.DataFrame([item])),hide_index=True,use_container_width=True)
-                comparison_key=selected[0]+" | "+("No HTF" if selected[1]=="None" else selected[1])
+                comparison_key=selected[0]+" | "+("No HTF" if selected[1]=="None" else selected[1])+" | "+selected[2]
                 records=[row for row in trades if row["Comparison"]==comparison_key]
                 if records: st.dataframe(trading_colors(pd.DataFrame(records)),hide_index=True,use_container_width=True)
                 else: st.caption("No closed trade records.")
@@ -413,7 +414,7 @@ def render():
             import io
             import zipfile
             scope_choice=st.radio("Execution data scope",["Selected strategies and dates","All local execution results"],key="cleanup_scope")
-            selected_keys={scope_key(sid,frames) for sid,frames in plans}
+            selected_keys={scope_key(sid,frames,direction) for sid,frames,direction in plans}
             with sqlite3.connect(DEFAULT_RESULTS,timeout=30) as conn:
                 stored=conn.execute("SELECT scope,payload FROM state ORDER BY scope").fetchall()
             snapshot={key:payload for key,payload in stored if scope_choice=="All local execution results" or key in selected_keys}
