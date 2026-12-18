@@ -17,7 +17,7 @@ if invalid:
     st.warning(f'Ignoring {len(invalid)} invalid watchlist entries.')
 pairs=list(dict.fromkeys([p for p in original if p not in invalid]+['BTCUSDT','ETHUSDT','SOLUSDT','LINKUSDT','AAVEUSDT']))
 from coindcx_universe import load as load_coindcx, universe as expand_coindcx
-@st.cache_data(ttl=3600,show_spinner=False)
+@st.cache_data(ttl=3600,max_entries=1,show_spinner=False)
 def coindcx_catalog():
     return load_coindcx()
 contracts,contract_errors=coindcx_catalog()
@@ -141,7 +141,7 @@ with settings_menu:
         st.write(f'{len(contracts)} contract / margin records')
         st.caption('Spot scanner uses provisional USDT ticker mappings, not futures candles.')
         for error in contract_errors: st.warning(error)
-        if contracts:
+        if contracts and st.checkbox('Show contract catalog and export',key='show_contract_catalog'):
             catalog=pd.DataFrame(contracts).drop_duplicates()
             st.dataframe(catalog,hide_index=True)
             st.download_button('Download CoinDCX contracts',catalog.to_csv(index=False),'coindcx_futures.csv')
