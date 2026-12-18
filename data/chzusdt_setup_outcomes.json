@@ -24202,5 +24202,29 @@
     "tp1_price": 0.00766532,
     "tp3_price": 0.00834864,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "79948ad34048590b76dc937a4cea253984f6b39c7ce9378467083fff4f725337",
+    "pair": "CHZUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC17 CISD reversal",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1W": "Mixed"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797552000,
+    "reference_entry": 0.00659,
+    "stop": 0.006155142857142857,
+    "tp2_price": 0.0074597142857142865,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
