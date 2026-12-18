@@ -326,7 +326,9 @@ if page=="Market scanner":
     def condition_style(v):
         return {'Bullish Momentum':'color:#34d399;font-weight:700','Potential Bottom':'color:#fbbf24;font-weight:700','Support Breakdown':'color:#fb7185;font-weight:700'}.get(v,'')
     styled=view.style.apply(lambda row: ['background-color: #101827' if i%2 else 'background-color: #151E2E' for i in [view.index.get_loc(row.name)]*len(row)],axis=1).map(condition_style,subset=['Market condition']).map(lambda v: {'Bullish':'color:#34d399;font-weight:700','Bearish':'color:#fb7185;font-weight:700','Mixed / transition':'color:#fbbf24;font-weight:700'}.get(v,''),subset=['Trend Direction']).map(lambda v:'font-weight: 600; color: #F8FAFC',subset=['Pair'])
-    selection=st.dataframe(styled,on_select='rerun',selection_mode='single-row',key='market_coin_select',use_container_width=True,hide_index=True,row_height=44,column_config={'Pair':st.column_config.TextColumn('Asset / Pair',width='small'),'Market condition':st.column_config.TextColumn('Market condition',width='medium'),'Score':st.column_config.ProgressColumn('Technical score',min_value=0,max_value=100,format='%d')});st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
+    selection=st.dataframe(styled,on_select='rerun',selection_mode='single-row',key='market_coin_select',use_container_width=True,hide_index=True,row_height=44,column_config={'Pair':st.column_config.TextColumn('Asset / Pair',width='small'),'Market condition':st.column_config.TextColumn('Market condition',width='medium'),'Score':st.column_config.ProgressColumn('Technical score',min_value=0,max_value=100,format='%d')})
+    if st.checkbox('Prepare full scan CSV',key='prepare_scan_csv'):
+        st.download_button('Export scan',df.to_csv(index=False),'signals.csv')
     if selection.selection.rows: st.session_state['selected_market_coin']=view.iloc[selection.selection.rows[0]].Pair
     st.warning('Watch signals are technical screening only. Verify identity, liquidity, fundamentals, unlocks and risk/reward. Score is not a probability.')
 if section=="Altcoin Rotation":
@@ -477,7 +479,8 @@ if page=="Buy & sell zones":
         if detail: cols += [f'Support {i} source' for i in range(1,4)]+[f'Projected ATR support {i}' for i in range(1,4)]+['Market condition','Buy zone low','Buy zone high','Invalidation','Sell zone low','Sell zone high','Distance to buy %','Next support downside %','TP2 upside %','TP3 upside %','Evidence']
         st.caption('Levels are in USDT. Targets are historical resistance, not guaranteed fills. Missing levels are left blank.')
         st.dataframe(z[[c for c in cols if c in z]],hide_index=True,use_container_width=True)
-        st.download_button('Export zones',z.to_csv(index=False),'zones.csv')
+        if st.checkbox('Prepare CSV export',key='prepare_zones_csv'):
+            st.download_button('Export zones',z.to_csv(index=False),'zones.csv')
         st.warning('Zones are historical technical references, not validated entry recommendations. Missing overhead resistance means no target. Check liquidity, unlocks, fees and fundamentals separately.')
 
 if page=="Intelligence lab":
@@ -493,7 +496,8 @@ if page=="Intelligence lab":
         v=v.sort_values('Daily RVOL',ascending=False,na_position='last')
         cols=['Pair','Daily trend','Daily RSI','Daily RVOL','Bullish RSI divergence','Daily liquidity sweep','Daily range breakout','Daily range breakdown','Untouched bullish FVG low','Untouched bullish FVG high','Observed low cycles','Median low cycle days','Days since confirmed low']
         st.dataframe(v[cols],hide_index=True)
-        st.download_button('Export intelligence evidence',v.to_csv(index=False),'intelligence.csv')
+        if st.checkbox('Prepare CSV export',key='prepare_intelligence_csv'):
+            st.download_button('Export intelligence evidence',v.to_csv(index=False),'intelligence.csv')
         st.caption('Cycle statistics use the available daily history only; no forecast or validated probability. FVGs are strictly untouched bullish three-candle gaps.')
 
 if page=="Timeframe opportunities":
@@ -517,7 +521,8 @@ if page=="Timeframe opportunities":
         cols=['Pair']+(['Data source'] if 'Data source' in v else [])+['Alignment']+[f'{t} {k}' for t in chosen for k in ['Setup','Close','Buy low','Buy high','Next support','Next TP','Invalidation','RR at close','RVOL','Evidence']]
         v=v.sort_values(f'{chosen[0]} RR at close',ascending=False,na_position='last')
         st.dataframe(v[cols],hide_index=True,use_container_width=True)
-        st.download_button('Export timeframe opportunities',v[cols].to_csv(index=False),'timeframe_opportunities.csv')
+        if st.checkbox('Prepare CSV export',key='prepare_timeframes_csv'):
+            st.download_button('Export timeframe opportunities',v[cols].to_csv(index=False),'timeframe_opportunities.csv')
         st.caption('Technical candidate requires bullish trend, sweep/breakout/retest, RVOL >= 1.5 and reward/risk >= 2 at the closed price. No candidate is an automatic buy.')
 
 if page=="Opportunity Hub":
