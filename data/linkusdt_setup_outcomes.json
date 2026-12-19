@@ -25661,5 +25661,53 @@
     "tp1_price": 6.675915714285716,
     "tp3_price": 5.495017142857146,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "93e0e5e5bd680dcb88f4fdbde985994c3c697ea1034c99358ec9eb2570282775",
+    "pair": "LINKUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "SMC02 Early reversal",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797638400,
+    "reference_entry": 7.839,
+    "stop": 6.620014285714285,
+    "tp2_price": 10.27697142857143,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "7ba71599c259c18dead53c9b15a4b33c7063bb1a75780394e82d29f45f02e2c1",
+    "pair": "LINKUSDTUSD",
+    "timeframe": "1D",
+    "strategy": "DOW02 Dow trend reversal",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "HTF aligned",
+    "htf_biases": {
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797638400,
+    "reference_entry": 7.839,
+    "stop": 6.620014285714285,
+    "tp2_price": 10.27697142857143,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
