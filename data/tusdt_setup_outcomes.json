@@ -8604,7 +8604,7 @@
         "net_rr": 2.1859815787484838
       }
     ],
-    "filled": false,
+    "filled": true,
     "tp1": false,
     "tp2": false,
     "tp3": false,
@@ -8612,7 +8612,15 @@
     "status": "PENDING",
     "tp1_price": 0.00347,
     "tp2_price": 0.00446,
-    "tp3_price": 0.00454
+    "tp3_price": 0.00454,
+    "last_bar": 1797724800,
+    "entry": 0.0034417199999999997,
+    "filled_at": 1797724800,
+    "risk": 0.0004898628571428569,
+    "minute_checked_until": 1797724800,
+    "position_notional": 10.0,
+    "qty": 2905.5239821949494,
+    "coverage_gap": true
   },
   {
     "setup_id": "222fe19a98a9a0b1e419dda3866b5da8605b32da1c9635a9768c2452791a53fd",
@@ -8631,13 +8639,23 @@
     "signal_close": 1797724800,
     "reference_entry": 0.00344,
     "stop": 0.002976,
-    "tp2_price": 0.004368,
-    "filled": false,
+    "tp2_price": 0.004512875999999999,
+    "filled": true,
     "tp1": false,
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "PENDING",
+    "last_bar": 1797724800,
+    "entry": 0.0034417199999999997,
+    "filled_at": 1797724800,
+    "risk": 0.00046571999999999976,
+    "minute_checked_until": 1797724800,
+    "position_notional": 10.0,
+    "qty": 2905.5239821949494,
+    "tp1_price": 0.00390744,
+    "tp3_price": 0.0048388799999999985,
+    "coverage_gap": true
   },
   {
     "setup_id": "316fd782e43246a7662b8d45feb3d1e1c615bc9eafb8742b595bd61894aeb347",
@@ -8656,12 +8674,22 @@
     "signal_close": 1797724800,
     "reference_entry": 0.00344,
     "stop": 0.002976,
-    "tp2_price": 0.004368,
-    "filled": false,
+    "tp2_price": 0.004512875999999999,
+    "filled": true,
     "tp1": false,
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "PENDING",
+    "last_bar": 1797724800,
+    "entry": 0.0034417199999999997,
+    "filled_at": 1797724800,
+    "risk": 0.00046571999999999976,
+    "minute_checked_until": 1797724800,
+    "position_notional": 10.0,
+    "qty": 2905.5239821949494,
+    "tp1_price": 0.00390744,
+    "tp3_price": 0.0048388799999999985,
+    "coverage_gap": true
   }
 ]
