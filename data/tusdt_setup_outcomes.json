@@ -8565,5 +8565,103 @@
     "tp3": false,
     "sl": false,
     "status": "PENDING"
+  },
+  {
+    "setup_id": "420fa4b577a3b3dd9ec4f491c9366e4d0b13faf16a7501f6fae1438dadf7d374",
+    "pair": "TUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "SMC14:RSI-MOM-v1:LIQ Inverse FVG reversal",
+    "version": "liquidity-v1",
+    "experiment": "adaptive-liquidity",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1D": "Mixed",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797724800,
+    "reference_entry": 0.00344,
+    "stop": 0.002951857142857143,
+    "atr": 0.0001207142857142857,
+    "target_pools": [
+      {
+        "price": 0.00347,
+        "kind": "previous day external",
+        "swept": false,
+        "net_rr": 0.03944905874973047
+      },
+      {
+        "price": 0.00446,
+        "kind": "internal swing",
+        "swept": false,
+        "net_rr": 2.0254931660382973
+      },
+      {
+        "price": 0.00454,
+        "kind": "internal swing",
+        "swept": false,
+        "net_rr": 2.1859815787484838
+      }
+    ],
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING",
+    "tp1_price": 0.00347,
+    "tp2_price": 0.00446,
+    "tp3_price": 0.00454
+  },
+  {
+    "setup_id": "222fe19a98a9a0b1e419dda3866b5da8605b32da1c9635a9768c2452791a53fd",
+    "pair": "TUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "SMC14:RSI-MOM-v1 Inverse FVG reversal",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1D": "Mixed",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797724800,
+    "reference_entry": 0.00344,
+    "stop": 0.002976,
+    "tp2_price": 0.004368,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "316fd782e43246a7662b8d45feb3d1e1c615bc9eafb8742b595bd61894aeb347",
+    "pair": "TUSDTUSD",
+    "timeframe": "12H",
+    "strategy": "SMC14 Inverse FVG reversal",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Mixed / WAIT",
+    "htf_biases": {
+      "1D": "Mixed",
+      "1W": "Bullish"
+    },
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797724800,
+    "reference_entry": 0.00344,
+    "stop": 0.002976,
+    "tp2_price": 0.004368,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
