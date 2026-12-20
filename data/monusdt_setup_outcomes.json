@@ -20238,7 +20238,8 @@
     "position_notional": 10.0,
     "qty": 1103.2011588024973,
     "tp1_price": 0.010215202857142856,
-    "tp3_price": 0.01251654857142857
+    "tp3_price": 0.01251654857142857,
+    "coverage_gap": true
   },
   {
     "setup_id": "c0dbda6f04582997b1441211c9e0375bd1f3455da1801ac463e650bdbf628c88",
@@ -20269,7 +20270,8 @@
     "position_notional": 10.0,
     "qty": 1103.2011588024973,
     "tp1_price": 0.010215202857142856,
-    "tp3_price": 0.01251654857142857
+    "tp3_price": 0.01251654857142857,
+    "coverage_gap": true
   },
   {
     "setup_id": "61613da4e3d066733804e03a750243cee6cc543c76a756bb1c58244be667b947",
@@ -20300,7 +20302,8 @@
     "position_notional": 10.0,
     "qty": 1138.9018344064066,
     "tp1_price": 0.011660933142857143,
-    "tp3_price": 0.01742202342857143
+    "tp3_price": 0.01742202342857143,
+    "coverage_gap": true
   },
   {
     "setup_id": "d04df504fd3b744abf5132ed8cd8c1de116c7e032d5285fa01d04bd9eb6215b7",
@@ -20331,6 +20334,7 @@
     "position_notional": 10.0,
     "qty": 1138.9018344064066,
     "tp1_price": 0.011660933142857143,
-    "tp3_price": 0.01742202342857143
+    "tp3_price": 0.01742202342857143,
+    "coverage_gap": true
   }
 ]
