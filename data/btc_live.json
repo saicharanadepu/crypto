@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T17:39:53.398443+00:00",
+  "generated_at": "2026-12-21T23:49:20.562853+00:00",
   "workers": {
     "liquidity": {
       "status": "ok",
@@ -13,25 +13,15 @@
     "dominance": {
       "status": "ok",
       "data": {
-        "btc_d": 53.02232115870156,
-        "usdt_d": 9.957858792040023,
-        "total_usd": 1707099577884.2854,
-        "source_time": 1797874491,
+        "btc_d": 53.026186850510484,
+        "usdt_d": 9.969521605857022,
+        "total_usd": 1703439647457.1543,
+        "source_time": 1797896756,
         "provider": "CoinGecko",
-        "price_change_24h": -3.78637,
-        "dominance_change_24h_pp": 0.25224964769918756
+        "price_change_24h": -2.8394,
+        "dominance_change_24h_pp": 0.14176083572678522
       },
       "max_age": 1800
-    },
-    "derivatives": {
-      "status": "ok",
-      "data": {
-        "provider": "OKX",
-        "funding_rate": 2.29573823391e-05,
-        "open_interest_contracts": 3193819.830000016,
-        "source_time": 1797874792
-      },
-      "max_age": 900
     },
     "sentiment": {
       "status": "ok",
@@ -46,34 +36,44 @@
       },
       "max_age": 172800
     },
+    "derivatives": {
+      "status": "ok",
+      "data": {
+        "provider": "OKX",
+        "funding_rate": -1.60466303597e-05,
+        "open_interest_contracts": 3127792.710000015,
+        "source_time": 1797896959
+      },
+      "max_age": 900
+    },
     "technical": {
       "status": "ok",
       "data": {
-        "close": 45129.77,
+        "close": 44766.21,
         "support": 43789.57,
         "resistance": 47444.26,
         "trend": "mixed",
         "state": "range",
-        "candle_end": 1797868800,
+        "candle_end": 1797883200,
         "provider": "Bitstamp",
-        "live_price": 45028.31,
-        "source_time": 1797874791,
+        "live_price": 44987.09,
+        "source_time": 1797896960,
         "frames": {
           "1H": {
-            "close": 45194.47,
-            "support": 44610.0,
-            "resistance": 46915.0,
+            "close": 45078.74,
+            "support": 44425.9,
+            "resistance": 46186.92,
             "trend": "bearish",
             "state": "range",
-            "candle_end": 1797872400
+            "candle_end": 1797894000
           },
           "4H": {
-            "close": 45129.77,
+            "close": 44766.21,
             "support": 43789.57,
             "resistance": 47444.26,
             "trend": "mixed",
             "state": "range",
-            "candle_end": 1797868800
+            "candle_end": 1797883200
           },
           "Daily": {
             "close": 46406.22,
