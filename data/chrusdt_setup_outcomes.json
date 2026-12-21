@@ -26420,5 +26420,27 @@
     "tp1_price": 0.009526138571428575,
     "tp3_price": 0.0060097057142857215,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "0f83e765c5f96e25c2540baa1c3dd3bd136085553fded4b9adaea3e796e0d432",
+    "pair": "CHRUSDTUSD",
+    "timeframe": "1W",
+    "strategy": "SMC12 Breaker block retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Top timeframe",
+    "htf_biases": {},
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797811200,
+    "reference_entry": 0.01097,
+    "stop": 0.017112142857142857,
+    "tp2_price": -0.0013142857142857123,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
