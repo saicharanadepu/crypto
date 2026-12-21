@@ -8678,7 +8678,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1797206400,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "f96406d129ca93b564a18bbe1ceab8a2e341ed340f11c7a11a38622880849666",
@@ -8700,7 +8702,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1797206400,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "56ba20af5622634ce6d10e69e3d851ff1e2580843b9cc4d412e35c9e86cded7c",
@@ -8722,7 +8726,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1797206400,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "88879c7e9368c1e4a18223a870f4e6fb855c67495f36f3c9733d8990e99883de",
@@ -8739,6 +8745,52 @@
     "reference_entry": 0.007,
     "stop": 0.011381714285714285,
     "tp2_price": -0.0017634285714285694,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "EXPIRED",
+    "last_bar": 1797206400,
+    "exit_reason": "INVALID_COST_TARGET"
+  },
+  {
+    "setup_id": "d9dcfc93c7a6ae6a0f8746e5bcaec9d6471ea72760e6d404d3aef04b78a9aae0",
+    "pair": "WUSDTUSD",
+    "timeframe": "1W",
+    "strategy": "DOW04:RSI-MOM-v1 Dow volume confirmation",
+    "version": "2.2",
+    "experiment": "adaptive-15d",
+    "htf_alignment": "Top timeframe",
+    "htf_biases": {},
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797811200,
+    "reference_entry": 0.00619,
+    "stop": 0.01082,
+    "tp2_price": -0.003069999999999999,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
+  },
+  {
+    "setup_id": "a9d99a7788b67df106c0a625974554b8d182a8a9618deb9624206bf74de98629",
+    "pair": "WUSDTUSD",
+    "timeframe": "1W",
+    "strategy": "DOW04 Dow volume confirmation",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Top timeframe",
+    "htf_biases": {},
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1797811200,
+    "reference_entry": 0.00619,
+    "stop": 0.01082,
+    "tp2_price": -0.003069999999999999,
     "filled": false,
     "tp1": false,
     "tp2": false,
