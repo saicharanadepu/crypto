@@ -17317,5 +17317,27 @@
     "status": "EXPIRED",
     "last_bar": 1796601600,
     "exit_reason": "INVALID_COST_TARGET"
+  },
+  {
+    "setup_id": "0b843514b5b83b8926e3d175f72c512a783847dcb491162c0129faa8d6f64385",
+    "pair": "ZILUSDTUSD",
+    "timeframe": "1W",
+    "strategy": "SMC17 CISD reversal",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Top timeframe",
+    "htf_biases": {},
+    "side": "Long",
+    "mode": "Forward paper",
+    "signal_close": 1797811200,
+    "reference_entry": 0.000853,
+    "stop": 0.0004724714285714285,
+    "tp2_price": 0.0016140571428571431,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
