@@ -1,25 +1,25 @@
 {
-  "generated_at": "2026-12-21T23:49:20.562853+00:00",
+  "generated_at": "2026-12-22T04:25:46.086275+00:00",
   "workers": {
     "liquidity": {
       "status": "ok",
       "data": {
         "provider": "DefiLlama",
-        "stablecoin_supply_usd": 279504750524.74,
-        "source_time": 1797811200
+        "stablecoin_supply_usd": 279327640603.69,
+        "source_time": 1797897600
       },
       "max_age": 172800
     },
     "dominance": {
       "status": "ok",
       "data": {
-        "btc_d": 53.026186850510484,
-        "usdt_d": 9.969521605857022,
-        "total_usd": 1703439647457.1543,
-        "source_time": 1797896756,
+        "btc_d": 53.3496356250967,
+        "usdt_d": 9.835680600485386,
+        "total_usd": 1726810157071.0735,
+        "source_time": 1797913003,
         "provider": "CoinGecko",
-        "price_change_24h": -2.8394,
-        "dominance_change_24h_pp": 0.14176083572678522
+        "price_change_24h": 0.62819,
+        "dominance_change_24h_pp": 0.970657646591981
       },
       "max_age": 1800
     },
@@ -27,10 +27,10 @@
       "status": "ok",
       "data": {
         "provider": "Alternative.me",
-        "score": 14,
+        "score": 12,
         "classification": "Extreme Fear",
-        "source_time": 1797811200,
-        "current_fear_days": 39,
+        "source_time": 1797897600,
+        "current_fear_days": 40,
         "completed_fear_episodes": 129,
         "median_completed_days": 2
       },
@@ -40,48 +40,48 @@
       "status": "ok",
       "data": {
         "provider": "OKX",
-        "funding_rate": -1.60466303597e-05,
-        "open_interest_contracts": 3127792.710000015,
-        "source_time": 1797896959
+        "funding_rate": 1.82603233564e-05,
+        "open_interest_contracts": 3134039.690000012,
+        "source_time": 1797913545
       },
       "max_age": 900
     },
     "technical": {
       "status": "ok",
       "data": {
-        "close": 44766.21,
-        "support": 43789.57,
+        "close": 45795.02,
+        "support": 44425.9,
         "resistance": 47444.26,
         "trend": "mixed",
         "state": "range",
-        "candle_end": 1797883200,
+        "candle_end": 1797912000,
         "provider": "Bitstamp",
-        "live_price": 44987.09,
-        "source_time": 1797896960,
+        "live_price": 45739.51,
+        "source_time": 1797913545,
         "frames": {
           "1H": {
-            "close": 45078.74,
+            "close": 45795.02,
             "support": 44425.9,
-            "resistance": 46186.92,
-            "trend": "bearish",
+            "resistance": 46044.84,
+            "trend": "mixed",
             "state": "range",
-            "candle_end": 1797894000
+            "candle_end": 1797912000
           },
           "4H": {
-            "close": 44766.21,
-            "support": 43789.57,
+            "close": 45795.02,
+            "support": 44425.9,
             "resistance": 47444.26,
             "trend": "mixed",
             "state": "range",
-            "candle_end": 1797883200
+            "candle_end": 1797912000
           },
           "Daily": {
-            "close": 46406.22,
+            "close": 44988.9,
             "support": 40782.16,
             "resistance": 61428.2,
             "trend": "bearish",
             "state": "range",
-            "candle_end": 1797811200
+            "candle_end": 1797897600
           }
         },
         "model": "swing_v52"
