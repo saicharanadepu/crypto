@@ -48,6 +48,7 @@ h1,h2,h3,.section-heading{color:#F8FAFC;font-weight:700;letter-spacing:0}
 [class*="st-key-nav_"] button p{font-size:15px}
 a{color:#60A5FA}
 @media(max-width:800px){[data-testid="stHorizontalBlock"]{flex-wrap:wrap}[data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{flex:1 1 220px;min-width:0}}
+@media(max-width:640px){[data-testid="stHorizontalBlock"]:has([class*="st-key-nav_"])>[data-testid="stColumn"]{flex:1 1 calc(50% - 5px)!important;width:auto!important;min-width:calc(50% - 5px)!important;max-width:calc(50% - 5px)}[class*="st-key-nav_"] button{min-height:44px;padding:4px 6px}[class*="st-key-nav_"] button p{font-size:13px;line-height:1.2}.stApp input,.stApp textarea{font-size:16px!important}}
 </style>""",unsafe_allow_html=True)
 valid_pages=['Overview','BTC Intelligence','ETH Intelligence','SOL Intelligence','ZEC Intelligence','XAU Intelligence','Altcoin Rotation','Opportunities','My Portfolio','Research Desk']
 aliases={'Coin Opportunities':'Opportunities','Coin Research':'Altcoin Rotation','Events & Unlocks':'Altcoin Rotation','News':'Research Desk','Risk Management':'My Portfolio','Mover Reversal':'Opportunities'}
