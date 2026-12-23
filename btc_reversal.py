@@ -607,7 +607,8 @@ def render(daily, current_price=None, asset="BTC"):
 
 # Shared alignment and execution helpers
 import math
-ALIGNMENT_FRAMES={"1W":604800,"1D":86400,"12H":43200,"6H":21600,"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"3M":180,"1M":60}
+ALIGNMENT_FRAMES={"1W":604800,"1D":86400,"12H":43200,"6H":21600,"4H":14400,"1H":3600,"30M":1800,"15M":900,"5M":300,"1M":60}
+CHART_ONLY_FRAMES={"3M":180}  # viewable on the dashboard, never scanned, so never required as evidence
 def structure_bias(d):
     if len(d)<20: return "Unavailable"
     h=list(d.high); l=list(d.low)
@@ -618,7 +619,8 @@ def structure_bias(d):
     if highs[-1]<highs[-2] and lows[-1]<lows[-2]:return "Bearish"
     return "Mixed"
 def alignment(tf,direction,biases):
-    higher=[biases.get(k,"Unavailable") for k,v in ALIGNMENT_FRAMES.items() if v>ALIGNMENT_FRAMES[tf]]
+    step={**ALIGNMENT_FRAMES,**CHART_ONLY_FRAMES}[tf]
+    higher=[biases.get(k,"Unavailable") for k,v in ALIGNMENT_FRAMES.items() if v>step]
     if not higher:return "Top timeframe"
     if "Unavailable" in higher:return "Incomplete HTF evidence"
     desired="Bullish" if direction=="Long" else "Bearish"
