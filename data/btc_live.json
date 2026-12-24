@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-24T02:48:30.443347+00:00",
+  "generated_at": "2026-12-24T09:31:09.680020+00:00",
   "workers": {
     "liquidity": {
       "status": "ok",
       "data": {
         "provider": "DefiLlama",
-        "stablecoin_supply_usd": 278670332277.49,
+        "stablecoin_supply_usd": 278665877257.05,
         "source_time": 1798070400
       },
       "max_age": 172800
@@ -13,13 +13,13 @@
     "dominance": {
       "status": "ok",
       "data": {
-        "btc_d": 53.75027426319572,
-        "usdt_d": 9.62137302552751,
-        "total_usd": 1759866917410.8774,
-        "source_time": 1798080286,
+        "btc_d": 53.95720003855611,
+        "usdt_d": 9.4629197150079,
+        "total_usd": 1790548744287.7585,
+        "source_time": 1798104365,
         "provider": "CoinGecko",
-        "price_change_24h": -0.05507,
-        "dominance_change_24h_pp": 1.4971104872239493
+        "price_change_24h": 2.13244,
+        "dominance_change_24h_pp": 1.7377032329407385
       },
       "max_age": 1800
     },
@@ -40,40 +40,40 @@
       "status": "ok",
       "data": {
         "provider": "OKX",
-        "funding_rate": 6.60845503629e-05,
-        "open_interest_contracts": 3271112.9000000176,
-        "source_time": 1798080510
+        "funding_rate": 3.8070008173e-05,
+        "open_interest_contracts": 3290593.9300000193,
+        "source_time": 1798104669
       },
       "max_age": 900
     },
     "technical": {
       "status": "ok",
       "data": {
-        "close": 47013.31,
+        "close": 47760.46,
         "support": 44425.9,
         "resistance": 49537.47,
         "trend": "bullish",
         "state": "range",
-        "candle_end": 1798070400,
+        "candle_end": 1798099200,
         "provider": "Bitstamp",
-        "live_price": 47204.55,
-        "source_time": 1798080509,
+        "live_price": 48164.04,
+        "source_time": 1798104668,
         "frames": {
           "1H": {
-            "close": 47059.54,
+            "close": 48029.7,
             "support": 46075.49,
-            "resistance": 47442.07,
+            "resistance": 47927.62,
             "trend": "bullish",
-            "state": "range",
-            "candle_end": 1798077600
+            "state": "breakout",
+            "candle_end": 1798102800
           },
           "4H": {
-            "close": 47013.31,
+            "close": 47760.46,
             "support": 44425.9,
             "resistance": 49537.47,
             "trend": "bullish",
             "state": "range",
-            "candle_end": 1798070400
+            "candle_end": 1798099200
           },
           "Daily": {
             "close": 47013.31,
