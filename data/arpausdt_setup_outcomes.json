@@ -23224,5 +23224,27 @@
     "tp1_price": 0.006104907142857143,
     "tp3_price": 0.0044216714285714295,
     "coverage_gap": true
+  },
+  {
+    "setup_id": "33bd0cd14e1e4db4bd4c5ae6def310162457c5ea290dfa747069d82bf1585232",
+    "pair": "ARPAUSDTUSD",
+    "timeframe": "1W",
+    "strategy": "SMC12 Breaker block retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Top timeframe",
+    "htf_biases": {},
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1798416000,
+    "reference_entry": 0.00685,
+    "stop": 0.010437571428571428,
+    "tp2_price": -0.00032514285714285544,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "PENDING"
   }
 ]
