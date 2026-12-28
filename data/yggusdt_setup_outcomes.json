@@ -15975,7 +15975,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1797811200,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "dd432f8ef1019620956ecf98834acb43c4d577f28f185051cdfc30e89f35827c",
@@ -15997,7 +15999,9 @@
     "tp2": false,
     "tp3": false,
     "sl": false,
-    "status": "PENDING"
+    "status": "EXPIRED",
+    "last_bar": 1797811200,
+    "exit_reason": "INVALID_COST_TARGET"
   },
   {
     "setup_id": "f5dabd2a3da045fed71481f979dbce1417f6cd8d4f53e36834a0a616561d5ef2",
@@ -16014,6 +16018,30 @@
     "reference_entry": 0.01763,
     "stop": 0.02692585714285714,
     "tp2_price": -0.000961714285714281,
+    "filled": false,
+    "tp1": false,
+    "tp2": false,
+    "tp3": false,
+    "sl": false,
+    "status": "EXPIRED",
+    "last_bar": 1797811200,
+    "exit_reason": "INVALID_COST_TARGET"
+  },
+  {
+    "setup_id": "1aa0f8a4b20d346f6078a818f151721d7fb81276a4d74a0e468cf785e3b61706",
+    "pair": "YGGUSDTUSD",
+    "timeframe": "1W",
+    "strategy": "SMC12 Breaker block retest",
+    "version": "2.2",
+    "recovered": false,
+    "htf_alignment": "Top timeframe",
+    "htf_biases": {},
+    "side": "Short",
+    "mode": "Forward paper",
+    "signal_close": 1798416000,
+    "reference_entry": 0.0175,
+    "stop": 0.021946142857142855,
+    "tp2_price": 0.008607714285714295,
     "filled": false,
     "tp1": false,
     "tp2": false,
