@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T04:17:00.985782+00:00",
+  "generated_at": "2026-12-29T12:49:04.946837+00:00",
   "workers": {
     "liquidity": {
       "status": "ok",
@@ -13,13 +13,13 @@
     "dominance": {
       "status": "ok",
       "data": {
-        "btc_d": 54.46900777059207,
-        "usdt_d": 9.309859281204444,
-        "total_usd": 1816499663734.9797,
-        "source_time": 1798517670,
+        "btc_d": 55.14182635669898,
+        "usdt_d": 9.603524588459148,
+        "total_usd": 1756631610200.5957,
+        "source_time": 1798548366,
         "provider": "CoinGecko",
-        "price_change_24h": 1.65099,
-        "dominance_change_24h_pp": 1.0821639788132131
+        "price_change_24h": 0.05032,
+        "dominance_change_24h_pp": 1.361778626644977
       },
       "max_age": 1800
     },
@@ -36,34 +36,44 @@
       },
       "max_age": 172800
     },
+    "derivatives": {
+      "status": "ok",
+      "data": {
+        "provider": "OKX",
+        "funding_rate": 2.82546391232e-05,
+        "open_interest_contracts": 3428556.1300000134,
+        "source_time": 1798548544
+      },
+      "max_age": 900
+    },
     "technical": {
       "status": "ok",
       "data": {
-        "close": 49086.65,
+        "close": 48235.5,
         "support": 47643.75,
         "resistance": 50378.8,
         "trend": "mixed",
         "state": "range",
-        "candle_end": 1798516800,
+        "candle_end": 1798545600,
         "provider": "Bitstamp",
-        "live_price": 49247.95,
-        "source_time": 1798517820,
+        "live_price": 48334.77,
+        "source_time": 1798548544,
         "frames": {
           "1H": {
-            "close": 49086.65,
-            "support": 47643.75,
+            "close": 48235.5,
+            "support": 48169.95,
             "resistance": 49258.21,
-            "trend": "mixed",
+            "trend": "bearish",
             "state": "range",
-            "candle_end": 1798516800
+            "candle_end": 1798545600
           },
           "4H": {
-            "close": 49086.65,
+            "close": 48235.5,
             "support": 47643.75,
             "resistance": 50378.8,
             "trend": "mixed",
             "state": "range",
-            "candle_end": 1798516800
+            "candle_end": 1798545600
           },
           "Daily": {
             "close": 48968.41,
@@ -75,16 +85,6 @@
           }
         },
         "model": "swing_v52"
-      },
-      "max_age": 900
-    },
-    "derivatives": {
-      "status": "ok",
-      "data": {
-        "provider": "OKX",
-        "funding_rate": 4.00084749848e-05,
-        "open_interest_contracts": 3347441.6600000123,
-        "source_time": 1798517820
       },
       "max_age": 900
     }
