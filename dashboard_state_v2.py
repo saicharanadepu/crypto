@@ -5,18 +5,24 @@ from copy import deepcopy
 @dataclass(frozen=True)
 class TradeSnapshot:
     rows: tuple
+    def _active_rows(self, side=None):
+        return (r for r in self.rows
+                if r["mode"]=="Forward paper" and r["status"]=="PENDING"
+                and r["filled"] and (side is None or r["side"]==side))
+    def _closed_rows(self):
+        return (r for r in self.rows
+                if r["mode"]=="Forward paper" and r["filled"]
+                and r["status"] in ("SL","TP2","EXPIRED")
+                and r.get("exit_price") is not None)
     def active(self, side=None):
-        return tuple(deepcopy(r) for r in self.rows
-                     if r["mode"]=="Forward paper" and r["status"]=="PENDING"
-                     and r["filled"] and (side is None or r["side"]==side))
+        return tuple(deepcopy(r) for r in self._active_rows(side))
     def closed(self):
-        return tuple(deepcopy(r) for r in self.rows
-                     if r["mode"]=="Forward paper" and r["filled"]
-                     and r["status"] in ("SL","TP2","EXPIRED")
-                     and r.get("exit_price") is not None)
+        return tuple(deepcopy(r) for r in self._closed_rows())
     def counts(self):
-        return {"long":len(self.active("Long")),"short":len(self.active("Short")),
-                "closed":len(self.closed())}
+        # Counting must not materialize copies of potentially large trade payloads.
+        return {"long":sum(1 for _ in self._active_rows("Long")),
+                "short":sum(1 for _ in self._active_rows("Short")),
+                "closed":sum(1 for _ in self._closed_rows())}
 
 def read_snapshot(conn, asset, timeframe=None):
     sql="SELECT payload FROM paper_trade_v2 WHERE asset=%s"
